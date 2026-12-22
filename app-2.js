@@ -4555,7 +4555,7 @@ render();
 const rectOf=sel=>{const es=[...document.querySelectorAll(sel)].filter(e=>e.getBoundingClientRect().width>2);if(!es.length)return null;let l=1e9,t=1e9,r=0,b=0;es.forEach(e=>{const q=e.getBoundingClientRect();l=Math.min(l,q.left);t=Math.min(t,q.top);r=Math.max(r,q.right);b=Math.max(b,q.bottom)});return{l,t,w:r-l,h:b-t}};
 const COACH=[
  {sel:'.ms-chip',t:'Os números do país',d:'Economia, caixa, popularidade, inflação e desemprego. A setinha embaixo mostra para onde cada um caminha até dezembro, se você não mudar nada.'},
- {sel:'.ms-sp',t:'O tempo corre sozinho',d:'Aperte ❚❚ Pausar sempre que quiser pensar ou mexer numa política. Para correr o ano todo de uma vez, use “Fim do ano”.'},
+ {sel:'.ms-sp',t:'O tempo corre sozinho',d:'Use ▶ 1x, ▶▶ 7x ou ▶▶▶ 30x para acelerar, ⏭ Evento para avançar até a próxima decisão e ❚❚ para pausar e pensar. Eventos param o tempo sozinhos.'},
  {box:()=>({l:16,t:Math.round(innerHeight*.33),w:innerWidth-32,h:Math.round(innerHeight*.33)}),t:'Este é o seu país',d:'Toque num estado para ver o que acontece lá dentro: pessoas, hospitais, obras e problemas. As abas acima do mapa trocam o que as cores mostram.'},
  {sel:'.ms-bar',t:'É aqui que você decide',d:'Orçamento, leis, gabinete, Congresso e o mundo. Eventos também vão pedir escolhas. Cada decisão mostra na hora o efeito esperado.'},
  {goals:1,t:'Sua missão neste mandato',d:''}
@@ -4810,3 +4810,95 @@ render();
 /* autosave continuo: nao perder o ano ao fechar a aba */
 (function(){var last='';function auto(){try{if(typeof S!=='undefined'&&S&&!S.over&&S.year&&typeof saveGame==='function'){var k=S.year+'-'+S.day+'-'+(S.pop||0);if(k!==last){last=k;saveGame(true)}}}catch(e){}}
 setInterval(auto,15000);window.addEventListener('beforeunload',auto);document.addEventListener('visibilitychange',function(){if(document.hidden)auto()});})();
+
+/* ===== Ritmo + balanceamento fiscal (2026-12-22) =====
+   Ritmo: restaura na Mesa o controle de velocidade que o motor ja tinha
+   (1 dia / 7 dias / 30 dias a cada 250ms) e que a V52 tinha escondido,
+   deixando so Pausar/Continuar. Padrao continua 1x. Eventos e modais
+   pausam o avanco, como antes. Botao extra: avancar ate o proximo evento.
+   Balanceamento: opcoes de eventos aleatorios (nacionais, estaduais,
+   geopoliticos e problemas de fim de ano) custam 65% do valor original
+   em bi (ex.: 20 -> 13, 14 -> 9,1, 10 -> 6,5), com o rotulo atualizado.
+   Economia calibrada (% do PIB, tributos, divida) nao foi alterada. */
+(function(){
+  var BAL=0.65;
+  function balEv(ev){
+    if(!ev||ev._balDone||!ev.op)return ev;
+    ev._balDone=1;
+    ev.op.forEach(function(o){
+      if(o.t)o.t=o.t.replace(/(\d+(?:[.,]\d+)?)(\s*bi\b)/g,function(a,n,u){
+        var v=parseFloat(n.replace(',','.'))*BAL;
+        return (Math.round(v*10)/10).toString().replace('.',',')+u;
+      });
+      if(typeof o.f!=='function')o.f=function(){};
+      if(!o._balF){
+        var f=o.f;o._balF=1;
+        o.f=function(){
+          var antes=(typeof S!=='undefined'&&S)?S.treasury:null;
+          var r=f.apply(this,arguments);
+          try{
+            if(antes!=null&&S&&typeof S.treasury==='number'&&S.treasury<antes){
+              S.treasury+=(antes-S.treasury)*(1-BAL);
+            }
+          }catch(e){}
+          return r;
+        };
+      }
+    });
+    return ev;
+  }
+  try{var _pe=pickEvent;pickEvent=function(){return balEv(_pe.apply(this,arguments))};}catch(e){}
+  try{var _gp=genProblems;genProblems=function(){return _gp.apply(this,arguments).map(balEv)};}catch(e){}
+  try{STE.forEach(function(e){var mk=e.mk;e.mk=function(u){return balEv(mk(u))}});}catch(e){}
+  try{var _pg=pickGeo;pickGeo=function(){var e=_pg.apply(this,arguments);
+    if(e&&e.mk&&!e._balMk){var mk=e.mk;e._balMk=1;e.mk=function(){return balEv(mk())};}
+    return e};}catch(e){}
+  /* no maximo 4 eventos agendados por ano (alem do espacamento de 60 dias da V56) */
+  try{var _bs2=buildSched;buildSched=function(){_bs2.apply(this,arguments);
+    if(S&&S.sched&&S.sched.length>4)S.sched=S.sched.slice().sort(function(a,b){return a.d-b.d}).slice(0,4)};}catch(e){}
+
+  try{var _ae=A.evento;A.evento=function(i){
+    try{var m=S&&S.modals&&S.modals[0];
+      if(m&&m.kind==='evento'&&m.ev&&m.ev.op&&m.ev.op[+i]&&typeof m.ev.op[+i].f!=='function')m.ev.op[+i].f=function(){};
+    }catch(e){}
+    return _ae.apply(this,arguments)};}catch(e){}
+  /* --- controle de velocidade visivel na Mesa --- */
+  var SP=[[0,'❚❚','Pausar'],[1,'▶ 1x','Velocidade normal: 1 dia por vez'],[2,'▶▶ 7x','Rapido: 1 semana por vez'],[3,'▶▶▶ 30x','Muito rapido: 1 mes por vez']];
+  function spHtml(){
+    return SP.map(function(x){
+      return '<button data-act="speed" data-arg="'+x[0]+'" class="'+(S.speed===x[0]?'on':'')+'" aria-label="'+x[2]+'" title="'+x[2]+'">'+x[1]+'</button>';
+    }).join('')+'<button data-act="skipEv" aria-label="Avancar ate o proximo evento" title="Avancar ate o proximo evento ou o fim do ano">⏭ Evento</button>';
+  }
+  A.skipEv=function(){
+    if(!S||S.over||S.modals.length)return;
+    S.userPause=true;S.speed=0;
+    advance(400);
+    render();
+  };
+  try{
+    var _mh=mesaHtml;
+    mesaHtml=function(){
+      var h=_mh.apply(this,arguments);
+      return h.replace(/<span class="ms-sp">[\s\S]*?(<button data-act="end")/,function(a,b){
+        return '<span class="ms-sp ms-sp2">'+spHtml()+b;
+      });
+    };
+  }catch(e){}
+  try{
+    var _ui=updUI;
+    updUI=function(){
+      _ui.apply(this,arguments);
+      try{
+        document.querySelectorAll('.ms-sp2 [data-act="speed"]').forEach(function(b){
+          var k=+b.dataset.arg;
+          b.classList.toggle('on',!!S&&S.speed===k);
+          if(SP[k])b.textContent=SP[k][1];
+        });
+      }catch(e){}
+    };
+  }catch(e){}
+  var st=document.createElement('style');
+  st.textContent='.ms-sp2{flex-wrap:wrap;justify-content:flex-end}.ms-sp2 button{min-width:30px;padding:2px 6px;font-size:10.5px;white-space:nowrap}';
+  document.head.appendChild(st);
+  if(typeof render==='function')render();
+})();

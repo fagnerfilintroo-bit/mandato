@@ -59,3 +59,14 @@ python3 -m http.server 8000
 - Correções rápidas: fim do vazamento horizontal no celular, autosave
   contínuo (a cada 15 segundos e ao fechar/esconder a aba) para não perder o
   ano em andamento, e ajuste da meta de educação, que já nascia cumprida.
+- **Ritmo**: controle de velocidade do tempo de volta à Mesa —
+  pausar, 1x (1 dia por vez), 7x (1 semana por vez), 30x (1 mês por
+  vez) e botão "⏭ Evento", que avança até o próximo evento ou o fim
+  do ano. Eventos e decisões continuam pausando o avanço; no máximo
+  4 eventos agendados por ano, além do espaçamento mínimo já existente.
+- **Balanceamento fiscal**: as opções de eventos aleatórios (nacionais,
+  estaduais, geopolíticos e problemas de fim de ano) passaram a custar
+  **65% do valor original** em bilhões (ex.: 20 → 13 bi, 14 → 9,1 bi,
+  10 → 6,5 bi), com o custo atualizado no rótulo de cada opção. A
+  economia calibrada (orçamento em % do PIB, tributos e dívida) não
+  foi alterada.
