@@ -70,3 +70,12 @@ python3 -m http.server 8000
   10 → 6,5 bi), com o custo atualizado no rótulo de cada opção. A
   economia calibrada (orçamento em % do PIB, tributos e dívida) não
   foi alterada.
+- **Polimento, onboarding e eventos**: sem dependência do Google Fonts
+  (fontes do sistema, funciona offline), transições suaves, jornal de fim
+  de ano com cara de jornal e números-chave animando ao mudar. Jogador
+  novo começa com o Modo Aprendiz ligado e metas curtas do primeiro ano
+  visíveis (aprovar uma lei, manter a popularidade, fechar o ano). A fila
+  de fim de ano ficou organizada: decisões primeiro, balanço e jornal por
+  último, com indicador do que vem depois e custo imediato visível em
+  cada opção de evento. O botão "⏭ Evento" para só no que exige decisão,
+  e o tempo retoma sozinho quando a fila esvazia.

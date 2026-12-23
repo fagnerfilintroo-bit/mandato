@@ -1442,7 +1442,7 @@ render();
 // ===== V19: visual de desenho animado =====
 if(FX.toon===undefined)FX.toon=1;
 (function(){
-  const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Bangers&family=Fredoka:wght@500;600&display=swap';document.head.appendChild(l);
+  /* fontes do sistema: sem Google Fonts (offline) */
   const st=document.createElement('style');st.textContent=`
 body.toon{--ink:#050c0e}
 body.toon h1,body.toon h2,body.toon h3{font-family:'Bangers','Big Shoulders Display',Impact,sans-serif;font-weight:400;letter-spacing:.06em}
@@ -4016,7 +4016,7 @@ function munPanel(){
   return `<div class="ms-panel fis"><div class="h"><h2>Relações no mundo</h2><div class="row" style="gap:6px"><button data-act="mesa_go" data-arg="mundo">Comércio completo</button><button data-act="mesa_p" data-arg="mun">Fechar</button></div></div><div class="b">${body}</div></div>`;
 }
 // ===== Estilo Cartógrafo: mapa de pergaminho, painéis ornamentados, medalhões =====
-(function(){const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=IM+Fell+English:ital@0;1&display=swap';document.head.appendChild(l)})();
+/* fontes do sistema: sem Google Fonts (offline) */
 const VPAL={norte:['#a3b06c','#8fa361','#b4ba78','#97a766','#a9b472','#86995a','#b9c07f'],nordeste:['#dc8f4c','#d17c3b','#e29c5a','#c9733a','#e6a766','#d4853f','#db9350','#cf7a45','#e39c60'],centro:['#e5bb5e','#dcae4c','#eecb76','#d6a644'],sudeste:['#cda46c','#d6b07c','#c1965c','#dab887'],sul:['#bc835c','#ca966d','#d3a780']};
 function vintCor(u,i){const a=VPAL[u.reg]||VPAL.centro,b=a[(hs(u.sig)+i)%a.length],m=S.ufMode||'reg';if(m==='reg'||m==='gov')return b;const c=m3Rgb(ufColor(u,m)),p=m3Rgb(b);return `rgb(${[0,1,2].map(k=>Math.round(p[k]*.35+c[k]*.65))})`}
 function vintMap(){
@@ -4901,4 +4901,215 @@ setInterval(auto,15000);window.addEventListener('beforeunload',auto);document.ad
   st.textContent='.ms-sp2{flex-wrap:wrap;justify-content:flex-end}.ms-sp2 button{min-width:30px;padding:2px 6px;font-size:10.5px;white-space:nowrap}';
   document.head.appendChild(st);
   if(typeof render==='function')render();
+})();
+
+
+/* ===== Polimento visual + onboarding + fila de eventos (2026-12-23) =====
+   Visual: transicoes de modal/botoes/barras, jornal com cara de jornal,
+   numeros-chave animando ao mudar (parado, sem correr com o relogio).
+   Onboarding: jogador novo comeca com Modo Aprendiz ligado e metas curtas
+   do primeiro ano visiveis; veterano com save nao e afetado.
+   Eventos: fila de fim de ano organizada (decisoes primeiro, jornal e
+   balanco por ultimo), indicador da fila, custo imediato visivel na opcao,
+   "avancar ate evento" parando so no que exige decisao e tempo retomando
+   sozinho depois que a fila esvazia (se o jogador nao pausou). */
+(function(){
+  var st=document.createElement('style');
+  st.textContent=`
+@keyframes fadeIn{from{opacity:0}}
+@keyframes modalIn{from{opacity:0;transform:translateY(14px) scale(.99)}to{opacity:1;transform:none}}
+.modal{animation:fadeIn .18s ease-out}
+.modal>div{animation:modalIn .22s ease-out;box-shadow:0 18px 50px #000c}
+button{transition:border-color .15s ease,background .15s ease,transform .08s ease}
+button:active:not(:disabled){transform:translateY(1px)}
+.panel,.card,.kpi{box-shadow:0 2px 10px #0005}
+.bar>div{transition:width .45s ease}
+.queue-strip{font-size:11px;letter-spacing:.04em;color:#b9a97d;border:1px dashed #6a5226;border-radius:8px;padding:5px 9px;margin-bottom:10px;background:#00000030}
+.queue-strip b{color:#ffe49a;text-transform:uppercase}
+.cost-chip{display:inline-block;margin:8px 6px 0 0;padding:2px 8px;border-radius:10px;font-size:12px;background:#00000040}
+.cost-chip.neg{color:#ff8a7a;border:1px solid #a63d2f88}
+.cost-chip.pos{color:#7fd6a6;border:1px solid #3b8f6488}
+.paper{background:linear-gradient(#f4ecd8,#eadfc4);box-shadow:0 4px 18px #0007}
+.paper .mast{border-top:4px double #1b1b1b;border-bottom:3px double #1b1b1b;padding:7px 0 6px}
+.paper h3{font-family:Georgia,'Times New Roman',serif;letter-spacing:.01em;text-transform:none}
+.paper .head{font-family:Georgia,'Times New Roman',serif}
+.paper .sub{font-style:italic}
+.paper .col{line-height:1.5}
+#ms-onboard{position:fixed;z-index:56;top:188px;left:8px;right:64px;display:flex;flex-wrap:wrap;gap:3px 12px;align-items:center;padding:6px 10px;background:#12232bee;border:1px solid #4f9bc988;border-radius:8px;color:#cfe3ee;font-size:12px;box-shadow:0 4px 16px #0008}
+#ms-onboard .ob-l{font-size:9px;letter-spacing:.12em;color:#8fc3e2}
+#ms-onboard .ob-g{white-space:nowrap}
+#ms-onboard .ob-g.ok{color:#7fd6a6}
+body.onboarding #ms-stack{top:232px!important}
+@media(max-width:600px){#ms-onboard{right:8px;top:198px;font-size:11px}body.onboarding #ms-stack{top:258px!important}}
+@media(min-width:900px){#ms-onboard{width:560px;right:auto}}
+@media (prefers-reduced-motion:reduce){.modal,.modal>div{animation:none}button,.bar>div{transition:none}}
+`;
+  document.head.appendChild(st);
+
+  /* ----- fila de eventos organizada ----- */
+  var PRIO={evento:0,votacao:1,apuracao:1,eleicao:1,texto:2,regime:2,mesa:2,analise:3,rel:4,jornal:5,fim:6};
+  function prio(m){if(m.onboardSummary)return 5.5;return PRIO[m.kind]!=null?PRIO[m.kind]:2}
+  function sortQueue(){
+    if(!S||!S.modals||S.modals.length<2)return;
+    S.modals=S.modals.map(function(m,i){return[m,i]})
+      .sort(function(a,b){return prio(a[0])-prio(b[0])||a[1]-b[1]})
+      .map(function(x){return x[0]});
+  }
+  function isDecision(m){return !!m&&(m.kind==='evento'||m.kind==='votacao'||m.kind==='apuracao'||m.kind==='regime'||m.kind==='fim')}
+  try{
+    var _cyP=closeYear;
+    closeYear=function(){var r=_cyP.apply(this,arguments);try{sortQueue();onboardYear()}catch(e){}return r};
+  }catch(e){}
+
+  /* indicador da fila + custo imediato visivel na opcao */
+  try{
+    var _vmP=viewModal;
+    viewModal=function(){
+      var h=_vmP.apply(this,arguments);
+      try{
+        if(!S||!S.modals||!S.modals.length||!h)return h;
+        var m=S.modals[0];
+        if(m.kind==='evento'&&m.ev&&m.ev.op){
+          h=h.replace(/(<button[^>]*data-act="evento"[^>]*data-arg="(\d+)"[^>]*>)([\s\S]*?)(<\/button>)/g,function(a,o,i,body,c){
+            var op=m.ev.op[+i];
+            if(!op||body.indexOf('cost-chip')>=0)return a;
+            var mm=/([+-])\s*([\d]+(?:[.,][\d]+)?)\s*bi\b/.exec(op.t||'');
+            if(!mm)return a;
+            var chip='<span class="cost-chip '+(mm[1]==='-'?'neg':'pos')+'">'+(mm[1]==='-'?'Custo imediato: ':'Valor envolvido: ')+mm[2]+' bi</span>';
+            if(body.indexOf('class="pf"')>=0)return o+body.replace(/(<div class="pf">)/,chip+'$1')+c;
+            return o+body+chip+c;
+          });
+        }
+        if(S.modals.length>1&&m.kind!=='mesa'&&m.kind!=='glos'&&h.indexOf('queue-strip')<0){
+          var labels={evento:'decisão',votacao:'votação',apuracao:'eleição',eleicao:'eleição',texto:'aviso',regime:'regime',analise:'análise',rel:'balanço do ano',jornal:'jornal',fim:'fim'};
+          var rest=S.modals.slice(1).map(function(x){return labels[x.kind]||x.kind});
+          var strip='<div class="queue-strip">Agora: <b>'+(labels[m.kind]||m.kind)+'</b> · depois: '+rest.join(' → ')+'</div>';
+          h=h.replace('<div class="body">','<div class="body">'+strip);
+        }
+      }catch(e){}
+      return h;
+    };
+  }catch(e){}
+
+  /* tempo retoma sozinho quando a fila esvazia (se o jogador nao pausou) */
+  function maybeResume(){
+    try{
+      if(S&&!S.over&&!S.modals.length&&!S.userPause&&S.coach==null&&!S.speed)S.speed=S.lastSp||1;
+    }catch(e){}
+  }
+  ['close','evento'].forEach(function(k){
+    try{var f=A[k];A[k]=function(){var r=f.apply(this,arguments);maybeResume();return r}}catch(e){}
+  });
+
+  /* avancar ate o proximo evento: para so no que exige decisao;
+     avisos ficam na fila, atras da decisao, sem se perder */
+  A.skipEv=function(){
+    if(!S||S.over)return;
+    if(S.modals.length){sortQueue();render();return}
+    S.speed=0;
+    var y=S.year,g=0;
+    while(g++<400&&!S.over&&S.year===y&&S.day<365&&!(S.modals.length&&S.day>=364)){
+      dayStep();
+      if(S.modals.some(isDecision))break;
+      if(S.year!==y)break;
+    }
+    sortQueue();render();
+  };
+
+  /* ----- onboarding do jogador novo ----- */
+  try{
+    var _ngP=newGame;
+    newGame=function(){
+      var novo=false;try{novo=!tutSeen()}catch(e){}
+      var r=_ngP.apply(this,arguments);
+      try{
+        if(novo&&S){
+          FX.glos=1;fxSave();
+          S.onboard={start:S.year,law:false,popOk:false,done:false};
+        }
+      }catch(e){}
+      return r;
+    };
+  }catch(e){}
+  try{
+    COACH[0].d='Economia, caixa, popularidade, inflação e desemprego. Comece por aqui: a setinha mostra para onde cada número caminha até dezembro.';
+    COACH[1].d='▶ 1x, ▶▶ 7x, ▶▶▶ 30x ou ⏭ Evento para ir até a próxima decisão. Eventos param o tempo e pedem uma escolha.';
+    COACH[2].d='Toque num estado para ver pessoas, hospitais, obras e problemas. Não precisa decorar nada agora.';
+    COACH[3].d='Orçamento, leis, gabinete, Congresso e mundo ficam aqui. Abra um de cada vez; cada decisão mostra o efeito esperado.';
+  }catch(e){}
+
+  function onboardGoals(){
+    var o=S.onboard;if(!o)return null;
+    if(!o.law&&(S.bills||[]).some(function(b){return b.status==='aprovado'||b.status==='sancionado'}))o.law=true;
+    if(S.pop>=50)o.popOk=true;
+    return [
+      {t:'Aprove uma lei no Congresso',ok:!!o.law},
+      {t:'Popularidade em 50% ou mais',ok:!!o.popOk},
+      {t:'Feche o primeiro ano',ok:S.year>o.start}
+    ];
+  }
+  function onboardStrip(){
+    try{
+      var el=document.getElementById('ms-onboard');
+      if(!S||!S.onboard||S.onboard.done||S.over||S.coach!=null||S.modals.length){if(el)el.remove();document.body.classList.remove('onboarding');return}
+      document.body.classList.add('onboarding');
+      var gs=onboardGoals();if(!gs)return;
+      if(!el){el=document.createElement('div');el.id='ms-onboard';el.setAttribute('role','status');document.body.appendChild(el)}
+      var h='<span class="ob-l">PRIMEIRO ANO</span>'+gs.map(function(g){
+        return '<span class="ob-g '+(g.ok?'ok':'')+'">'+(g.ok?'✓':'○')+' '+g.t+'</span>';
+      }).join('');
+      if(el._h!==h){el.innerHTML=h;el._h=h}
+    }catch(e){}
+  }
+  function onboardYear(){
+    try{
+      var o=S&&S.onboard;
+      if(!o||o.done||S.year<=o.start)return;
+      var gs=onboardGoals();o.done=true;
+      var ok=gs.filter(function(g){return g.ok}).length;
+      var m={kind:'texto',onboardSummary:true,ic:'estrela',titulo:'Primeiro ano concluído',
+        txt:'Você cumpriu '+ok+' de 3 metas do primeiro ano: '+gs.map(function(g){return (g.ok?'✓ ':'○ ')+g.t}).join('; ')+'. '+
+        (ok===3?'Começo de mandato exemplar.':'Daqui em diante, as metas do mandato guiam o jogo.')+
+        ' O Modo Aprendiz continua ligado; dá para desligar na aba Partido.'};
+      var i=S.modals.findIndex(function(x){return x.kind==='fim'});
+      if(i>=0)S.modals.splice(i,0,m);else S.modals.push(m);
+    }catch(e){}
+  }
+
+  /* ----- numeros-chave animando ao mudar (so com o tempo parado) ----- */
+  var prevNum={};
+  function animateNums(){
+    try{
+      if(!S||S.speed)return;
+      if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+      document.querySelectorAll('.kpi b,.ms-chip b').forEach(function(el,i){
+        var txt=el.textContent.trim();
+        var m=/-?[\d.]+(?:,\d+)?/.exec(txt);if(!m)return;
+        var val=parseFloat(m[0].replace(/\./g,'').replace(',','.'));
+        if(!isFinite(val))return;
+        var host=el.closest('.kpi,.ms-chip');
+        var key=((host?host.textContent:'').replace(/[\d.,%+\-\s]/g,'').slice(0,24))+'#'+i;
+        var prev=prevNum[key];prevNum[key]=val;
+        if(prev==null||prev===val||Math.abs(val-prev)<0.5)return;
+        var prefix=txt.slice(0,m.index),suffix=txt.slice(m.index+m[0].length);
+        var dec=m[0].indexOf(',')>=0?1:0,t0=performance.now();
+        var step=function(t){
+          var p=Math.min(1,(t-t0)/450);
+          var cur=prev+(val-prev)*(1-Math.pow(1-p,3));
+          el.textContent=prefix+cur.toLocaleString('pt-BR',{minimumFractionDigits:dec,maximumFractionDigits:dec})+suffix;
+          if(p<1&&el.isConnected)requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      });
+    }catch(e){}
+  }
+  try{
+    var _rdP=render;
+    render=function(){_rdP.apply(this,arguments);try{onboardStrip();animateNums()}catch(e){}};
+  }catch(e){}
+  try{
+    var _uiP=updUI;
+    updUI=function(){_uiP.apply(this,arguments);onboardStrip()};
+  }catch(e){}
+  render();
 })();
