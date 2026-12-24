@@ -79,3 +79,8 @@ python3 -m http.server 8000
   último, com indicador do que vem depois e custo imediato visível em
   cada opção de evento. O botão "⏭ Evento" para só no que exige decisão,
   e o tempo retoma sozinho quando a fila esvazia.
+- **Correção de rolagem na criação**: selecionar características do
+  jogador (perfil, origem, vertente, bandeiras, partido e dificuldade)
+  não joga mais a tela de volta ao topo a cada escolha; a posição de
+  rolagem é preservada. Na Mesa de comando, a janela continua travada
+  como antes.

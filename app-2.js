@@ -4334,7 +4334,11 @@ render=function(){
       if(b&&keep.b!==null&&keep.p===(S.mesa&&S.mesa.p))b.scrollTop=keep.b;
       if(c&&keep.c!==null)c.scrollTop=keep.c;
       if(m&&keep.m!==null&&keep.mk===mk&&!document.querySelector('.cn-scroll'))m.scrollTop=keep.m;
-      window.scrollTo(0,0);
+      // Na Mesa a janela fica travada no topo; fora dela (criação do
+      // jogador, perfil, partido) cada escolha re-renderiza a tela e a
+      // rolagem precisa ficar onde o jogador estava, não voltar ao topo.
+      if(S&&S.mesaOpen)window.scrollTo(0,0);
+      else if(keep.w!=null)window.scrollTo(0,keep.w);
     }
   }catch(e){}
 };
