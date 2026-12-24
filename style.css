@@ -345,3 +345,39 @@ body.in-mesa .ms.tn .ms-lay{max-width:100vw;box-sizing:border-box}
 .tn-stage #cidade-viva .pills{position:relative;z-index:2;margin-top:auto;background:rgba(8,18,22,.72);border-radius:14px;padding:6px}
 .tn-stage #cidade-viva>p.small{position:relative;z-index:2}
 .tn-stage .tn-demo{position:relative;z-index:2}
+
+/* ===== Pacote satelite: globo, jornal realista, cidade satelite ===== */
+.globo-stage{position:absolute;inset:0;z-index:1;background:#04101c;display:flex;flex-direction:column}
+.globo-cv{flex:1;width:100%;min-height:0;display:block;touch-action:none;cursor:grab}
+.globo-dica{position:absolute;left:8px;right:8px;top:154px;text-align:center;font-size:11.5px;color:#cfe6f2;
+  text-shadow:0 1px 4px #000;pointer-events:none;padding:0 6px}
+.globo-card{position:absolute;left:8px;right:8px;bottom:calc(118px + env(safe-area-inset-bottom,0px));z-index:4;
+  max-height:38dvh;overflow-y:auto;border-radius:14px}
+.globo-card .panel{margin:0;background:rgba(10,24,20,.96);border:1px solid rgba(201,162,74,.75)}
+.globo-aba .globo-stage{position:relative;height:min(72dvh,640px);border-radius:14px;overflow:hidden}
+.globo-aba .globo-dica{top:8px}
+.globo-aba .globo-card{bottom:8px}
+@media(min-width:900px){.globo-card{left:auto;width:430px;right:16px}}
+.tn-stage #cidade-viva svg.cidade-sat{height:52dvh;max-height:none;border:0;border-radius:14px}
+@media(min-width:900px){.tn-stage #cidade-viva svg.cidade-sat{height:62dvh}}
+.paper.jornal-real{background:linear-gradient(#f7f0dc,#efe3c6 70%,#e7d8b4);color:#171410;
+  border:1px solid #8a7a55;box-shadow:0 10px 34px rgba(0,0,0,.55),inset 0 0 60px rgba(150,120,60,.18);
+  padding:14px 14px 10px;font-family:Georgia,'Times New Roman',serif}
+.paper.jornal-real .mast{border-top:4px solid #171410;border-bottom:1px solid #171410;padding:4px 0 6px;text-align:center}
+.paper.jornal-real .mast small{display:flex;justify-content:space-between;gap:8px;font-size:10.5px;
+  text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid #171410;padding-bottom:3px}
+.paper.jornal-real .mast h3{font-size:clamp(30px,9vw,46px);line-height:1.02;margin:6px 0 2px;font-weight:900;letter-spacing:-.01em}
+.paper.jornal-real .head{font-size:clamp(24px,7.4vw,38px);line-height:1.08;font-weight:900;text-align:center;margin:10px 0 4px}
+.paper.jornal-real .sub{font-style:italic;text-align:center;font-size:14.5px;line-height:1.35;margin:0 4px 10px;color:#33302a}
+.paper.jornal-real>svg{width:100%;height:auto;max-height:190px;border:1px solid #8a7a55;background:#f2ecd9}
+.jornal-foto{margin:10px 0 4px}
+.jornal-foto img{width:100%;height:auto;display:block;filter:sepia(.32) contrast(1.05);border:1px solid #171410}
+.jornal-foto figcaption{font-size:11.5px;font-style:italic;line-height:1.35;color:#3a362e;
+  border-bottom:1px solid #8a7a55;padding:4px 2px 6px}
+.jornal-foto figcaption span{font-style:normal;text-transform:uppercase;font-size:10px;letter-spacing:.05em}
+.jornal-colunas{display:grid;grid-template-columns:1fr;gap:0}
+@media(min-width:560px){.jornal-colunas{grid-template-columns:1fr 1fr;gap:14px}}
+.paper.jornal-real .col{border-top:2px solid #171410;padding:7px 0;font-size:13.5px;line-height:1.45;text-align:justify;hyphens:auto}
+.jornal-rodape{display:flex;justify-content:space-between;align-items:center;gap:10px;
+  border-top:1px solid #171410;margin-top:8px;padding-top:6px;font-size:10px;text-transform:uppercase;letter-spacing:.06em}
+.jornal-codigo{width:74px;height:22px;background:repeating-linear-gradient(90deg,#171410 0 2px,transparent 2px 5px,#171410 5px 6px,transparent 6px 10px)}

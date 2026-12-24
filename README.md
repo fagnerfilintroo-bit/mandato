@@ -170,3 +170,22 @@ python3 -m http.server 8000
   construção ficam integrados à cidade, a posição continua importando
   com os mesmos custos/efeitos/previsão, e título/botões não cortam
   nas laterais em nenhuma largura.
+- **Pacote satélite (globo, mapa neon, jornal e cidade de cima)**:
+  novo nível de zoom **Mundo** na tela principal — globo 3D girando
+  (arraste para girar), Brasil em destaque, rotas comerciais em arco
+  e países parceiros clicáveis: tocar num país abre as opções de
+  negociação (livre comércio, parceria, investimento, tecnologia,
+  missão comercial) com as mesmas ações e dados da aba Mundo, que
+  continua existindo. O zoom Brasil virou mapa tipo satélite —
+  terreno por bioma (Amazônia verde, cerrado dourado), rios, nuvens
+  e vizinhos — com os estados em véu de cor neon translúcida e
+  bordas luminosas: dá para ver o território e a divisão ao mesmo
+  tempo; camadas, clique e siglas preservados. O **Jornal da
+  República** ganhou cara de jornal impresso: foto de capa com
+  legenda, manchete clássica, colunas e rodapé com código de barras.
+  A cidade agora é vista de cima, tipo satélite: telhados,
+  quarteirões, avenidas com carros, rio e ponte, escola com quadra,
+  hospital com cruz, mercado, indústria e gente vivendo ligada aos
+  indicadores, com os mesmos lotes, custos, efeitos e previsão.
+  Saves antigos continuam valendo (Mundo é um zoom novo, sem mudar
+  os valores existentes).
