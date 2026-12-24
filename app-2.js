@@ -5839,6 +5839,23 @@ body.onboarding #ms-stack{top:232px!important}
     if(best){try{A.selUF(best.sig)}catch(e){S.uf=best.sig}render()}
   };
 
+
+  /* paises vizinhos (contornos simplificados em lon/lat, mesma projecao do Brasil) */
+  var VIZINHOS=[
+    ['Chile',[[-70,-18.3],[-68,-20],[-69.5,-24],[-70,-30],[-73,-37],[-73.5,-44],[-73,-50],[-71,-54],[-74,-50],[-75,-44],[-74,-37],[-71.5,-30],[-70.5,-23]]],
+    ['Equador',[[-81,1.2],[-79,1],[-76,-1],[-75,-4],[-80,-5],[-81,-3]]],
+    ['Colômbia',[[-77,7],[-75,10.5],[-71.8,10],[-72,7],[-73.5,4],[-70,1.2],[-70,-1],[-73,-4.2],[-76,-1],[-79,1],[-77.5,4]]],
+    ['Venezuela',[[-73,12],[-64,10.8],[-61.5,8.5],[-61.8,4.5],[-60,1.2],[-66.8,.8],[-67,1.8],[-70,1.2],[-73.5,4],[-72,7],[-71.8,10]]],
+    ['Guiana',[[-61.5,8.5],[-57.5,6],[-57.5,2],[-60,1.2],[-61.8,4.5]]],
+    ['Suriname',[[-57.5,6],[-54,5.2],[-54,2.3],[-57.5,2]]],
+    ['Guiana Francesa',[[-54,5.2],[-51.8,4.4],[-52,2.2],[-54,2.3]]],
+    ['Peru',[[-81,-5],[-80,-5],[-75,-4],[-73,-4.2],[-70,-7.5],[-69.5,-10.5],[-69,-12.5],[-69.6,-17],[-70,-18.3],[-75,-15],[-79,-8]]],
+    ['Bolívia',[[-69.6,-17],[-69,-12.5],[-65,-11],[-62,-13],[-58.2,-15.5],[-57.8,-19],[-58.5,-22],[-62,-22],[-65,-22],[-68,-20],[-70,-18.3]]],
+    ['Paraguai',[[-58.5,-22],[-57.8,-19],[-55.5,-22.5],[-54.5,-24],[-55,-26.5],[-57.5,-27.5],[-58.5,-25]]],
+    ['Argentina',[[-68,-20],[-65,-22],[-62,-22],[-58.5,-22],[-58.5,-25],[-57.5,-27.5],[-55,-29],[-57,-30.5],[-57.5,-34],[-62,-39],[-65,-41],[-65.5,-45],[-67,-50],[-68.5,-54],[-71,-54],[-73,-50],[-73.5,-44],[-73,-37],[-70,-30],[-69.5,-24]]],
+    ['Uruguai',[[-57,-30.5],[-53.5,-32.5],[-53,-35],[-56,-35],[-57.5,-34],[-57.5,-31.5]]]
+  ];
+  function ll(lon,lat){return [(lon+74)*10.2-200,(5.5-lat)*10.5-205.6]}
   var ultimo=0;
   m3Frame=function(t){
     var cv=M3.cv;if(!cv||!cv.isConnected||!S||!S.map3d){M3.on=false;return}
@@ -5862,25 +5879,76 @@ body.onboarding #ms-stack{top:232px!important}
     var cyw=Math.cos(M3.yaw),syw=Math.sin(M3.yaw),sp=Math.sin(M3.pit),cp=Math.cos(M3.pit);
     function P(x,z,y){var X=x*cyw-z*syw,Z=x*syw+z*cyw;return [cx+X*sc,cy+(-(y*cp)+Z*sp*1.22)*sc]}
 
-    /* oceano profundo elegante, sem grade */
-    var bg=ctx.createRadialGradient(W/2,H*.42,40,W/2,H*.5,Math.max(W,H)*.85);
-    bg.addColorStop(0,'#17465a');bg.addColorStop(.55,'#0b2a3a');bg.addColorStop(1,'#040d14');
+    /* mar realista: profundidade, plataforma costeira, reflexo do sol */
+    var bg=ctx.createRadialGradient(W*.58,H*.4,30,W/2,H*.52,Math.max(W,H)*.92);
+    bg.addColorStop(0,'#1b5a72');bg.addColorStop(.38,'#11455e');bg.addColorStop(.72,'#0a2c42');bg.addColorStop(1,'#04121f');
     ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
-    /* brilho quente atras do continente */
-    var glow=ctx.createRadialGradient(cx,cy,10,cx,cy,Math.min(W,H)*.62);
-    glow.addColorStop(0,'rgba(255,190,90,.20)');glow.addColorStop(1,'rgba(255,190,90,0)');
+    /* brilho quente do fim de tarde sobre a agua */
+    var glow=ctx.createRadialGradient(cx+W*.22,cy-H*.18,10,cx+W*.22,cy-H*.18,Math.min(W,H)*.75);
+    glow.addColorStop(0,'rgba(255,190,90,.22)');glow.addColorStop(1,'rgba(255,190,90,0)');
     ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
-    /* ondas sutis */
-    ctx.strokeStyle='rgba(140,200,220,.07)';ctx.lineWidth=1.2;
-    for(var wi=0;wi<9;wi++){
+    /* reflexo do sol no Atlantico: faiscas animadas */
+    if(!reduz){
+      for(var fi=0;fi<46;fi++){
+        var fx=W*.66+((fi*53)%97)/97*W*.3, fy=H*.18+((fi*71)%89)/89*H*.62;
+        var fa=.1+.22*Math.abs(Math.sin(t/700+fi*1.7));
+        ctx.strokeStyle='rgba(255,220,150,'+fa+')';ctx.lineWidth=1.4;
+        ctx.beginPath();ctx.moveTo(fx,fy);ctx.lineTo(fx+5+((fi*7)%9),fy);ctx.stroke();
+      }
+    }
+    /* ondulacao do mar */
+    ctx.lineWidth=1.1;
+    for(var wi=0;wi<11;wi++){
+      ctx.strokeStyle='rgba(150,210,230,'+(.04+.03*(wi%3))+')';
       ctx.beginPath();
-      var wy=H*(.12+wi*.1),ph=reduz?0:Math.sin(t/2400+wi)*6;
-      for(var wx=-20;wx<=W+20;wx+=26){var yy=wy+Math.sin(wx/90+wi*1.7)*5+ph;wx===-20?ctx.moveTo(wx,yy):ctx.lineTo(wx,yy)}
+      var wy=H*(.08+wi*.085),ph=reduz?0:Math.sin(t/2600+wi)*5;
+      for(var wx=-20;wx<=W+20;wx+=22){var yy=wy+Math.sin(wx/80+wi*1.7)*4.5+ph;wx===-20?ctx.moveTo(wx,yy):ctx.lineTo(wx,yy)}
       ctx.stroke();
     }
-    /* rotulos do oceano + rosa dos ventos */
-    ctx.save();ctx.fillStyle='rgba(170,210,225,.4)';ctx.font='italic 13px Georgia,serif';ctx.textAlign='center';
-    ctx.translate(W*.86,H*.62);ctx.rotate(-.5);ctx.fillText('Oceano Atlântico',0,0);ctx.restore();
+    /* paises vizinhos: silhuetas discretas, Brasil protagonista */
+    VIZINHOS.forEach(function(vz){
+      var pts=vz[1].map(function(q){var g=ll(q[0],q[1]);return P(g[0],g[1],0)});
+      /* sombra suave no mar */
+      ctx.beginPath();pts.forEach(function(q,i){i?ctx.lineTo(q[0]+5,q[1]+8):ctx.moveTo(q[0]+5,q[1]+8)});ctx.closePath();
+      ctx.fillStyle='rgba(0,0,0,.35)';ctx.fill();
+      /* laterais baixas */
+      var ptsT=vz[1].map(function(q){var g=ll(q[0],q[1]);return P(g[0],g[1],2.2)});
+      ctx.beginPath();pts.forEach(function(q,i){i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])});
+      for(var bi=ptsT.length-1;bi>=0;bi--)ctx.lineTo(ptsT[bi][0],ptsT[bi][1]);
+      ctx.closePath();ctx.fillStyle='#1c2f26';ctx.fill();
+      /* topo apagado com gradiente */
+      var vg2=ctx.createLinearGradient(0,0,W,H);
+      vg2.addColorStop(0,'#33513c');vg2.addColorStop(1,'#1e3328');
+      ctx.beginPath();ptsT.forEach(function(q,i){i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])});ctx.closePath();
+      ctx.fillStyle=vg2;ctx.fill();
+      ctx.strokeStyle='rgba(220,190,120,.28)';ctx.lineWidth=.9;ctx.stroke();
+      /* nome discreto */
+      if(M3.zoom<1.7){
+        var mx=0,my=0;ptsT.forEach(function(q){mx+=q[0];my+=q[1]});mx/=ptsT.length;my/=ptsT.length;
+        if(mx>14&&mx<W-14&&my>14&&my<H-40){
+          ctx.save();ctx.font='600 8.5px Georgia,serif';ctx.textAlign='center';
+          ctx.fillStyle='rgba(225,235,215,.5)';
+          ctx.fillText(vz[0].toUpperCase(),mx,my);ctx.restore();
+        }
+      }
+    });
+    /* plataforma costeira: halo turquesa sob o Brasil */
+    ctx.save();ctx.shadowColor='rgba(70,190,205,.55)';ctx.shadowBlur=26;
+    ctx.beginPath();
+    Object.keys(G).forEach(function(k){G[k].rings.forEach(function(r){r.forEach(function(p,i){var q=P(p[0],p[1],0);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])});ctx.closePath()})});
+    ctx.fillStyle='rgba(46,130,150,.5)';ctx.fill();ctx.restore();
+    /* espuma na costa */
+    ctx.save();ctx.strokeStyle='rgba(225,248,255,.34)';ctx.lineWidth=1.3;
+    if(ctx.setLineDash)ctx.setLineDash([5,7]);
+    ctx.lineDashOffset=reduz?0:-(t/90)%12;
+    ctx.beginPath();
+    Object.keys(G).forEach(function(k){G[k].rings.forEach(function(r){r.forEach(function(p,i){var q=P(p[0],p[1],.6);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])});ctx.closePath()})});
+    ctx.stroke();ctx.restore();
+    /* rotulos dos oceanos + rosa dos ventos */
+    ctx.save();ctx.fillStyle='rgba(185,225,240,.5)';ctx.font='italic 13px Georgia,serif';ctx.textAlign='center';
+    ctx.translate(W*.88,H*.6);ctx.rotate(-.5);ctx.fillText('Oceano Atlântico',0,0);ctx.restore();
+    ctx.save();ctx.fillStyle='rgba(185,225,240,.38)';ctx.font='italic 11px Georgia,serif';ctx.textAlign='center';
+    ctx.translate(W*.1,H*.34);ctx.rotate(-.35);ctx.fillText('Oceano Pacífico',0,0);ctx.restore();
     ctx.save();ctx.translate(W-42,H-118);ctx.strokeStyle='rgba(227,171,60,.55)';ctx.fillStyle='rgba(227,171,60,.75)';
     ctx.beginPath();ctx.arc(0,0,17,0,6.3);ctx.stroke();ctx.beginPath();ctx.arc(0,0,11,0,6.3);ctx.stroke();
     ctx.beginPath();ctx.moveTo(0,-23);ctx.lineTo(4,0);ctx.lineTo(0,23);ctx.lineTo(-4,0);ctx.closePath();ctx.fill();
@@ -5984,10 +6052,296 @@ body.onboarding #ms-stack{top:232px!important}
     ctx.textAlign='left';ctx.font='11px Georgia,serif';ctx.fillStyle='rgba(240,225,190,.72)';
     var ln=(UFLAYERS.find(function(x){return x[0]===m})||[0,m])[1];
     ctx.fillText('Camada: '+ln+' · altura = valor'+(M3.relief?'':' (relevo desligado)'),10,H-132);
+    if(fxMarca&&fxMarca.sig===u.sig&&Date.now()<fxMarca.ate){
+      var fc=centro(fxMarca.key),fcor=fxMarca.bom?'#7fd6a6':'#ff8a7a';
+      s+='<g style="pointer-events:none"><ellipse cx="'+fc[0]+'" cy="'+(fc[1]+14)+'" rx="34" ry="15" fill="none" stroke="'+fcor+'" stroke-width="2.6">'+
+        (reduz?'':'<animate attributeName="rx" values="18;38;18" dur="1.6s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;.35;1" dur="1.6s" repeatCount="indefinite"/>')+'</ellipse>'+
+        '<text x="'+fc[0]+'" y="'+(fc[1]-52)+'" text-anchor="middle" font-size="12" font-weight="700" fill="'+fcor+'" stroke="#0a1419" stroke-width="3.4" paint-order="stroke">'+fxMarca.txt+'</text></g>';
+    }
     /* vinheta */
     var vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.45,W/2,H/2,Math.max(W,H)*.78);
     vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(2,8,12,.55)');
     ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
   };
+  render();
+})();
+
+/* ===== Cidade real em tela cheia + mapa com vizinhos (2026-12-24) =====
+   Pedido do Fagner com prints: cidade mais real ocupando a tela toda
+   do celular, na escala de uma cidade de verdade com detalhes, sem
+   titulo/botoes cortados. Substitui a maquete 5x4 vazia por uma
+   cidade densa em retrato (predios, ruas, carros, rio, ponte, gente),
+   mantendo lotes clicaveis, posicao importando, custos e efeitos. */
+(function(){
+  var reduz=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var TW=64,TH=32,OX=200,OY=148;
+  function pt(x,y){return [OX+(x-y)*TW/2,OY+(x+y)*TH/2]}
+  function centro(key){var p=key.split(',').map(Number);return pt(p[0]+.5,p[1]+.5)}
+  function hash(s){var h=7;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h}
+  function rng(seed){var s=seed>>>0;return function(){s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+  var CORES=['#3b6ea5','#8a3b3b','#356b4a','#a8791f','#5b4a8a','#c25e7a','#2a7a8a','#d8d2c4'];
+  var PALETAS=[['#8fb6c9','#5d8296','#33566e'],['#c9b18f','#9a7d55','#6e5638'],['#a8c6a2','#71916a','#47663f'],
+    ['#c98f7a','#9a6350','#6e4234'],['#9aa7c9','#68779c','#44506e'],['#d9c9a8','#b09a6e','#7a683f'],
+    ['#7fb6d9','#4a7d9c','#33566e'],['#b8b0a4','#8a8274','#5d564a']];
+
+  function caixa(cx,cy,w,d,h,pal,luz,rand,janelas){
+    var t0=[cx,cy-h-d],t1=[cx+w,cy-h],t2=[cx,cy-h+d],t3=[cx-w,cy-h];
+    var f2=[cx,cy+d],f1=[cx+w,cy],f3=[cx-w,cy];
+    var s='<polygon points="'+t3+' '+t2+' '+f2+' '+f3+'" fill="'+pal[1]+'"/>';
+    s+='<polygon points="'+t1+' '+t2+' '+f2+' '+f1+'" fill="'+pal[0]+'"/>';
+    s+='<polygon points="'+t0+' '+t1+' '+t2+' '+t3+'" fill="'+pal[2]+'" stroke="rgba(255,214,110,.35)" stroke-width=".7"/>';
+    if(janelas!==false){
+      var cols=Math.max(1,Math.round(w/9)),rows=Math.max(1,Math.floor(h/11));
+      for(var i=0;i<cols;i++)for(var j=0;j<rows;j++){
+        if(rand()<.42)continue;
+        var wx=cx+3+i*(w-6)/cols,wy=cy-h+5+j*10;
+        if(wy>cy-4)continue;
+        s+='<rect x="'+wx.toFixed(1)+'" y="'+wy.toFixed(1)+'" width="3.4" height="4.4" fill="#ffd97a" opacity="'+(luz*(0.5+rand()*.5)).toFixed(2)+'"/>';
+        var lx=cx-w+3+i*(w-6)/cols;
+        if(rand()>.5)s+='<rect x="'+lx.toFixed(1)+'" y="'+(wy+2).toFixed(1)+'" width="3.4" height="4.4" fill="#ffd97a" opacity="'+(luz*.7).toFixed(2)+'"/>';
+      }
+    }
+    return s;
+  }
+  function arvore(x,y,esc){
+    return '<g transform="translate('+x+','+y+') scale('+(esc||1)+')"><rect x="-1.2" y="-6" width="2.4" height="7" fill="#5a3c1c"/>'+
+      '<circle cx="0" cy="-11" r="7" fill="#2f7d4a"/><circle cx="-5" cy="-7" r="5" fill="#3c9959"/><circle cx="5" cy="-7" r="5" fill="#27703f"/></g>';
+  }
+  function pessoa(x,y,cor,esc,extra){
+    return '<g transform="translate('+x+','+y+') scale('+(esc||1)+')">'+
+      '<ellipse cx="0" cy="1" rx="3.4" ry="1.2" fill="rgba(0,0,0,.4)"/>'+
+      '<rect x="-2.6" y="-7.6" width="5.2" height="7.6" rx="2.2" fill="'+cor+'"/>'+
+      '<circle cx="0" cy="-10.2" r="2.7" fill="#f0c9a0"/>'+(extra||'')+'</g>';
+  }
+  function andando(path,cor,dur,esc,extra,ini){
+    if(reduz)return '';
+    return '<g><g transform="scale('+(esc||1)+')"><ellipse cx="0" cy="1" rx="3.4" ry="1.2" fill="rgba(0,0,0,.4)"/>'+
+      '<rect x="-2.6" y="-7.6" width="5.2" height="7.6" rx="2.2" fill="'+cor+'"/><circle cx="0" cy="-10.2" r="2.7" fill="#f0c9a0"/>'+(extra||'')+'</g>'+
+      '<animateMotion dur="'+dur+'s" begin="-'+(ini||0)+'s" repeatCount="indefinite" path="'+path+'"/></g>';
+  }
+  function carro(path,cor,dur,ini){
+    if(reduz)return '';
+    return '<g><ellipse cx="0" cy="3" rx="11" ry="3" fill="rgba(0,0,0,.4)"/>'+
+      '<rect x="-11" y="-5" width="22" height="7" rx="3.4" fill="'+cor+'"/>'+
+      '<rect x="-6" y="-9.4" width="12" height="5.4" rx="2.6" fill="#dfe9ee"/>'+
+      '<circle cx="-6.4" cy="2.4" r="2.4" fill="#14181c"/><circle cx="6.4" cy="2.4" r="2.4" fill="#14181c"/>'+
+      '<circle cx="10.6" cy="-2" r="1.5" fill="#ffe9a8"/>'+
+      '<animateMotion dur="'+dur+'s" begin="-'+(ini||0)+'s" repeatCount="indefinite" rotate="auto" path="'+path+'"/></g>';
+  }
+
+  var TIPOS_VIS={
+    escola:{pal:['#e8c98a','#b8934a','#c7503c'],h:30,ic:'🏫'},
+    hospital:{pal:['#f2f5f3','#b9c8c2','#d9534f'],h:52,ic:'🏥'},
+    moradia:{pal:['#8fc3e2','#5d8dab','#33566e'],h:58,ic:'🏠'},
+    mercado:{pal:['#a5d8b2','#6aa87a','#2f6b45'],h:26,ic:'🛒'},
+    parque:{pal:['#58b88a','#35785a','#7fd6a8'],h:8,ic:'🌳'},
+    industria:{pal:['#c9a37e','#8a6a48','#6e5638'],h:34,ic:'🏭'}
+  };
+
+  function predioLote(tipo,cx,cy,u,mood,crise,rand){
+    var T=TIPOS_VIS[tipo],luz=crise?.16:clamp(mood/100,.3,1);
+    var vigor=tipo==='escola'?u.edu:tipo==='hospital'?u.sau:tipo==='industria'?u.ind:mood;
+    var h=T.h*(0.8+clamp(vigor,0,100)/100*.45);
+    var s='';
+    if(tipo==='parque'){
+      s+='<polygon points="'+(cx-30)+','+cy+' '+cx+','+(cy-15)+' '+(cx+30)+','+cy+' '+cx+','+(cy+15)+'" fill="#2c6b45"/>';
+      s+=arvore(cx-14,cy-2,1.15)+arvore(cx+12,cy-6,1.3)+arvore(cx+2,cy+8,1)+arvore(cx-4,cy-12,.9);
+      s+='<ellipse cx="'+cx+'" cy="'+(cy+3)+'" rx="9" ry="4" fill="#3f8fb5"/><ellipse cx="'+cx+'" cy="'+(cy+2)+'" rx="5" ry="2.2" fill="#7fc6dd"/>';
+      s+='<rect x="'+(cx-20)+'" y="'+(cy+7)+'" width="12" height="3" rx="1.4" fill="#7a5230"/>';
+    }else if(tipo==='moradia'){
+      s+=caixa(cx-13,cy+4,13,7,h*.72,T.pal,luz,rand);
+      s+=caixa(cx+12,cy+2,15,8,h,T.pal,luz,rand);
+      s+=arvore(cx-26,cy+10,.9)+arvore(cx+27,cy+8,.85);
+    }else if(tipo==='escola'){
+      s+=caixa(cx,cy,26,13,h,T.pal,luz,rand);
+      s+='<polygon points="'+(cx-30)+','+(cy+13)+' '+cx+','+(cy+1)+' '+(cx+16)+','+(cy+9)+' '+(cx-14)+','+(cy+21)+'" fill="#3c9959" opacity=".85"/>';
+      s+='<rect x="'+(cx-1)+'" y="'+(cy-h-26)+'" width="2" height="18" fill="#d8d2c4"/>'+
+         '<polygon points="'+(cx+1)+','+(cy-h-26)+' '+(cx+13)+','+(cy-h-22)+' '+(cx+1)+','+(cy-h-18)+'" fill="#2f9e5f"/>';
+    }else if(tipo==='hospital'){
+      s+=caixa(cx,cy,20,11,h,T.pal,luz,rand);
+      s+=caixa(cx-22,cy+8,12,7,h*.45,['#e2eae6','#aebdb6','#8a9a92'],luz,rand);
+      var hy=cy-h-2;
+      s+='<rect x="'+(cx-2.4)+'" y="'+(hy-9)+'" width="4.8" height="13" fill="#d9534f"/><rect x="'+(cx-6.4)+'" y="'+(hy-5)+'" width="12.8" height="4.8" fill="#d9534f"/>';
+    }else if(tipo==='mercado'){
+      s+=caixa(cx,cy,27,14,h,T.pal,luz,rand);
+      for(var i=0;i<6;i++)
+        s+='<polygon points="'+(cx-27+i*9)+','+(cy+2)+' '+(cx-18+i*9)+','+(cy+2)+' '+(cx-14+i*9)+','+(cy+9)+' '+(cx-23+i*9)+','+(cy+9)+'" fill="'+(i%2?'#e8b34b':'#c7503c')+'"/>';
+      if(crise)s+='<text x="'+cx+'" y="'+(cy+22)+'" text-anchor="middle" font-size="11" font-weight="700" fill="#ff8a7a">✕ fechado</text>';
+    }else if(tipo==='industria'){
+      s+=caixa(cx-4,cy,24,13,h,T.pal,luz,rand);
+      s+='<rect x="'+(cx+14)+'" y="'+(cy-h-26)+'" width="7" height="34" fill="#7a5a3a"/><rect x="'+(cx+14)+'" y="'+(cy-h-29)+'" width="7" height="4" fill="#c7503c"/>';
+      s+='<rect x="'+(cx+24)+'" y="'+(cy-h-18)+'" width="6" height="26" fill="#8a6a48"/>';
+      if(!reduz)for(var f=0;f<3;f++)
+        s+='<circle cx="'+(cx+17.5)+'" cy="'+(cy-h-32)+'" r="4" fill="rgba(220,225,228,.5)">'+
+           '<animate attributeName="cy" values="'+(cy-h-32)+';'+(cy-h-58)+'" dur="'+(3.4+f)+'s" begin="-'+(f*1.3)+'s" repeatCount="indefinite"/>'+
+           '<animate attributeName="r" values="3.4;8" dur="'+(3.4+f)+'s" begin="-'+(f*1.3)+'s" repeatCount="indefinite"/>'+
+           '<animate attributeName="opacity" values=".55;0" dur="'+(3.4+f)+'s" begin="-'+(f*1.3)+'s" repeatCount="indefinite"/></circle>';
+    }
+    s+='<text x="'+cx+'" y="'+(cy-h-16)+'" text-anchor="middle" font-size="15" style="pointer-events:none">'+T.ic+'</text>';
+    return s;
+  }
+
+  function cidadeRealSvg(u){
+    var c=(S.cidade&&S.cidade[u.sig])||{lotes:{},sel:null};
+    var mood=50;try{mood=ufMood(u)}catch(e){}
+    var crise=mood<35,luz=crise?.16:clamp(mood/100,.3,1);
+    var rand=rng(hash(u.sig+'cidade'));
+    var s='<svg class="cidade-real" viewBox="0 0 400 620" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Cidade de '+u.cap+'" style="width:100%;height:100%;display:block">';
+    s+='<defs>'+
+      '<linearGradient id="crCeu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a4a5e"/><stop offset=".42" stop-color="#17303e"/><stop offset="1" stop-color="#0a1a24"/></linearGradient>'+
+      '<radialGradient id="crSol" cx=".78" cy=".1" r=".55"><stop offset="0" stop-color="rgba(255,196,96,.5)"/><stop offset="1" stop-color="rgba(255,196,96,0)"/></radialGradient>'+
+      '<linearGradient id="crRio" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d5a78"/><stop offset="1" stop-color="#0d2f47"/></linearGradient>'+
+      '</defs>';
+    s+='<rect width="400" height="620" fill="url(#crCeu)"/><rect width="400" height="620" fill="url(#crSol)"/>';
+    /* skyline distante */
+    var sky='';
+    for(var bx=-10;bx<410;bx+=16+rand()*14){
+      var bh=34+rand()*86,bw=13+rand()*17;
+      sky+='<rect x="'+bx.toFixed(0)+'" y="'+(168-bh).toFixed(0)+'" width="'+bw.toFixed(0)+'" height="'+bh.toFixed(0)+'" fill="rgba(16,36,48,.82)"/>';
+      for(var wy=0;wy<bh-12;wy+=11)if(rand()>.55)
+        sky+='<rect x="'+(bx+3+rand()*(bw-7)).toFixed(0)+'" y="'+(160-bh+wy).toFixed(0)+'" width="2.6" height="3.6" fill="#ffd97a" opacity="'+(luz*.75).toFixed(2)+'"/>';
+    }
+    s+=sky;
+    /* chao da cidade (plano isometrico estendido, vaza das bordas) */
+    var g0=pt(-3.4,-3.4),g1=pt(8.4,-3.4),g2=pt(8.4,7.4),g3=pt(-3.4,7.4);
+    s+='<polygon points="'+g0+' '+g1+' '+g2+' '+g3+'" fill="#274435"/>';
+    /* quarteiroes e ruas */
+    for(var gx=-3;gx<=8;gx++){
+      var a=pt(gx,-3.4),b=pt(gx,7.4);
+      s+='<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="#3a4650" stroke-width="9"/>';
+      s+='<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="rgba(255,230,160,.4)" stroke-width="1" stroke-dasharray="6 7"/>';
+    }
+    for(var gy=-3;gy<=7;gy++){
+      var a2=pt(-3.4,gy),b2=pt(8.4,gy);
+      s+='<line x1="'+a2[0]+'" y1="'+a2[1]+'" x2="'+b2[0]+'" y2="'+b2[1]+'" stroke="#3a4650" stroke-width="9"/>';
+      s+='<line x1="'+a2[0]+'" y1="'+a2[1]+'" x2="'+b2[0]+'" y2="'+b2[1]+'" stroke="rgba(255,230,160,.4)" stroke-width="1" stroke-dasharray="6 7"/>';
+    }
+    /* predios decorativos densos ao redor dos lotes jogaveis */
+    var itens=[];
+    for(var dx=-3;dx<8;dx++)for(var dy=-3;dy<7;dy++){
+      var dentro=dx>=0&&dx<5&&dy>=0&&dy<4;
+      var n=dentro?0:(rand()<.24?0:1+(rand()<.4?1:0));
+      for(var k=0;k<n;k++){
+        var px=dx+.22+rand()*.56,py=dy+.22+rand()*.56;
+        var cc=pt(px,py);
+        if(cc[0]<-40||cc[0]>440||cc[1]<40||cc[1]>560)continue;
+        itens.push({z:px+py,html:caixa(cc[0],cc[1],9+rand()*11,5+rand()*5,20+rand()*rand()*86,
+          PALETAS[Math.floor(rand()*PALETAS.length)],luz,rand)});
+      }
+      if(!dentro&&rand()<.4){
+        var tc=pt(dx+.5,dy+.5);
+        if(tc[0]>-20&&tc[0]<420&&tc[1]>60&&tc[1]<540)
+          itens.push({z:dx+dy+.4,html:arvore(tc[0]+(rand()-.5)*26,tc[1]+(rand()-.5)*12,.8+rand()*.6)});
+      }
+    }
+    /* lotes jogaveis integrados */
+    var porTipo={};
+    for(var y=0;y<4;y++)for(var x=0;x<5;x++){
+      var key=x+','+y,l=c.lotes[key],cen=centro(key);
+      if(l)(porTipo[l.t]=porTipo[l.t]||[]).push(key);
+      var c0=pt(x,y),c1=pt(x+1,y),c2=pt(x+1,y+1),c3=pt(x,y+1);
+      var sel=c.sel===key;
+      var chao=l?(l.t==='parque'?'#2c6b45':'#43565e'):'rgba(70,110,80,.5)';
+      itens.push({z:x+y-.05,html:'<polygon points="'+c0+' '+c1+' '+c2+' '+c3+'" fill="'+chao+'" stroke="'+(sel?'#ffd97a':'rgba(255,214,110,.4)')+'" stroke-width="'+(sel?3:1.1)+'" '+(l?'':'stroke-dasharray="5 4"')+' data-act="cvLot" data-arg="'+u.sig+'|'+key+'" style="cursor:pointer"><title>'+(l?TIPOS_VIS[l.t].ic+' lote '+key:'Lote livre ('+key+')')+'</title></polygon>'+
+        (l?'':'<text x="'+cen[0]+'" y="'+(cen[1]+5)+'" text-anchor="middle" font-size="16" fill="rgba(255,240,200,.75)" style="pointer-events:none">+</text>')});
+      if(l)itens.push({z:x+y+.5,html:'<g style="pointer-events:none">'+predioLote(l.t,cen[0],cen[1]+8,u,mood,crise,rand)+'</g>'});
+    }
+    itens.sort(function(a,b){return a.z-b.z});
+    itens.forEach(function(it){s+=it.html});
+
+    /* vida: gente nas ruas, criancas, fila, praca, trabalhadores */
+    var vida='<g style="pointer-events:none">';
+    var rua1='M'+pt(-2,2.02).join(',')+' L'+pt(7,2.02).join(',');
+    var rua2='M'+pt(2.02,-2).join(',')+' L'+pt(2.02,6).join(',');
+    var nRua=crise?6:mood>65?18:12;
+    for(var i=0;i<nRua;i++)
+      vida+=andando(i%2?rua2:rua1,crise?'#e0553f':CORES[i%CORES.length],30+i*2.7,.95,'',i*3.1);
+    if(porTipo.escola&&porTipo.moradia){
+      var a3=centro(porTipo.moradia[0]),b3=centro(porTipo.escola[0]);
+      var nKid=clamp(Math.round(u.edu/14),1,7);
+      for(var j=0;j<nKid;j++)
+        vida+=andando('M'+a3[0]+','+(a3[1]+14)+' L'+b3[0]+','+(b3[1]+16)+' L'+a3[0]+','+(a3[1]+14),
+          '#e8b34b',16+j*2.2,.66,'<rect x="2.4" y="-6.8" width="3.4" height="4.8" rx="1" fill="#3b6ea5"/>',j*2.4);
+    }
+    if(porTipo.hospital){
+      var hp=centro(porTipo.hospital[0]);
+      var fila=u.sau<45?8:u.sau<60?5:u.sau<72?2:0;
+      for(var q=0;q<fila;q++)vida+=pessoa(hp[0]+24+q*8,hp[1]+20+q*2.6,'#d8d2c4',.9);
+      if(fila>=4)vida+='<text x="'+(hp[0]+26)+'" y="'+(hp[1]+4)+'" font-size="10.5" font-weight="700" fill="#ff8a7a" stroke="#0a1419" stroke-width="3" paint-order="stroke">fila no hospital</text>';
+    }
+    var pc=porTipo.parque?centro(porTipo.parque[0]):pt(2.5,2.5);
+    var nPraca=crise?11:mood>65?14:mood>45?8:3;
+    for(var p2=0;p2<nPraca;p2++){
+      var ang=p2*2.4,rr=9+(p2%3)*8;
+      vida+=pessoa(pc[0]+Math.cos(ang)*rr,pc[1]+16+Math.sin(ang)*rr*.45,
+        crise?'#e0553f':CORES[(p2+2)%CORES.length],.92,
+        crise&&p2%3===0?'<rect x="3.4" y="-19" width="9" height="5.6" fill="#fff"/><rect x="3.4" y="-19" width="9" height="2.2" fill="#c0392b"/><rect x="3.8" y="-13.4" width="1.1" height="8" fill="#5a3c1c"/>':'');
+    }
+    if(crise)vida+='<text x="'+pc[0]+'" y="'+(pc[1]-16)+'" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ff8a7a" stroke="#0a1419" stroke-width="3" paint-order="stroke">protesto na praça</text>';
+    if(porTipo.mercado&&!crise){
+      var mp=centro(porTipo.mercado[0]);
+      var nMer=(S.idx&&S.idx.assist<45)?2:6;
+      for(var m2=0;m2<nMer;m2++)vida+=pessoa(mp[0]-18+m2*8,mp[1]+22,CORES[(m2+4)%CORES.length],.9);
+      if(S.idx&&S.idx.assist<45)vida+='<text x="'+mp[0]+'" y="'+(mp[1]+38)+'" text-anchor="middle" font-size="10" fill="#ffb37a" stroke="#0a1419" stroke-width="3" paint-order="stroke">comida cara</text>';
+    }
+    if(porTipo.industria&&porTipo.moradia){
+      var ia=centro(porTipo.moradia[porTipo.moradia.length-1]),ib=centro(porTipo.industria[0]);
+      for(var w=0;w<5;w++)
+        vida+=andando('M'+ia[0]+','+(ia[1]+15)+' L'+ib[0]+','+(ib[1]+18)+' L'+ia[0]+','+(ia[1]+15),'#7a8a96',19+w*3,.95,'',w*3.7);
+    }
+    var nOld=2;try{nOld=clamp(Math.round(demStats().s65*28),1,6)}catch(e){}
+    for(var o=0;o<nOld;o++)
+      vida+=pessoa(pc[0]-26+o*9,pc[1]+34,'#8a8f96',.86,'<circle cx="0" cy="-11" r="2.7" fill="#e8e8e8"/>');
+    vida+='</g>';
+    s+=vida;
+
+    /* avenida + rio + ponte em primeiro plano */
+    s+='<path d="M-10,486 L410,442 L410,486 L-10,530 Z" fill="#333f47"/>';
+    s+='<path d="M-10,508 L410,464" stroke="rgba(255,230,160,.55)" stroke-width="2" stroke-dasharray="14 12"/>';
+    s+='<path d="M0,532 C90,512 190,548 280,528 C340,515 380,524 400,516 L400,620 L0,620 Z" fill="url(#crRio)"/>';
+    if(!reduz)for(var on=0;on<7;on++)
+      s+='<path d="M'+(on*58)+','+(556+(on%3)*16)+' q16,-6 34,0" stroke="rgba(170,225,245,.4)" stroke-width="1.6" fill="none">'+
+         '<animate attributeName="opacity" values=".15;.55;.15" dur="'+(2.6+on*.4)+'s" repeatCount="indefinite"/></path>';
+    s+='<path d="M70,560 Q200,512 330,552" stroke="#e3ab3c" stroke-width="7" fill="none"/>';
+    s+='<path d="M70,560 Q200,512 330,552" stroke="#8a6a2a" stroke-width="2.4" fill="none"/>';
+    for(var pil=0;pil<5;pil++){
+      var t2=pil/4,px2=(1-t2)*(1-t2)*70+2*(1-t2)*t2*200+t2*t2*330,
+          py2=(1-t2)*(1-t2)*560+2*(1-t2)*t2*512+t2*t2*552;
+      s+='<line x1="'+px2.toFixed(0)+'" y1="'+py2.toFixed(0)+'" x2="'+px2.toFixed(0)+'" y2="'+(py2+26).toFixed(0)+'" stroke="rgba(227,171,60,.65)" stroke-width="2.4"/>';
+    }
+    var av='M-16,502 L416,458',av2='M416,476 L-16,520',ponte='M64,558 Q200,510 336,550';
+    s+=carro(av,'#d9534f',13,0)+carro(av,'#4f9bc9',17,6)+carro(av2,'#e3ab3c',15,3)+carro(av2,'#e8e4da',19,9)+carro(ponte,'#7fd6a6',12,4);
+    /* vinheta */
+    s+='<rect width="400" height="620" fill="none" stroke="rgba(2,8,12,.5)" stroke-width="26" opacity=".35"/>';
+    s+='</svg>';
+    return s;
+  }
+
+  var fxMarca=null;
+  try{
+    var _bCR=A.cvBuild,_dCR=A.cvDemo,_lCR=A.cvLot;
+    A.cvBuild=function(sig){var c=S.cidade&&S.cidade[sig],key=c&&c.sel;var r=_bCR.apply(this,arguments);
+      try{if(key&&S.cidade[sig].lotes[key])fxMarca={sig:sig,key:key,txt:'✨ Novo prédio: o bairro reagiu',bom:1,ate:Date.now()+6500}}catch(e){}return r};
+    A.cvDemo=function(sig){var c=S.cidade&&S.cidade[sig],key=c&&c.sel;var r=_dCR.apply(this,arguments);
+      try{if(key&&!S.cidade[sig].lotes[key])fxMarca={sig:sig,key:key,txt:'Demolido: o bairro sentiu',bom:0,ate:Date.now()+6500}}catch(e){}return r};
+    A.cvLot=function(arg){var pp=String(arg).split('|'),c=S.cidade&&S.cidade[pp[0]];
+      var de=c&&c.sel,moveu=de&&de!==pp[1]&&c.lotes[de]&&!c.lotes[pp[1]];
+      var r=_lCR.apply(this,arguments);
+      try{if(moveu&&S.cidade[pp[0]].lotes[pp[1]])fxMarca={sig:pp[0],key:pp[1],txt:'Prédio reorganizado: nova posição, novo efeito',bom:1,ate:Date.now()+6500}}catch(e){}return r};
+  }catch(e){}
+  function trocarCidade(){
+    try{
+      if(!S||!S.mesaOpen)return;
+      document.querySelectorAll('#cidade-viva svg:not(.cidade-real)').forEach(function(svg){
+        var u=ufOf(S.uf||'SP');if(!u)return;
+        var tmp=document.createElement('div');tmp.innerHTML=cidadeRealSvg(u);
+        var novo=tmp.firstChild;
+        if(novo&&svg.parentNode)svg.parentNode.replaceChild(novo,svg);
+        if(document.hidden&&novo&&novo.pauseAnimations)novo.pauseAnimations();
+      });
+    }catch(e){}
+  }
+  var _renderCR=render;
+  render=function(){_renderCR.apply(this,arguments);trocarCidade()};
   render();
 })();

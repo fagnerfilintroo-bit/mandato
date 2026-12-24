@@ -157,3 +157,16 @@ python3 -m http.server 8000
   camadas e zoom Brasil/Estado/Cidade preservados, mapa preenchendo
   a área útil no celular sem corte lateral e card de imprensa
   compacto, sem cobrir o mapa de forma permanente.
+- **Mapa realista e cidade real em tela cheia**: o mapa ganhou os
+  países vizinhos da América do Sul em silhuetas discretas (Venezuela,
+  Colômbia, Peru, Bolívia, Paraguai, Argentina, Uruguai, Guianas,
+  Equador e Chile) e mar com profundidade, plataforma costeira,
+  espuma na costa e reflexo do sol no Atlântico — o Brasil segue
+  protagonista em relevo dourado. A cidade virou uma cidade densa em
+  retrato ocupando a tela toda do celular: muitos prédios variados,
+  ruas com carros, avenida, rio e ponte, árvores, escola/hospital/
+  mercado/indústria reconhecíveis e gente vivendo (crianças para a
+  escola, fila no hospital, praça, protesto em crise). Os lotes de
+  construção ficam integrados à cidade, a posição continua importando
+  com os mesmos custos/efeitos/previsão, e título/botões não cortam
+  nas laterais em nenhuma largura.
