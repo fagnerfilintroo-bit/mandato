@@ -5187,3 +5187,355 @@ body.onboarding #ms-stack{top:232px!important}
   }catch(e){}
   render();
 })();
+
+/* ===== Cidade viva, mapa 3D elegante e animações (2026-12-24) =====
+   Zoom em 3 escalas (Brasil -> estado -> cidade). Na capital de cada
+   estado, o jogador constrói e organiza prédios em lotes; a POSIÇÃO
+   importa e os efeitos alimentam os indicadores reais do jogo.
+   Regras e números documentados no README. */
+(function(){
+  var COLS=5,ROWS=4;
+  var TIPOS={
+    escola:   {n:'Escola',   ic:'🏫',custo:6,manut:.15,cor:'#e8b34b',lado:'#a87c2a',topo:'#c7503c',h:24},
+    hospital: {n:'Hospital', ic:'🏥',custo:8,manut:.25,cor:'#eef2f0',lado:'#9fb4ae',topo:'#d9534f',h:32},
+    moradia:  {n:'Moradia',  ic:'🏠',custo:7,manut:.10,cor:'#7fb6d9',lado:'#4a7d9c',topo:'#33566e',h:30},
+    mercado:  {n:'Mercado',  ic:'🛒',custo:4,manut:.10,cor:'#8fd0a0',lado:'#4d8a5f',topo:'#2f6b45',h:20},
+    parque:   {n:'Parque',   ic:'🌳',custo:3,manut:.35,cor:'#58b88a',lado:'#35785a',topo:'#7fd6a8',h:10},
+    industria:{n:'Indústria',ic:'🏭',custo:9,manut:.20,cor:'#c9a37e',lado:'#8a6a48',topo:'#6e5638',h:26}
+  };
+  var ORDEM=['escola','hospital','moradia','mercado','parque','industria'];
+  function cidade(sig){
+    S.cidade=S.cidade||{};
+    if(!S.cidade[sig]){
+      var lotes={},seed={'1,1':'moradia','3,1':'moradia','2,2':'mercado','2,1':'parque','0,3':'industria'};
+      Object.keys(seed).forEach(function(k){lotes[k]={t:seed[k],base:1,fx:{}}});
+      S.cidade[sig]={lotes:lotes,sel:null,tipo:'escola'};
+    }
+    return S.cidade[sig];
+  }
+  function dist(a,b){var p=a.split(',').map(Number),q=b.split(',').map(Number);return Math.hypot(p[0]-q[0],p[1]-q[1])}
+  function distTipo(lotes,tipo,key,ignorar){
+    var d=99;Object.keys(lotes).forEach(function(k){if(k!==key&&k!==ignorar&&lotes[k].t===tipo)d=Math.min(d,dist(k,key))});
+    return d;
+  }
+  function escala(u){return clamp(Math.sqrt(Math.max(.4,u.pop)/6),.55,1.6)}
+  function custo(u,tipo){return Math.round(TIPOS[tipo].custo*clamp(Math.sqrt(Math.max(.4,u.pop)/6),.6,1.8)*10)/10}
+  /* Efeito de construir `tipo` no lote `key`, dada a cidade atual.
+     Vetor: edu/sau/ind/dev = índices do estado; hum = humor do estado;
+     pop = popularidade nacional; assist = assistência (menos fome);
+     unemp = desemprego; amb = meio ambiente. */
+  function efeito(u,tipo,key,ignorar){
+    var c=cidade(u.sig),L=c.lotes,s=escala(u),fx={};
+    var dMor=distTipo(L,'moradia',key,ignorar),dInd=distTipo(L,'industria',key,ignorar),
+        dPar=distTipo(L,'parque',key,ignorar),dMer=distTipo(L,'mercado',key,ignorar);
+    var proxMor=dMor<=1.5?1:dMor<=2.5?.7:.35;
+    if(tipo==='escola'){fx.edu=2.2*s*proxMor;fx.hum=.6*proxMor;fx.pop=.15*proxMor}
+    else if(tipo==='hospital'){fx.sau=2.4*s*proxMor;fx.hum=.5*proxMor;if(dInd<=1.5){fx.sau*=.55;fx.hum-=.8}}
+    else if(tipo==='moradia'){
+      fx.hum=1.2;fx.pop=.25;fx.assist=.4;
+      if(dInd<=1.5){fx.hum-=1.4;fx.sau=-.8}
+      if(dPar<=1.5)fx.hum+=.6;
+      if(dMer<=1.5){fx.assist+=.5;fx.hum+=.4}
+    }
+    else if(tipo==='mercado'){
+      var distrib=dMer<=2?.5:dMer>3?1.15:.85;
+      fx.assist=1.6*s*distrib*(dMor<=2.5?1:.5);fx.hum=.7*distrib;
+    }
+    else if(tipo==='parque'){
+      var p=key.split(',').map(Number),dc=Math.hypot(p[0]-2,p[1]-1.5);
+      fx.pop=.45*(dc<=1.5?1.4:.8);fx.hum=1.0;fx.amb=.5;
+    }
+    else if(tipo==='industria'){
+      fx.ind=2.2*s;fx.dev=1.2*s;fx.unemp=-.18*s;
+      if(dMor<=1.5){fx.sau=-1.6;fx.hum=-1.6;fx.pop=-.5;fx.amb=-1.2}
+      else{fx.amb=-.5;fx.hum=-.2}
+    }
+    return fx;
+  }
+  function aplicar(u,fx,mult){
+    mult=mult==null?1:mult;
+    if(fx.edu){u.edu=clamp(u.edu+fx.edu*mult,0,100);S.idx.educ+=fx.edu*.25*mult}
+    if(fx.sau){u.sau=clamp(u.sau+fx.sau*mult,0,100);S.idx.saude+=fx.sau*.25*mult}
+    if(fx.ind)u.ind=clamp(u.ind+fx.ind*mult,0,100);
+    if(fx.dev)u.dev=clamp(u.dev+fx.dev*mult,0,100);
+    if(fx.hum)u.hum+=fx.hum*mult;
+    if(fx.pop)S.pop+=fx.pop*mult;
+    if(fx.assist)S.idx.assist+=fx.assist*.3*mult;
+    if(fx.unemp)S.unemp+=fx.unemp*mult;
+    if(fx.amb)S.idx.amb+=fx.amb*.3*mult;
+    try{aggUF()}catch(e){}
+    clampAll();
+  }
+  var ROT={edu:'Educação do estado',sau:'Saúde do estado',hum:'Humor do estado',pop:'Popularidade',assist:'Menos fome (assistência)',unemp:'Desemprego',ind:'Indústria do estado',dev:'Riqueza do estado',amb:'Meio ambiente'};
+  function fxTexto(fx){
+    var out=[];
+    Object.keys(ROT).forEach(function(k){
+      var v=fx[k];if(!v||Math.abs(v)<.05)return;
+      var bom=(k==='unemp')?v<0:v>0;
+      out.push('<span class="'+(bom?'up':'dn')+'">'+ROT[k]+' '+(v>0?'+':'−')+Math.abs(v).toFixed(1).replace('.',',')+'</span>');
+    });
+    return out.length?out.join(' · '):'sem efeito relevante';
+  }
+  function manutencao(sig){
+    var c=S.cidade&&S.cidade[sig];if(!c)return 0;
+    return Object.keys(c.lotes).reduce(function(a,k){var l=c.lotes[k];return a+(l.base?0:(TIPOS[l.t]?TIPOS[l.t].manut:0))},0);
+  }
+  function qualidade(u){
+    var c=cidade(u.sig),q=45,n=0;
+    Object.keys(c.lotes).forEach(function(k){var l=c.lotes[k];n++;if(l.fx&&l.fx.hum)q+=l.fx.hum*4});
+    return clamp(Math.round(q+n*2),0,100);
+  }
+  /* ---------- desenho isométrico da cidade ---------- */
+  function cidadeSvg(u){
+    var c=cidade(u.sig),mood=50;try{mood=ufMood(u)}catch(e){}
+    var crise=mood<35,tw=64,th=32,ox=200,oy=34;
+    function pt(x,y){return [ox+(x-y)*tw/2,oy+(x+y)*th/2]}
+    var s='<svg viewBox="0 0 400 262" role="img" aria-label="Cidade de '+u.cap+'" style="width:100%;height:auto;display:block">';
+    s+='<defs><linearGradient id="cvCeu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16303e"/><stop offset="1" stop-color="#0a1419"/></linearGradient></defs>';
+    s+='<rect width="400" height="300" fill="url(#cvCeu)"/>';
+    // rio + ponte ao fundo da maquete
+    s+='<path d="M0,262 C90,238 180,282 270,258 C330,242 370,252 400,240 L400,300 L0,300 Z" fill="#14425c" opacity=".9"/>';
+    s+='<path d="M120,268 Q200,238 280,262" stroke="#e3ab3c" stroke-width="3" fill="none" opacity=".8"/>';
+    // base da maquete
+    var b0=pt(-.4,-.4),b1=pt(COLS-.6,-.4),b2=pt(COLS-.6,ROWS-.6),b3=pt(-.4,ROWS-.6);
+    s+='<polygon points="'+b0+' '+b1+' '+b2+' '+b3+'" fill="#1d3a2e" stroke="#e3ab3c" stroke-width="1.4"/>';
+    var lotes=[];
+    for(var y=0;y<ROWS;y++)for(var x=0;x<COLS;x++)lotes.push([x,y]);
+    lotes.sort(function(a,b){return (a[0]+a[1])-(b[0]+b[1])});
+    lotes.forEach(function(xy){
+      var x=xy[0],y=xy[1],key=x+','+y,l=c.lotes[key],sel=c.sel===key;
+      var c0=pt(x,y),c1=pt(x+1,y),c2=pt(x+1,y+1),c3=pt(x,y+1);
+      var chao=l?(l.t==='parque'?'#2c6b45':'#37505c'):'#24404a';
+      s+='<polygon points="'+c0+' '+c1+' '+c2+' '+c3+'" fill="'+chao+'" stroke="'+(sel?'#e3ab3c':'rgba(227,171,60,.35)')+'" stroke-width="'+(sel?2.6:1)+'" '+(l?'':'stroke-dasharray="4 3"')+' data-act="cvLot" data-arg="'+u.sig+'|'+key+'" style="cursor:pointer"><title>'+(l?TIPOS[l.t].n:'Lote livre')+' ('+key+')</title></polygon>';
+      var cx=(c0[0]+c2[0])/2,cy=(c0[1]+c2[1])/2;
+      if(!l){s+='<text x="'+cx+'" y="'+(cy+4)+'" text-anchor="middle" font-size="13" fill="rgba(233,240,236,.55)" style="pointer-events:none">+</text>';return}
+      var T=TIPOS[l.t];
+      var vigor=l.t==='escola'?u.edu:l.t==='hospital'?u.sau:l.t==='industria'?u.ind:mood;
+      var h=T.h*(0.75+clamp(vigor,0,100)/100*.5);
+      var w=17,d=8;
+      var t0=[cx,cy-h-d],t1=[cx+w,cy-h],t2=[cx,cy-h+d],t3=[cx-w,cy-h];
+      var f2=[cx,cy+d],f1=[cx+w,cy],f3=[cx-w,cy];
+      s+='<g style="pointer-events:none">';
+      s+='<polygon points="'+t3+' '+t2+' '+f2+' '+f3+'" fill="'+T.lado+'"/>';
+      s+='<polygon points="'+t1+' '+t2+' '+f2+' '+f1+'" fill="'+T.cor+'"/>';
+      s+='<polygon points="'+t0+' '+t1+' '+t2+' '+t3+'" fill="'+T.topo+'" stroke="rgba(227,171,60,.6)" stroke-width=".8"/>';
+      // janelas acesas conforme humor/popularidade; crise apaga
+      var luz=crise?.18:clamp(mood/100,.25,1);
+      for(var i=0;i<4;i++){
+        var wy=cy-h+6+i*Math.max(5,h/4.5);if(wy>cy-2)break;
+        s+='<rect x="'+(cx+3)+'" y="'+wy+'" width="4" height="3" fill="#ffd97a" opacity="'+luz+'"/>';
+        s+='<rect x="'+(cx-8)+'" y="'+wy+'" width="4" height="3" fill="#ffd97a" opacity="'+(luz*.8)+'"/>';
+      }
+      s+='<text x="'+cx+'" y="'+(cy-h-d-4)+'" text-anchor="middle" font-size="13">'+T.ic+'</text>';
+      s+='</g>';
+    });
+    if(crise){
+      s+='<g fill="#ff6a5a"><circle cx="196" cy="238" r="3"/><circle cx="208" cy="242" r="3"/><circle cx="186" cy="244" r="3"/><circle cx="218" cy="236" r="3"/></g>';
+      s+='<text x="200" y="228" text-anchor="middle" font-size="11" fill="#ff8a7a">protesto na praça</text>';
+    }
+    s+='</svg>';
+    return s;
+  }
+  function cidadeHtml(u){
+    var c=cidade(u.sig),sel=c.sel,l=sel?c.lotes[sel]:null;
+    var paleta=ORDEM.map(function(t){
+      return '<button class="'+(c.tipo===t?'on':'')+'" data-act="cvTipo" data-arg="'+u.sig+'|'+t+'">'+TIPOS[t].ic+' '+TIPOS[t].n+' ('+f1(custo(u,t))+' bi)</button>';
+    }).join('');
+    var acao='';
+    if(sel&&!l){
+      var fx=efeito(u,c.tipo,sel),cst=custo(u,c.tipo);
+      acao='<p class="small" style="margin:6px 0"><b>Previsão — '+TIPOS[c.tipo].n+' no lote '+sel+':</b> '+fxTexto(fx)+'. Custo '+f1(cst)+' bi + manutenção '+f1(TIPOS[c.tipo].manut)+' bi/ano.</p>'+
+        '<button class="pri" data-act="cvBuild" data-arg="'+u.sig+'" '+(S.treasury<cst?'disabled':'')+'>Construir '+TIPOS[c.tipo].n+' (−'+f1(cst)+' bi)</button>';
+    }else if(sel&&l){
+      acao='<p class="small" style="margin:6px 0"><b>'+TIPOS[l.t].ic+' '+TIPOS[l.t].n+'</b> no lote '+sel+(l.base?' (já existia na cidade)':'')+'. Toque num lote livre para <b>mover</b> (−0,5 bi, efeitos recalculados pela nova posição) ou demula.</p>'+
+        '<button class="bad" data-act="cvDemo" data-arg="'+u.sig+'" '+(S.treasury<1?'disabled':'')+'>Demolir (−1 bi)</button>';
+    }else{
+      acao='<p class="small mute" style="margin:6px 0">Toque num lote livre, escolha o prédio e veja a previsão antes de construir. A posição importa: escola longe da moradia rende menos; indústria colada nas casas derruba saúde e aprovação; mercado bem distribuído reduz a fome; parque no centro sobe a popularidade.</p>';
+    }
+    return '<div class="panel" id="cidade-viva"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h3 style="margin:0">🏙️ Cidade viva — '+u.cap+'</h3><span class="chip y">qualidade urbana '+qualidade(u)+'</span></div>'+
+      '<p class="small mute" style="margin:4px 0">A cidade reflete suas decisões: prédios crescem com os indicadores, janelas acendem com o humor do povo e crise enche a praça. Manutenção das suas obras: '+f1(manutencao(u.sig))+' bi/ano.</p>'+
+      cidadeSvg(u)+
+      '<div class="pills">'+paleta+'</div>'+acao+'</div>';
+  }
+  var _ufCardCv=ufCard;
+  ufCard=function(u){return cidadeHtml(u)+_ufCardCv(u)};
+  A.cvTipo=function(arg){var p=arg.split('|');cidade(p[0]).tipo=p[1]};
+  A.cvLot=function(arg){
+    var p=arg.split('|'),sig=p[0],key=p[1],c=cidade(sig),u=ufOf(sig);
+    if(c.sel&&c.sel!==key&&c.lotes[c.sel]&&!c.lotes[key]){
+      // mover prédio selecionado para o lote livre
+      if(S.treasury<.5){S.toast='Caixa insuficiente para mover a obra.';return}
+      var de=c.sel,l=c.lotes[de];
+      var novoFx=l.base?{}:efeito(u,l.t,key,de);
+      var delta={};Object.keys(ROT).forEach(function(k){delta[k]=(novoFx[k]||0)-((l.fx&&l.fx[k])||0)});
+      S.treasury-=.5;aplicar(u,delta,1);
+      delete c.lotes[de];c.lotes[key]={t:l.t,base:l.base,fx:novoFx};c.sel=key;
+      addLog('Obra reorganizada em '+u.cap+': '+TIPOS[l.t].n.toLowerCase()+' mudou de lote (-0,5 bi). Efeito da nova posição: '+fxTexto(delta).replace(/<[^>]+>/g,'')+'.');
+      return;
+    }
+    c.sel=(c.sel===key)?null:key;
+  };
+  A.cvBuild=function(sig){
+    var u=ufOf(sig),c=cidade(sig);if(!u||!c.sel||c.lotes[c.sel])return;
+    var tipo=c.tipo,cst=custo(u,tipo);
+    if(S.treasury<cst){S.toast='Caixa insuficiente para construir.';return}
+    var fx=efeito(u,tipo,c.sel);
+    S.treasury-=cst;aplicar(u,fx,1);
+    c.lotes[c.sel]={t:tipo,fx:fx};c.sel=null;
+    addLog(TIPOS[tipo].n+' construído(a) em '+u.cap+' ('+u.sig+') por '+f1(cst)+' bi. '+fxTexto(fx).replace(/<[^>]+>/g,'')+'.','good');
+    S.toast=TIPOS[tipo].n+' pronto(a) em '+u.cap+'.';
+  };
+  A.cvDemo=function(sig){
+    var u=ufOf(sig),c=cidade(sig);if(!u||!c.sel||!c.lotes[c.sel]||S.treasury<1)return;
+    var l=c.lotes[c.sel];S.treasury-=1;
+    if(l.fx)aplicar(u,l.fx,-1);
+    delete c.lotes[c.sel];c.sel=null;
+    addLog(TIPOS[l.t].n+' demolido(a) em '+u.cap+' (-1 bi).');
+  };
+  /* manutenção anual das obras do jogador */
+  try{
+    var _eyCv=endYear;
+    endYear=function(){
+      var r=_eyCv.apply(this,arguments);
+      try{
+        var total=0;Object.keys(S.cidade||{}).forEach(function(sig){total+=manutencao(sig)});
+        if(total>0){S.treasury-=total;addLog('Manutenção das obras urbanas: -'+f1(total)+' bi no ano.')}
+      }catch(e){}
+      return r;
+    };
+  }catch(e){}
+
+  /* ---------- zoom em 3 escalas + câmera suave ---------- */
+  function focarEstado(sig){
+    try{
+      var G=m3Geo(),g=G[sig];if(!g)return;
+      var cv=M3.cv,W=cv&&cv.clientWidth?cv.clientWidth:700,H=cv&&cv.clientHeight?cv.clientHeight:430;
+      var zoom=2.3,base=Math.min(W/440,H/330)*.84,sc=base*zoom;
+      var ya=-.3,cyw=Math.cos(ya),syw=Math.sin(ya),sp=Math.sin(.95),cp=Math.cos(.95);
+      var X=g.cx*cyw-g.cy*syw,Z=g.cx*syw+g.cy*cyw;
+      M3.cam={yaw:ya,pit:.95,zoom:zoom,px:-X*sc,py:-(-10*cp+Z*sp)*sc-10};
+    }catch(e){}
+  }
+  A.mapZoom=function(v){
+    S.mapZoom=+v;
+    if(S.mapZoom===0)M3.cam={yaw:-.3,pit:.95,zoom:1,px:0,py:0};
+    else if(S.mapZoom===1){if(!S.uf)S.uf='SP';focarEstado(S.uf)}
+    else{
+      if(!S.uf)S.uf='SP';focarEstado(S.uf);
+      if(S.mesaOpen){S.mesa=S.mesa||{};S.mesa.p='cod'}
+      setTimeout(function(){var el=document.getElementById('cidade-viva');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},80);
+    }
+  };
+  try{
+    var _selUFCv=A.selUF;
+    if(_selUFCv)A.selUF=function(sig){_selUFCv(sig);if(sig){S.mapZoom=1;focarEstado(sig)}};
+  }catch(e){}
+  var _mapSvgCv=mapSvg;
+  mapSvg=function(){
+    var h=_mapSvgCv(),z=S.mapZoom||0;
+    var rot=['🌎 Brasil','🗺️ Estado','🏙️ Cidade'];
+    var pills='<div class="row" style="gap:6px;margin:4px 0" role="group" aria-label="Nível de zoom do mapa">'+
+      rot.map(function(r,i){return '<button class="'+(z===i?'on':'')+'" data-act="mapZoom" data-arg="'+i+'">'+r+'</button>'}).join('')+
+      '<span class="small mute">'+(z===0?'27 UFs em relevo dourado':z===1?'estado em destaque — toque para trocar':'zoom na capital: construa e organize a cidade')+'</span></div>';
+    return pills+h;
+  };
+  /* câmera suave + luz nas capitais + vinheta dourada sobre o mapa 3D */
+  try{
+    var _m3FrameCv=m3Frame;
+    m3Frame=function(t){
+      try{
+        if(M3.cam){
+          var c=M3.cam,k=.14;
+          M3.yaw+=(c.yaw-M3.yaw)*k;M3.pit+=(c.pit-M3.pit)*k;M3.zoom+=(c.zoom-M3.zoom)*k;
+          M3.px+=(c.px-M3.px)*k;M3.py+=(c.py-M3.py)*k;
+          if(Math.abs(c.zoom-M3.zoom)<.01&&Math.abs(c.px-M3.px)<1)M3.cam=null;
+        }
+      }catch(e){}
+      _m3FrameCv(t);
+      try{
+        var cv=M3.cv;if(!cv||!cv.isConnected||!S||!S.map3d)return;
+        var dpr=Math.min(2,window.devicePixelRatio||1),W=cv.clientWidth,H=cv.clientHeight;if(!W)return;
+        var ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+        var G=m3Geo(),m=S.ufMode||'reg',sc=Math.min(W/440,H/330)*M3.zoom*.84,cx=W/2+M3.px,cy=H/2+M3.py+10;
+        var cyw=Math.cos(M3.yaw),syw=Math.sin(M3.yaw),sp=Math.sin(M3.pit),cp=Math.cos(M3.pit);
+        var pulso=.65+.35*Math.sin((t||0)/420);
+        S.ufs.forEach(function(u){
+          var g=G[u.sig];if(!g)return;
+          var h=m3Target(u,m)+4;
+          var X=g.gx*cyw-g.gy*syw,Z=g.gx*syw+g.gy*cyw;
+          var x=cx+X*sc,y=cy+(-(h*cp)+Z*sp)*sc;
+          if(x<-20||x>W+20||y<-20||y>H+20)return;
+          var sel=S.uf===u.sig,r=(sel?5:3)*pulso;
+          var gr=ctx.createRadialGradient(x,y,0,x,y,r*3.2);
+          gr.addColorStop(0,sel?'rgba(255,217,122,.95)':'rgba(255,217,122,.75)');
+          gr.addColorStop(1,'rgba(255,217,122,0)');
+          ctx.fillStyle=gr;ctx.beginPath();ctx.arc(x,y,r*3.2,0,6.3);ctx.fill();
+          ctx.fillStyle='#ffe9a8';ctx.beginPath();ctx.arc(x,y,sel?2.4:1.6,0,6.3);ctx.fill();
+        });
+        var vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.42,W/2,H/2,Math.max(W,H)*.75);
+        vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(4,10,14,.5)');
+        ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+        ctx.strokeStyle='rgba(227,171,60,.55)';ctx.lineWidth=1.4;
+        ctx.strokeRect(1,1,W-2,H-2);
+      }catch(e){}
+    };
+  }catch(e){}
+
+  /* ---------- animações ---------- */
+  var reduz=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(!reduz){
+    document.addEventListener('pointermove',function(e){
+      try{
+        var b=e.target.closest&&e.target.closest('.arte-capa');if(!b)return;
+        var img=b.querySelector('img');if(!img)return;
+        var r=b.getBoundingClientRect();
+        var dx=(e.clientX-r.left)/r.width-.5,dy=(e.clientY-r.top)/r.height-.5;
+        img.style.transform='scale(1.07) translate('+(-dx*10)+'px,'+(-dy*8)+'px)';
+      }catch(err){}
+    },{passive:true});
+  }
+  var ultimoPombo='',confeteApur=new WeakSet();
+  try{
+    var _renderCv=render;
+    render=function(){
+      _renderCv.apply(this,arguments);
+      try{
+        if(!reduz){
+          var img=document.querySelector('.arte-pombo');
+          if(img){
+            var txt=(img.closest('.panel')||img.parentNode).textContent||'';
+            if(txt!==ultimoPombo){ultimoPombo=txt;img.classList.remove('pombo-novo');void img.offsetWidth;img.classList.add('pombo-novo')}
+          }
+        }
+        var m=S&&S.modals&&S.modals[0];
+        if(m&&m.kind==='apuracao'&&m.t>=100&&!confeteApur.has(m)){
+          confeteApur.add(m);
+          var seats=S.parties.map(function(p){return p.seats});
+          if(seats[0]>=Math.max.apply(null,seats)&&typeof confete==='function'){confete();setTimeout(confete,450)}
+        }
+      }catch(e){}
+    };
+  }catch(e){}
+  try{
+    var _viewModalCv=viewModal;
+    viewModal=function(){
+      var h=_viewModalCv.apply(this,arguments);
+      try{
+        var m=S&&S.modals&&S.modals[0];
+        if(m&&m.kind==='jornal')h=h.replace('<div class="body">','<div class="body jornal-abre">');
+      }catch(e){}
+      return h;
+    };
+  }catch(e){}
+  /* botoes de zoom tambem na Mesa de comando */
+  try{
+    var _mesaCv=mesaHtml;
+    mesaHtml=function(){
+      var h=_mesaCv.apply(this,arguments),z=S.mapZoom||0;
+      var rot=['🌎 Brasil','🗺️ Estado','🏙️ Cidade'];
+      var pills=rot.map(function(r,i){return '<button class="'+(z===i?'on':'')+'" data-act="mapZoom" data-arg="'+i+'">'+r+'</button>'}).join('');
+      return h.replace('<div class="ms-lay">','<div class="ms-lay">'+pills);
+    };
+  }catch(e){}
+  render();
+})();

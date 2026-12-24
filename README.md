@@ -89,3 +89,36 @@ python3 -m http.server 8000
   Pombo e urna nas telas de eleição/apuração. As imagens vão otimizadas
   e embutidas em `arte.js` (o envio pelo conector do GitHub não aceita
   arquivos binários), com carregamento preguiçoso e cache offline.
+- **Mapa 3D elegante, cidade viva e animações**: zoom em três escalas
+  (🌎 Brasil → 🗺️ Estado → 🏙️ Cidade) com câmera suave, luz dourada
+  pulsando nas capitais, vinheta e bordas douradas no relevo 3D. Na
+  capital de cada estado abre a **cidade viva** em maquete isométrica
+  (prédios, ruas, praça, rio e ponte): a altura dos prédios e as
+  janelas acesas refletem os indicadores e o humor do povo, e crise
+  (humor < 35) enche a praça de protesto. O jogador constrói em lotes
+  (5×4) **escola, hospital, moradia, mercado, parque e indústria**,
+  pode **mover** (0,5 bi) e **demolir** (1 bi), sempre com **previsão
+  do efeito antes de construir**. A posição importa:
+  - Escola perto da moradia: até **+3,5 de educação** do estado (SP);
+    longe, rende ~30–65% disso. Hospital idem em saúde, e perde
+    metade do efeito colado numa indústria.
+  - Indústria perto das casas: emprego e indústria sobem, mas
+    **saúde −1,6, humor −1,6 e popularidade −0,5**; longe, o dano
+    cai para o meio ambiente.
+  - Mercado bem distribuído (longe de outro mercado e perto da
+    moradia) sobe a assistência (**menos fome**); repetido no mesmo
+    bairro rende metade.
+  - Parque no centro: **popularidade +0,6** e humor +1, com
+    manutenção maior. Moradia perto de parque/mercado rende mais
+    humor e assistência; colada na indústria, derruba humor e saúde.
+  - Custos escalam com a população do estado (escola de ~3,6 bi num
+    estado pequeno a 10,8 bi em SP; indústria até 16,2 bi) e as obras
+    do jogador cobram **manutenção anual** (0,10–0,35 bi por prédio)
+    na virada do ano. Os efeitos alimentam os indicadores reais
+    (educação/saúde do estado e nacionais, humor, popularidade,
+    assistência, desemprego, indústria, meio ambiente) — e a
+    popularidade volta na eleição. A cidade entra no save.
+  - Animações: parallax leve na capa, Seu Pombo entrando com pulinho
+    ao comentar (e flutuando de leve), transições de modal, jornal
+    abrindo como papel e confete dourado ao vencer a apuração —
+    tudo respeitando `prefers-reduced-motion`.

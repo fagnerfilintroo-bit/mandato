@@ -116,3 +116,31 @@ h1,h2,h3{letter-spacing:.02em}
 .arte-wide img{aspect-ratio:16/7}
 .arte-pombo{width:58px;height:58px;border-radius:50%;object-fit:cover;object-position:center 25%;flex:0 0 auto;border:2px solid var(--gold,#e3ab3c)}
 @media (max-width:480px){.arte-capa img{aspect-ratio:4/3}.arte-wide img{aspect-ratio:16/9}}
+
+/* ===== Cidade viva, mapa elegante e animações (24/12/2026) ===== */
+.m3cv{border:1px solid #6a5226;box-shadow:0 14px 34px rgba(0,0,0,.5),inset 0 0 60px rgba(227,171,60,.08)}
+.mapwrap{box-shadow:0 14px 34px rgba(0,0,0,.45)}
+.mapwrap .region{stroke:rgba(227,171,60,.45)}
+.mapwrap .region.sel{stroke:#e3ab3c;stroke-width:2.6;filter:drop-shadow(0 0 5px rgba(227,171,60,.8))}
+#cidade-viva{border-color:#6a5226;box-shadow:0 10px 28px rgba(0,0,0,.4)}
+#cidade-viva svg{border-radius:10px;border:1px solid var(--line)}
+#cidade-viva polygon[data-act]{transition:filter .15s}
+#cidade-viva polygon[data-act]:hover{filter:brightness(1.35)}
+.arte-capa{overflow:hidden}
+.arte-capa img{transform:scale(1.07);transition:transform .35s ease-out;will-change:transform}
+.arte-pombo{animation:pomboFlutua 3.2s ease-in-out infinite alternate}
+@keyframes pomboFlutua{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+.arte-pombo.pombo-novo{animation:pomboEntra .65s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pomboEntra{0%{transform:translateY(16px) scale(.7);opacity:0}60%{transform:translateY(-5px) scale(1.08);opacity:1}100%{transform:none;opacity:1}}
+.modal>div{animation:modalEntra .32s ease-out}
+@keyframes modalEntra{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}
+.jornal-abre{animation:jornalAbre .7s cubic-bezier(.2,.9,.3,1);transform-origin:top center}
+@keyframes jornalAbre{from{opacity:0;transform:perspective(900px) rotateX(-38deg) translateY(-14px)}to{opacity:1;transform:none}}
+.panel,.card{transition:border-color .2s,box-shadow .2s}
+@media (prefers-reduced-motion:reduce){
+  .arte-pombo,.arte-pombo.pombo-novo,.modal>div,.jornal-abre{animation:none!important}
+  .arte-capa img{transform:none;transition:none}
+}
+
+#cidade-viva .row{flex-wrap:wrap}
+#cidade-viva .chip{white-space:normal}
