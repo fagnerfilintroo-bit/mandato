@@ -5117,3 +5117,73 @@ body.onboarding #ms-stack{top:232px!important}
   }catch(e){}
   render();
 })();
+
+/* ===== Pacote de arte 3D (2026-12-24) =====
+   Capa na tela inicial, Congresso na aba Congresso, Seu Pombo 3D nos
+   paineis do Pombo e urna nas telas de eleicao/apuracao. Imagens em
+   arte.js (data URI otimizado); se falharem, somem sem quebrar a tela. */
+(function(){
+  function arte(nome,cls,alt){
+    try{
+      if(!window.ARTE||!ARTE[nome])return '';
+      return '<div class="arte-banner '+cls+'"><img src="'+ARTE[nome]+'" alt="'+alt+'" loading="lazy" onerror="this.parentNode.remove()"></div>';
+    }catch(e){return ''}
+  }
+  try{
+    var _vsArte=viewSetup;
+    viewSetup=function(){
+      var h=_vsArte.apply(this,arguments);
+      try{
+        if(typeof modoSel!=='undefined'&&modoSel==null&&h.indexOf('arte-capa')<0)
+          h=h.replace('<h1 class="title">',arte('capa','arte-capa','Mesa de comando presidencial com mapa do Brasil em relevo dourado e o Seu Pombo de terno')+'<h1 class="title">');
+      }catch(e){}
+      return h;
+    };
+  }catch(e){}
+  try{
+    var _vcArte=viewCong;
+    viewCong=function(){
+      var h=_vcArte.apply(this,arguments);
+      try{
+        if(h.indexOf('arte-congresso')<0)
+          h=h.replace('</h2>','</h2>'+arte('congresso','arte-wide arte-congresso','Plenario do Congresso Nacional em 3D'));
+      }catch(e){}
+      return h;
+    };
+  }catch(e){}
+  try{
+    var _ppArte=pomboPanel;
+    pomboPanel=function(){
+      var h=_ppArte.apply(this,arguments);
+      try{
+        if(window.ARTE&&ARTE.pombo)
+          h=h.replace(/<svg[\s\S]*?<\/svg>/,'<img class="arte-pombo" src="'+ARTE.pombo+'" alt="Seu Pombo de terno lendo jornal" loading="lazy" onerror="this.remove()">');
+      }catch(e){}
+      return h;
+    };
+  }catch(e){}
+  try{
+    var _apArte=apurHtml;
+    apurHtml=function(m){
+      var h=_apArte.apply(this,arguments);
+      try{
+        if(h.indexOf('arte-eleicao')<0)
+          h=arte('eleicao','arte-wide arte-eleicao','Urna eletronica e eleitores votando em 3D')+h;
+      }catch(e){}
+      return h;
+    };
+  }catch(e){}
+  try{
+    var _vmArte=viewModal;
+    viewModal=function(){
+      var h=_vmArte.apply(this,arguments);
+      try{
+        var m=S&&S.modals&&S.modals[0];
+        if(m&&m.kind==='eleicao'&&h.indexOf('arte-eleicao')<0)
+          h=h.replace('<div class="body">','<div class="body">'+arte('eleicao','arte-wide arte-eleicao','Urna eletronica e eleitores votando em 3D'));
+      }catch(e){}
+      return h;
+    };
+  }catch(e){}
+  render();
+})();

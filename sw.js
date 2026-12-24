@@ -1,10 +1,11 @@
-const CACHE_NAME = "mandato-v4";
+const CACHE_NAME = "mandato-v5";
 
 const APP_FILES = [
   "./",
   "./index.html",
   "./style.css",
   "./app.js",
+  "./arte.js",
   "./app-2.js",
   "./manifest.webmanifest"
 ];

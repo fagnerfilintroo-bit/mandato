@@ -84,3 +84,8 @@ python3 -m http.server 8000
   não joga mais a tela de volta ao topo a cada escolha; a posição de
   rolagem é preservada. Na Mesa de comando, a janela continua travada
   como antes.
+- **Arte 3D**: pacote de imagens 3D no estilo verde/dourado — capa na
+  tela inicial, plenário na aba Congresso, Seu Pombo 3D nos painéis do
+  Pombo e urna nas telas de eleição/apuração. As imagens vão otimizadas
+  e embutidas em `arte.js` (o envio pelo conector do GitHub não aceita
+  arquivos binários), com carregamento preguiçoso e cache offline.

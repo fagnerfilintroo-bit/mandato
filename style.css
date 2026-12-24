@@ -108,3 +108,11 @@ img,svg,canvas,video,table{max-width:100%}
 /* polimento 23/12/2026: fontes do sistema, sem dependencia externa */
 .brand{letter-spacing:.06em}
 h1,h2,h3{letter-spacing:.02em}
+
+/* ===== Arte 3D ===== */
+.arte-banner{margin:10px 0 14px;border-radius:14px;overflow:hidden;border:1px solid #6a5226;box-shadow:0 10px 28px rgba(0,0,0,.45);line-height:0}
+.arte-banner img{width:100%;height:auto;display:block;object-fit:cover}
+.arte-capa img{aspect-ratio:16/10;object-position:center 30%}
+.arte-wide img{aspect-ratio:16/7}
+.arte-pombo{width:58px;height:58px;border-radius:50%;object-fit:cover;object-position:center 25%;flex:0 0 auto;border:2px solid var(--gold,#e3ab3c)}
+@media (max-width:480px){.arte-capa img{aspect-ratio:4/3}.arte-wide img{aspect-ratio:16/9}}
