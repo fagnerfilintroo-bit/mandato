@@ -5539,3 +5539,229 @@ body.onboarding #ms-stack{top:232px!important}
   }catch(e){}
   render();
 })();
+
+/* ===== Reforma da tela principal: cidade viva em foco (2026-12-24) =====
+   Mapa/cidade ocupam a tela; topo so com data + 3 indicadores;
+   ferramentas na barra inferior + menu "Mais" (tudo a 1-2 toques);
+   avisos aparecem, podem ser tocados e somem, sem empilhar sobre o mapa.
+   Cidade tipo Sims: gente andando, criancas para a escola, fila no
+   hospital, praca cheia/vazia e demografia visivel, ligados aos
+   indicadores reais. Nenhum sistema foi removido. */
+(function(){
+  var reduz=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  A.tnLay=function(){S.tnLay=!S.tnLay};
+
+  function cidadeStageHtml(){
+    try{
+      var u=ufOf(S.uf||'SP');if(!u)return '';
+      var d=new DOMParser().parseFromString('<body>'+ufCard(u)+'</body>','text/html');
+      var el=d.querySelector('#cidade-viva');if(!el)return '';
+      var mood=50;try{mood=ufMood(u)}catch(e){}
+      var demo='';
+      try{var st=demStats();
+        demo='<div class="tn-demo" role="status">👶 fecundidade '+f2(tfr())+' · 🧓 65+ '+f1(st.s65*100)+'% · idade mediana '+f0(st.med)+' · '+(mood<35?'praça em protesto':mood>65?'praça cheia, povo de bom humor':'cotidiano da cidade')+'</div>';
+      }catch(e){}
+      return '<div class="tn-stage" aria-label="Cidade de '+u.cap+' em tela cheia">'+el.outerHTML+demo+'</div>';
+    }catch(e){return ''}
+  }
+
+  var _mesaTn=mesaHtml;
+  mesaHtml=function(){
+    var h=_mesaTn.apply(this,arguments);
+    try{
+      h=h.replace('>Fim do ano<',' title="Fim do ano">Ano ▸<').replace('>⏭ Evento<',' title="Avançar até o próximo evento">⏭<');
+      h=h.replace('class="ms vint"','class="ms vint tn"').replace('class="ms"','class="ms tn"');
+      /* camadas do mapa atras de um botao (continuam a 1 toque) */
+      if(S.tnLay)h=h.replace('<div class="ms-lay">','<div class="ms-lay tn-lay-open">');
+      h=h.replace('<div class="ms-lay">','<div class="ms-lay"><button data-act="tnLay" class="tn-lay-btn" aria-expanded="'+(!!S.tnLay)+'">Camadas '+(S.tnLay?'▾':'▸')+'</button>');
+      h=h.replace('<div class="ms-lay tn-lay-open">','<div class="ms-lay tn-lay-open"><button data-act="tnLay" class="tn-lay-btn" aria-expanded="true">Camadas ▾</button>');
+      /* botao Mais na barra inferior: Noticias, Codice, Economia, Elenco e tudo mais */
+      if(h.indexOf('tn-mais')<0)
+        h=h.replace(/(<button data-act="mesa_p" data-arg="mun">Mundo<\/button>)/,'$1<button data-act="mesa_p" data-arg="menu" class="tn-mais">Mais</button>');
+      /* zoom Cidade: a cidade vira a tela (painel do Codice nao duplica) */
+      if((S.mapZoom||0)===2&&!S.lupa){
+        var stage=cidadeStageHtml();
+        if(stage){
+          h=h.replace('<div class="ms-top">',stage+'<div class="ms-top">');
+          h=h.replace('<div class="ms-panel cod">','<div class="ms-panel cod tn-hide">')
+             .replace('<div class="ms-panel cod big">','<div class="ms-panel cod big tn-hide">');
+        }
+      }
+    }catch(e){}
+    return h;
+  };
+
+  /* ---------- vida na cidade (gente, criancas, fila, praca, carros) ---------- */
+  function centro(key){var p=key.split(',').map(Number);return [200+(p[0]-p[1])*32,34+(p[0]+p[1]+1)*16]}
+  function pessoa(x,y,cor,esc,extra){
+    return '<g transform="translate('+x+','+y+') scale('+(esc||1)+')">'+
+      '<ellipse cx="0" cy="1" rx="3.2" ry="1.1" fill="rgba(0,0,0,.35)"/>'+
+      '<rect x="-2.4" y="-7" width="4.8" height="7" rx="2" fill="'+cor+'"/>'+
+      '<circle cx="0" cy="-9.4" r="2.5" fill="#f0c9a0"/>'+(extra||'')+'</g>';
+  }
+  function andando(path,cor,dur,esc,extra){
+    if(reduz)return '';
+    return '<g><g transform="scale('+(esc||1)+')"><ellipse cx="0" cy="1" rx="3.2" ry="1.1" fill="rgba(0,0,0,.35)"/>'+
+      '<rect x="-2.4" y="-7" width="4.8" height="7" rx="2" fill="'+cor+'"/><circle cx="0" cy="-9.4" r="2.5" fill="#f0c9a0"/>'+(extra||'')+'</g>'+
+      '<animateMotion dur="'+dur+'s" repeatCount="indefinite" path="'+path+'"/></g>';
+  }
+  var CORES=['#3b6ea5','#8a3b3b','#356b4a','#a8791f','#5b4a8a','#c25e7a','#2a7a8a'];
+  function vidaHtml(u){
+    var c=(S.cidade&&S.cidade[u.sig])||{lotes:{}};
+    var mood=50;try{mood=ufMood(u)}catch(e){}
+    var crise=mood<35;
+    var porTipo={};Object.keys(c.lotes).forEach(function(k){(porTipo[c.lotes[k].t]=porTipo[c.lotes[k].t]||[]).push(k)});
+    var g='<g class="tn-life" style="pointer-events:none">';
+    /* ruas: gente andando no anel da cidade; densidade pelo humor */
+    var nRua=crise?5:mood>65?16:11;
+    var anel='M104,150 L200,118 L296,150 L200,198 Z';
+    for(var i=0;i<nRua;i++)
+      g+=andando(anel,crise?'#e0553f':CORES[i%CORES.length],26+i*2.3,.92);
+    /* criancas de mochila: moradia -> escola (mais com educacao alta) */
+    if(porTipo.escola&&porTipo.moradia){
+      var a=centro(porTipo.moradia[0]),b=centro(porTipo.escola[0]);
+      var nKid=clamp(Math.round(u.edu/16),1,6);
+      for(var j=0;j<nKid;j++)
+        g+=andando('M'+a[0]+','+(a[1]+8)+' L'+b[0]+','+(b[1]+10)+' L'+a[0]+','+(a[1]+8),
+          '#e8b34b',15+j*2,.62,'<rect x="2" y="-6.4" width="3" height="4.4" rx="1" fill="#3b6ea5"/>');
+    }
+    /* fila no hospital quando a saude esta baixa */
+    if(porTipo.hospital){
+      var hp=centro(porTipo.hospital[0]);
+      var fila=u.sau<45?7:u.sau<60?4:u.sau<72?2:0;
+      for(var q=0;q<fila;q++)g+=pessoa(hp[0]+16+q*7,hp[1]+13+q*2.4,'#d8d2c4',.85);
+      if(fila>=4)g+='<text x="'+(hp[0]+18)+'" y="'+(hp[1]+2)+'" font-size="9" fill="#ff8a7a">fila no hospital</text>';
+    }
+    /* praca: cheia com humor alto, vazia/protesto em crise */
+    var pc=porTipo.parque?centro(porTipo.parque[0]):[200,150];
+    var nPraca=crise?9:mood>65?12:mood>45?7:3;
+    for(var p2=0;p2<nPraca;p2++){
+      var ang=p2*2.4,rr=7+(p2%3)*6;
+      g+=pessoa(pc[0]+Math.cos(ang)*rr,pc[1]+10+Math.sin(ang)*rr*.45,
+        crise?'#e0553f':CORES[(p2+2)%CORES.length],.88,
+        crise&&p2%3===0?'<rect x="3" y="-17" width="8" height="5" fill="#fff"/><rect x="3" y="-17" width="8" height="2" fill="#c0392b"/><rect x="3.4" y="-12" width="1" height="7" fill="#5a3c1c"/>':'');
+    }
+    /* mercado: movimento; em crise, loja fechada. fome = assistencia baixa */
+    if(porTipo.mercado){
+      var mp=centro(porTipo.mercado[0]);
+      if(crise)g+='<text x="'+mp[0]+'" y="'+(mp[1]+16)+'" text-anchor="middle" font-size="10" fill="#ff8a7a">✕ fechado</text>';
+      else{
+        var nMer=(S.idx&&S.idx.assist<45)?2:5;
+        for(var m2=0;m2<nMer;m2++)g+=pessoa(mp[0]-14+m2*7,mp[1]+13,CORES[(m2+4)%CORES.length],.85);
+        if(S.idx&&S.idx.assist<45)g+='<text x="'+mp[0]+'" y="'+(mp[1]+26)+'" text-anchor="middle" font-size="9" fill="#ffb37a">comida cara</text>';
+      }
+    }
+    /* trabalhadores indo para a industria */
+    if(porTipo.industria&&porTipo.moradia){
+      var ia=centro(porTipo.moradia[porTipo.moradia.length-1]),ib=centro(porTipo.industria[0]);
+      for(var w=0;w<4;w++)
+        g+=andando('M'+ia[0]+','+(ia[1]+9)+' L'+ib[0]+','+(ib[1]+11)+' L'+ia[0]+','+(ia[1]+9),'#6b7a86',18+w*3,.9);
+    }
+    /* idosos na praca (demografia) */
+    var nOld=2;try{nOld=clamp(Math.round(demStats().s65*26),1,6)}catch(e){}
+    for(var o=0;o<nOld;o++)
+      g+=pessoa(pc[0]-20+o*8,pc[1]+24,'#8a8f96',.82,'<circle cx="0" cy="-10.4" r="2.5" fill="#e8e8e8"/>');
+    /* carros na avenida da ponte */
+    if(!reduz)for(var car=0;car<3;car++)
+      g+='<g><rect x="-8" y="-4" width="16" height="6" rx="3" fill="'+['#d9534f','#4f9bc9','#e3ab3c'][car]+'"/><rect x="-4" y="-7" width="8" height="4" rx="2" fill="#dfe9ee"/>'+
+        '<animateMotion dur="'+(11+car*4)+'s" repeatCount="indefinite" path="M40,238 Q200,214 360,234 L40,238"/></g>';
+    return g+'</g>';
+  }
+  function injectLife(){
+    try{
+      if(!S||!S.mesaOpen)return;
+      var svgs=document.querySelectorAll('.tn-stage #cidade-viva svg,.ms-panel.cod:not(.tn-hide) #cidade-viva svg');
+      svgs.forEach(function(svg){
+        if(svg.closest('.tn-stage'))svg.setAttribute('viewBox','25 14 350 248');
+        if(svg.querySelector('.tn-life'))return;
+        var u=ufOf(S.uf||'SP');if(!u)return;
+        var tmp=document.createElementNS('http://www.w3.org/2000/svg','g');
+        tmp.innerHTML=vidaHtml(u);
+        var life=tmp.firstChild;if(life)svg.appendChild(life);
+        if(document.hidden&&svg.pauseAnimations)svg.pauseAnimations();
+      });
+    }catch(e){}
+  }
+  document.addEventListener('visibilitychange',function(){
+    document.querySelectorAll('#cidade-viva svg').forEach(function(svg){
+      try{if(document.hidden)svg.pauseAnimations();else svg.unpauseAnimations()}catch(e){}
+    });
+  });
+
+  /* ---------- consequencia evidente na cidade/mapa ---------- */
+  var tnFx=null;
+  function marcaFx(sig,key,txt,bom){
+    tnFx={sig:sig,key:key,txt:txt,bom:bom,ate:Date.now()+6500};
+  }
+  try{
+    var _cvBuild=A.cvBuild;
+    A.cvBuild=function(sig){
+      var c=S.cidade&&S.cidade[sig],key=c&&c.sel,tipo=c&&c.tipo;
+      var r=_cvBuild.apply(this,arguments);
+      try{if(key&&S.cidade[sig].lotes[key])marcaFx(sig,key,'✨ Novo prédio: o bairro reagiu',true)}catch(e){}
+      return r;
+    };
+    var _cvDemo=A.cvDemo;
+    A.cvDemo=function(sig){
+      var c=S.cidade&&S.cidade[sig],key=c&&c.sel;
+      var r=_cvDemo.apply(this,arguments);
+      try{if(key&&!(S.cidade[sig].lotes[key]))marcaFx(sig,key,'Demolido: o bairro sentiu',false)}catch(e){}
+      return r;
+    };
+    var _cvLot=A.cvLot;
+    A.cvLot=function(arg){
+      var p=String(arg).split('|'),c=S.cidade&&S.cidade[p[0]];
+      var de=c&&c.sel,moveu=de&&de!==p[1]&&c.lotes[de]&&!c.lotes[p[1]];
+      var r=_cvLot.apply(this,arguments);
+      try{if(moveu&&S.cidade[p[0]].lotes[p[1]])marcaFx(p[0],p[1],'Prédio reorganizado: nova posição, novo efeito',true)}catch(e){}
+      return r;
+    };
+  }catch(e){}
+  function injectFx(){
+    try{
+      if(!tnFx||Date.now()>tnFx.ate)return;
+      var svg=document.querySelector('.tn-stage #cidade-viva svg,.ms-panel.cod:not(.tn-hide) #cidade-viva svg');
+      if(!svg||svg.querySelector('.tn-fx'))return;
+      var c=centro(tnFx.key),cor=tnFx.bom?'#7fd6a6':'#ff8a7a';
+      var tmp=document.createElementNS('http://www.w3.org/2000/svg','g');
+      tmp.innerHTML='<g class="tn-fx" style="pointer-events:none">'+
+        '<ellipse cx="'+c[0]+'" cy="'+(c[1]+6)+'" rx="30" ry="13" fill="none" stroke="'+cor+'" stroke-width="2.4">'+
+        (reduz?'':'<animate attributeName="rx" values="16;34;16" dur="1.6s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;.35;1" dur="1.6s" repeatCount="indefinite"/>')+'</ellipse>'+
+        '<text x="'+c[0]+'" y="'+(c[1]-34)+'" text-anchor="middle" font-size="11" font-weight="700" fill="'+cor+'" stroke="#0a1419" stroke-width="3" paint-order="stroke">'+tnFx.txt+'</text></g>';
+      if(tmp.firstChild)svg.appendChild(tmp.firstChild);
+    }catch(e){}
+  }
+  /* decisao importante: pulso no mapa quando o efeito aparece */
+  var fxVisto='';
+  function pulsoDecisao(){
+    try{
+      var el=document.getElementById('ms-fx');
+      if(!el||el.style.display==='none'||!el.textContent)return;
+      if(el.textContent===fxVisto)return;fxVisto=el.textContent;
+      document.body.classList.add('tn-fx-on');clearTimeout(pulsoDecisao._t);pulsoDecisao._t=setTimeout(function(){document.body.classList.remove('tn-fx-on')},7200);
+      var map=document.querySelector('.ms .ms-map,.ms .tn-stage');
+      if(map&&!reduz){map.classList.remove('tn-pulse');void map.offsetWidth;map.classList.add('tn-pulse')}
+    }catch(e){}
+  }
+
+
+  /* continuar jogo salvo visivel na tela inicial (save preservado) */
+  try{
+    var _vsTn=viewSetup;
+    viewSetup=function(){
+      var h=_vsTn.apply(this,arguments);
+      try{
+        if(!S&&typeof modoSel!=='undefined'&&modoSel==null&&h.indexOf('loadGame')<0){
+          var m=saveMeta();
+          if(m)h='<div class="panel hi"><b>Jogo salvo</b><p class="small mute" style="margin:4px 0">'+(REGIMES[m.reg]?REGIMES[m.reg].nome:m.reg)+', ano '+m.y+'.</p><button class="pri" data-act="loadGame">Continuar jogo salvo</button></div>'+h;
+        }
+      }catch(e){}
+      return h;
+    };
+  }catch(e){}
+  var _renderTn=render;
+  render=function(){_renderTn.apply(this,arguments);injectLife();injectFx();pulsoDecisao()};
+  var _uiTn=updUI;
+  updUI=function(){_uiTn.apply(this,arguments);pulsoDecisao()};
+  render();
+})();

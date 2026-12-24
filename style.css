@@ -144,3 +144,151 @@ h1,h2,h3{letter-spacing:.02em}
 
 #cidade-viva .row{flex-wrap:wrap}
 #cidade-viva .chip{white-space:normal}
+
+/* ===== Reforma da tela principal: cidade viva em foco (24/12/2026) ===== */
+/* mapa escuro elegante (oceano profundo, estados legiveis) */
+body.in-mesa .ms.tn .ms-map{background:radial-gradient(ellipse at 50% 38%,#17384a,#08131a 78%)!important}
+body.in-mesa .ms.tn .ms-map svg rect[fill="#dccb98"]{fill:#10262e}
+body.in-mesa .ms.tn .ms-map svg text[fill="#6b5a3a"]{fill:#7fa3b3}
+body.in-mesa .ms.tn .vr{filter:saturate(.92) brightness(.96)}
+body.in-mesa .ms.tn .vr.sel{filter:brightness(1.14) drop-shadow(0 0 6px rgba(255,217,122,.85))}
+
+/* topo minimo: data + 3 indicadores + velocidade */
+body.in-mesa .ms.tn .ms-top{padding:calc(6px + env(safe-area-inset-top,0px)) 8px 4px;gap:5px;flex-wrap:nowrap;align-items:center;
+  background:linear-gradient(rgba(6,14,19,.88),rgba(6,14,19,0))}
+body.in-mesa .ms.tn .ms-chip{flex:0 1 auto;display:flex;align-items:baseline;gap:5px;padding:4px 9px;border-radius:99px;
+  background:rgba(10,22,29,.78);border:1px solid rgba(201,162,74,.75);box-shadow:none;font-size:9px}
+body.in-mesa .ms.tn .ms-chip b{display:inline;font-size:14px}
+body.in-mesa .ms.tn .ms-chip u{display:none}
+body.in-mesa .ms.tn .ms-chip:has([data-ms="inf"]),
+body.in-mesa .ms.tn .ms-chip:has([data-ms="un"]){display:none}
+body.in-mesa .ms.tn .ms-top>div[style]{flex-basis:auto!important}
+body.in-mesa .ms.tn .ms-clk{margin:0;gap:5px;flex-wrap:nowrap}
+body.in-mesa .ms.tn .ms-date{font-size:12px;white-space:nowrap}
+body.in-mesa .ms.tn .ms-sp button{min-height:28px;padding:2px 7px;border-radius:99px}
+body.in-mesa .ms.tn .ms-pb{position:absolute;left:0;right:0;bottom:-2px;height:2px;margin:0;background:transparent}
+body.in-mesa .ms.tn .ms-tk{display:none}
+body.in-mesa .ms.tn .ms-menu{width:34px;height:34px;flex:none}
+@media(max-width:560px){
+  body.in-mesa .ms.tn .ms-chip{font-size:0;padding:4px 7px}
+  body.in-mesa .ms.tn .ms-chip b{font-size:13px}
+  body.in-mesa .ms.tn .ms-date{max-width:86px;overflow:hidden;text-overflow:ellipsis}
+  body.in-mesa .ms.tn .ms-sp .ms-ye{padding:2px 6px}
+}
+
+/* zoom + camadas: uma fileira discreta */
+body.in-mesa .ms.tn .ms-lay{top:calc(46px + env(safe-area-inset-top,0px));padding:0 8px;gap:5px;overflow-x:auto;scrollbar-width:none}
+body.in-mesa .ms.tn .ms-lay::-webkit-scrollbar{display:none}
+body.in-mesa .ms.tn .ms-lay button{border-radius:99px;min-height:28px;padding:3px 11px;background:rgba(18,28,18,.82)}
+body.in-mesa .ms.tn .ms-lay:not(.tn-lay-open) button[data-act="ufMode"],
+body.in-mesa .ms.tn .ms-lay:not(.tn-lay-open) button[data-act="vint"]{display:none}
+
+/* lateral some: Noticias/Codice/Economia/Elenco vivem no menu Mais (2 toques) */
+body.in-mesa .ms.tn .ms-side{display:none}
+body.in-mesa .ms.tn .ms-side:has(.ms-alert){display:flex;top:calc(84px + env(safe-area-inset-top,0px));right:8px}
+body.in-mesa .ms.tn .ms-side:has(.ms-alert) button:not(.ms-alert){display:none}
+body.in-mesa .ms.tn .ms-side .ms-alert{width:auto;height:34px;border-radius:99px;padding:0 14px}
+
+/* barra inferior fina com as ferramentas */
+body.in-mesa .ms.tn .ms-bar{left:0;right:0;bottom:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));
+  background:linear-gradient(rgba(6,14,19,0),rgba(6,14,19,.92) 42%)}
+body.in-mesa .ms.tn .ms-bar .col{flex-direction:row;width:100%;justify-content:space-around;gap:2px}
+body.in-mesa .ms.tn .ms-bar .col button{width:52px;height:48px;border-radius:14px;font-size:8px}
+body.in-mesa .ms.tn .ms-who{display:none}
+
+/* "o que fazer agora" vira um aviso tocavel, nao um painel empilhado */
+body.in-mesa .ms.tn .ms-now{left:8px;right:auto;bottom:calc(66px + env(safe-area-inset-bottom,0px));
+  width:min(330px,calc(100% - 16px));padding:0;background:transparent;border:0;box-shadow:none}
+body.in-mesa .ms.tn .ms-now .nw-h,
+body.in-mesa .ms.tn .ms-now .nw-i:not(.first),
+body.in-mesa .ms.tn .ms-now .nw-i small{display:none}
+body.in-mesa .ms.tn .ms-now .nw-i.first{margin:0;padding:9px 64px 9px 12px;border-radius:99px;
+  background:rgba(16,24,16,.92);border:1.5px solid #dfb55a;box-shadow:0 8px 22px rgba(0,0,0,.5)}
+body.in-mesa .ms.tn .ms-now .nw-i b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* meta/onboarding: pilula pequena, sem competir com o mapa */
+#ms-goal,#ms-onboard{top:calc(82px + env(safe-area-inset-top,0px))!important;left:auto!important;right:8px!important;
+  width:auto!important;max-width:min(300px,62vw);padding:4px 10px!important;border-radius:99px!important;font-size:10.5px!important;
+  background:rgba(16,22,16,.85)!important}
+#ms-onboard .ob-g:not(:first-of-type){display:none}
+body.onboarding #ms-goal{display:none!important}
+body.mp-open #ms-goal,body.mp-open #ms-onboard{display:none!important}
+
+/* avisos (efeito + redes sociais): um de cada vez, embaixo, somem sozinhos */
+#ms-stack{top:auto!important;bottom:calc(118px + env(safe-area-inset-bottom,0px))!important;left:auto!important;right:8px!important;
+  width:min(320px,86vw);max-height:none!important}
+body.mp-open #ms-stack .live{display:none!important}
+#ms-stack .live>div{border-radius:14px}
+#ms-stack .post{font-size:12.5px;padding:6px 0}
+@media(min-width:900px){
+  #ms-stack{bottom:calc(76px + env(safe-area-inset-bottom,0px))!important}
+  body.in-mesa .ms.tn .ms-now{left:12px;bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+}
+
+/* paineis como folha inferior (mobile) / gaveta (desktop) */
+@media(max-width:899px){
+  body.in-mesa .ms.tn .ms-panel,body.in-mesa .ms.tn .ms-panel.fis,body.in-mesa .ms.tn .ms-panel.cod{
+    top:auto!important;bottom:calc(60px + env(safe-area-inset-bottom,0px))!important;left:6px!important;right:6px!important;
+    height:min(68dvh,640px);border-radius:18px 18px 12px 12px}
+  body.in-mesa .ms.tn .ms-panel.big{height:min(88dvh,900px)}
+  body.in-mesa .ms.tn .ms-card{bottom:calc(60px + env(safe-area-inset-bottom,0px))!important;max-height:38dvh;border-radius:16px}
+}
+@media(min-width:900px){
+  body.in-mesa .ms.tn .ms-panel,body.in-mesa .ms.tn .ms-panel.fis,body.in-mesa .ms.tn .ms-panel.cod{
+    top:calc(52px + env(safe-area-inset-top,0px));bottom:70px;border-radius:16px}
+}
+.tn-hide{display:none!important}
+
+/* cidade em tela cheia */
+.tn-stage{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;justify-content:flex-end;
+  padding:calc(84px + env(safe-area-inset-top,0px)) 6px calc(62px + env(safe-area-inset-bottom,0px));
+  background:linear-gradient(#1a3a4a 0%,#10262e 46%,#08131a 100%)}
+.tn-stage #cidade-viva{margin:0;border:0;background:transparent;box-shadow:none;padding:0;display:flex;flex-direction:column;min-height:0}
+.tn-stage #cidade-viva>div:first-child{padding:0 6px}
+.tn-stage #cidade-viva>p{display:none}
+.tn-stage #cidade-viva svg{width:100%;height:auto;max-height:52dvh;border:0;border-radius:14px}
+.tn-stage #cidade-viva .pills{flex-wrap:nowrap;overflow-x:auto;padding:6px 2px;scrollbar-width:none}
+.tn-stage #cidade-viva .pills::-webkit-scrollbar{display:none}
+.tn-stage #cidade-viva .pills button{flex:none;border-radius:99px}
+.tn-stage #cidade-viva>p.small{display:block;background:rgba(10,20,16,.88);border:1px solid rgba(201,162,74,.7);
+  border-radius:12px;padding:7px 10px;margin:2px 0 6px}
+.tn-demo{align-self:center;margin-top:5px;padding:4px 12px;border-radius:99px;font-size:11px;color:#ecdcae;
+  background:rgba(10,20,16,.85);border:1px solid rgba(201,162,74,.65);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+@media(min-width:900px){
+  .tn-stage{padding-left:12vw;padding-right:12vw}
+  .tn-stage #cidade-viva svg{max-height:62dvh}
+}
+
+/* consequencia evidente: pulso no mapa/cidade apos decidir */
+.tn-pulse{animation:tnPulse 1.1s ease-out}
+@keyframes tnPulse{0%{filter:brightness(1.35) saturate(1.25)}100%{filter:none}}
+@media (prefers-reduced-motion:reduce){.tn-pulse{animation:none}}
+
+/* ajustes finos tela nova: topo em 2 fileiras limpas */
+body.in-mesa .ms.tn .ms-top{flex-wrap:wrap}
+body.in-mesa .ms.tn .ms-top>div[style]{flex-basis:100%!important}
+body.in-mesa .ms.tn .ms-clk{justify-content:space-between;width:100%}
+body.in-mesa .ms.tn .ms-sp{flex-wrap:nowrap}
+body.in-mesa .ms.tn .ms-sp button{min-width:0;padding:2px 6px;font-size:10.5px;white-space:nowrap}
+body.in-mesa .ms.tn .ms-date{max-width:none;font-size:12.5px}
+body.in-mesa .ms.tn .ms-lay{top:calc(88px + env(safe-area-inset-top,0px))}
+#ms-goal{display:none!important}
+#ms-onboard{top:calc(122px + env(safe-area-inset-top,0px))!important}
+body.tn-fx-on #ms-stack .live{display:none!important}
+#ms-stack .ms-fx{font-size:12px;padding:8px 12px}
+#ms-stack .live .post{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.tn-stage #cidade-viva>p.small:first-of-type{display:none}
+.tn-stage #cidade-viva h3{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tn-stage #cidade-viva .chip{font-size:11px;white-space:nowrap}
+.tn-stage #cidade-viva svg{max-height:48dvh}
+@media(max-width:560px){body.in-mesa .ms.tn .ms-chip{font-size:9px}}
+body.in-mesa .ms.tn .ms-lay button.on{background:#dfb55a;color:#1a1405;border-color:#dfb55a}
+.tn-stage{justify-content:center}
+@media(max-width:560px){
+  body.in-mesa .ms.tn .ms-date{font-size:11px}
+  body.in-mesa .ms.tn .ms-sp button{padding:2px 5px;font-size:10px}
+}
+.tn-stage #cidade-viva>div:first-child{min-width:0}
+.tn-stage #cidade-viva h3{min-width:0;flex:1}
+.tn-stage #cidade-viva .chip{flex:none}
+@media(max-width:560px){body.in-mesa .ms.tn .ms-date{font-size:10.5px}}

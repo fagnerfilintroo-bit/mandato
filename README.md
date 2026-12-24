@@ -122,3 +122,22 @@ python3 -m http.server 8000
     ao comentar (e flutuando de leve), transições de modal, jornal
     abrindo como papel e confete dourado ao vencer a apuração —
     tudo respeitando `prefers-reduced-motion`.
+- **Reforma da tela principal (cidade viva em foco)**: mapa/cidade
+  ocupando a tela, topo só com data, 3 indicadores (economia, caixa,
+  popularidade) e velocidade; ferramentas na barra inferior
+  (Política, Orçamento, Gabinete, Congresso, Mundo) e o resto no menu
+  **Mais** (Notícias, Códice, Economia, Elenco e todas as abas) — nada
+  foi removido, tudo a 1–2 toques. Camadas do mapa atrás do botão
+  "Camadas". Avisos (efeito da decisão, redes sociais, "o que fazer
+  agora") aparecem um de cada vez, podem ser tocados e somem, sem
+  empilhar sobre o mapa. No zoom **Cidade**, a capital vira tela
+  cheia tipo Sims: gente andando nas ruas, crianças de mochila indo
+  para a escola, trabalhadores para a indústria, fila no hospital
+  quando a saúde cai, praça cheia ou em protesto conforme o humor,
+  mercado fechado e comida cara em crise, idosos na praça e faixa de
+  demografia (fecundidade, 65+, idade mediana) — tudo ligado aos
+  indicadores reais, leve no celular e respeitando
+  `prefers-reduced-motion`. Construir/mover/demolir destaca o lote com
+  anel animado e decidir faz o mapa pulsar: a consequência aparece no
+  povo, não só no texto. O botão "Continuar jogo salvo" voltou à tela
+  inicial.
