@@ -146,3 +146,14 @@ python3 -m http.server 8000
   título e botões de construção aparecem por inteiro (quebram de
   linha em vez de vazar) e o palco preenche a área entre o topo e
   a barra inferior, sem o vazio desproporcional embaixo.
+- **Mapa novo em relevo 3D elegante**: o mapa plano pastel da Mesa
+  foi substituído pelo relevo 3D em canvas como padrão — estados com
+  altura e profundidade, sombra projetada, bordas douradas
+  brilhantes, gradiente de luz de fim de tarde, textura sutil,
+  oceano profundo sem grade, luzes nas capitais e medalhões com as
+  siglas. Cores ricas por região (verde, dourado, laranja, marrom) e
+  camadas aprofundadas/saturadas, sem tons pastel chapados. Estados
+  continuam clicáveis (topo, laterais e proximidade do rótulo),
+  camadas e zoom Brasil/Estado/Cidade preservados, mapa preenchendo
+  a área útil no celular sem corte lateral e card de imprensa
+  compacto, sem cobrir o mapa de forma permanente.
