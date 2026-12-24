@@ -141,3 +141,8 @@ python3 -m http.server 8000
   anel animado e decidir faz o mapa pulsar: a consequência aparece no
   povo, não só no texto. O botão "Continuar jogo salvo" voltou à tela
   inicial.
+- **Correção de enquadramento da cidade no celular**: a maquete
+  agora cabe inteira na largura em retrato (sem corte lateral),
+  título e botões de construção aparecem por inteiro (quebram de
+  linha em vez de vazar) e o palco preenche a área entre o topo e
+  a barra inferior, sem o vazio desproporcional embaixo.

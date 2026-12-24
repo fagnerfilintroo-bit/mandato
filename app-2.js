@@ -5672,7 +5672,7 @@ body.onboarding #ms-stack{top:232px!important}
       if(!S||!S.mesaOpen)return;
       var svgs=document.querySelectorAll('.tn-stage #cidade-viva svg,.ms-panel.cod:not(.tn-hide) #cidade-viva svg');
       svgs.forEach(function(svg){
-        if(svg.closest('.tn-stage'))svg.setAttribute('viewBox','25 14 350 248');
+        if(svg.closest('.tn-stage')){svg.setAttribute('viewBox','0 0 400 262');svg.setAttribute('preserveAspectRatio','xMidYMid meet')}
         if(svg.querySelector('.tn-life'))return;
         var u=ufOf(S.uf||'SP');if(!u)return;
         var tmp=document.createElementNS('http://www.w3.org/2000/svg','g');
