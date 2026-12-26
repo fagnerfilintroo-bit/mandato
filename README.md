@@ -7,8 +7,14 @@ crises e eleições — em regimes que vão do presidencialismo e parlamentarism
 
 ## O que tem no jogo
 
-- **Modo História** em 3 atos e **Modo Livre** com perfil do líder, fundação
-  do partido (nome, sigla, emblema, ideologia e bandeiras) e dificuldade.
+- **Modo História** lúdico e **Modo Livre** simulador total. Na História, o
+  **Sr. Mister** (narrador, a razão) e um **vice histórico** — Imperador,
+  Visionário ou Princesa (a emoção) — aconselham em falas curtas tipo
+  quadrinho, chamando você pelo nome e título que escolheu, com seu boneco
+  personalizável (cor, sexo e vestimenta) na tela. Cada decisão importante
+  empurra um dos **4 meios** (Construtor, Negociador, Pulso Firme,
+  Visionário); o clímax do 3º ano cobra do caminho e há **4 finais** sem
+  final certo: Legado, Vitória amarga, Queda honrosa e Colapso.
 - **Federação de verdade**: 27 estados com governadores, eleições por estado
   e distribuição de cadeiras.
 - **Economia calibrada no Brasil**: orçamento em % do PIB, tributos,
@@ -16,8 +22,8 @@ crises e eleições — em regimes que vão do presidencialismo e parlamentarism
 - **PEC em texto livre**: escreva a proposta e o jogo interpreta o tema e a
   direção, prevê os votos e vota nas duas casas.
 - **Sociedade viva**: demografia, grupos sociais, imprensa com viés, redes
-  sociais, personagens com ambição e memória — e o Seu Pombo comentando as
-  consequências das suas decisões.
+  sociais, personagens com ambição e memória — e o Sr. Mister mostrando o peso
+  das suas decisões.
 - **Modo Aprendiz**, com glossário e fatos do Brasil real, tutorial,
   metas, conquistas e epílogos.
 - A partida é **salva no navegador** (inclusive autosave contínuo), então dá

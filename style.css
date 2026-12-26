@@ -404,3 +404,120 @@ body.in-mesa .ms.tn .ms-lay.tn-lay-open>button[data-act="vint"]{flex:1 1 21%}
   background:#dfb55a;color:#2a1a0a;border:1px solid #7a5a22}
 /* fechar dos paineis bem visivel */
 .ms-panel>.h button{min-height:34px;padding:4px 12px;font-weight:700}
+
+/* ===== Reforma de imersao: Sr. Mister (26/12/2026) ===== */
+.mr-avatar{width:52px;height:52px;border-radius:50%;object-fit:cover;object-position:center 22%;
+  flex:0 0 auto;border:2px solid var(--gold,#e3ab3c);box-shadow:0 4px 14px rgba(0,0,0,.45)}
+.mr-mini{width:34px;height:34px;vertical-align:middle;margin-right:6px}
+.mr-panel{display:flex;gap:10px;align-items:center}
+.mr-balao{flex:1;min-width:0;background:rgba(255,255,255,.05);border:1px solid rgba(201,162,74,.55);
+  border-radius:14px;padding:8px 12px;position:relative}
+.mr-balao b{color:var(--gold,#e3ab3c);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.mr-balao p{margin:2px 0 0;font-size:14px;line-height:1.4}
+.mr-rel{min-height:34px;padding:4px 10px;font-size:12px;flex:0 0 auto}
+.mr-cabeca{display:flex;gap:10px;align-items:center;margin:0 0 12px}
+.mr-jornal{display:inline-flex;align-items:center;gap:2px}
+.mr-abertura{display:flex;gap:12px;align-items:center;margin:6px 0 4px}
+.mr-heroi{width:min(168px,42vw);aspect-ratio:4/5;object-fit:cover;object-position:center 18%;
+  border-radius:18px;border:2px solid var(--gold,#e3ab3c);box-shadow:0 14px 36px rgba(0,0,0,.55);
+  animation:mrEntra .7s cubic-bezier(.2,1.4,.4,1)}
+.mr-balao-heroi p{font-size:16px;line-height:1.45}
+.mr-titulo{margin-top:10px}
+.mr-modo{width:100%;text-align:left;margin-bottom:12px}
+.mr-modo h3{font-size:20px;margin:2px 0 4px}
+.mr-vice-card{display:flex;gap:12px;width:100%;text-align:left;margin-bottom:12px;align-items:stretch;padding:0;overflow:hidden}
+.mr-vice-img{width:104px;min-height:132px;object-fit:cover;object-position:center 18%;flex:0 0 auto}
+.mr-vice-card .body{padding:10px 12px 10px 0}
+.mr-vice-card h3{margin:2px 0;font-size:18px}
+.mr-objetivo{position:absolute;left:8px;right:8px;top:148px;z-index:3;text-align:center;
+  font-size:12.5px;font-weight:700;color:#ffe49a;background:rgba(18,13,7,.82);
+  border:1px solid rgba(201,162,74,.6);border-radius:99px;padding:5px 12px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.mr-mesa{position:absolute;left:8px;bottom:calc(104px + env(safe-area-inset-bottom,0px));z-index:4;
+  display:flex;align-items:center;gap:7px;background:rgba(18,13,7,.88);color:#ffe49a;
+  border:1px solid rgba(201,162,74,.75);border-radius:99px;padding:4px 14px 4px 4px;
+  font-weight:700;font-size:13px;box-shadow:0 8px 22px rgba(0,0,0,.5)}
+.mr-mesa .mr-avatar{width:42px;height:42px;animation:mrFlutua 3.2s ease-in-out infinite alternate}
+.mr-coach{display:flex;align-items:center;gap:9px;margin-bottom:8px;color:#ffd36a}
+.mr-coach .mr-avatar{width:44px;height:44px}
+.mr-ano{display:block;font-size:9px;opacity:.85}
+@keyframes mrEntra{0%{transform:translateY(18px) scale(.94);opacity:0}60%{transform:translateY(-4px) scale(1.02);opacity:1}100%{transform:none;opacity:1}}
+@keyframes mrFlutua{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+.mr-entra{animation:mrEntra .65s cubic-bezier(.2,1.6,.4,1)}
+/* um foco por vez: painel/modal/card aberto esconde o que competia */
+body.mr-foco #ms-stack,body.mr-foco #ms-goal,body.mr-foco #ms-onboard,
+body.mr-foco .ms-now,body.mr-foco .ms-side,body.mr-foco .mr-mesa{display:none!important}
+/* Historia: menos leitura, objetivo curto manda; metas/onboard saem da frente */
+body.mr-historia #ms-goal,body.mr-historia #ms-onboard{display:none!important}
+@media(min-width:900px){
+  .mr-heroi{width:220px}
+  .mr-objetivo{left:auto;right:16px;top:158px;max-width:520px}
+  .mr-mesa{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+}
+@media (prefers-reduced-motion:reduce){
+  .mr-heroi,.mr-entra,.mr-mesa .mr-avatar{animation:none!important}
+}
+
+/* ===== Enredo 4x4, boneco do jogador, palco razao x emocao (26/12/2026) ===== */
+.mr-criacao{padding:0;overflow:hidden}
+.mr-criacao-img{width:100%;max-height:190px;object-fit:cover;object-position:center 30%;display:block}
+.mr-criacao p,.mr-bonecos{margin-left:12px;margin-right:12px}
+.mr-bonecos{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;padding-bottom:12px}
+.mr-boneco-card{display:flex;flex-direction:column;gap:6px;align-items:center;padding:6px;background:rgba(255,255,255,.04);
+  border:2px solid transparent;border-radius:14px;color:inherit;font-size:12px;line-height:1.25}
+.mr-boneco-card.on{border-color:var(--gold,#e3ab3c);background:rgba(227,171,60,.12)}
+.mr-boneco-img{width:100%;aspect-ratio:3/4;object-fit:cover;object-position:center 15%;border-radius:10px}
+.mr-palco{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:0 0 12px}
+.mr-ator{display:flex;flex-direction:column;gap:6px;align-items:center;min-width:0;animation:mrEntra .6s cubic-bezier(.2,1.5,.4,1)}
+.mr-ator-img{width:min(104px,26vw);aspect-ratio:3/4;object-fit:cover;object-position:center 12%;
+  border-radius:14px;border:2px solid rgba(201,162,74,.7);box-shadow:0 10px 26px rgba(0,0,0,.5)}
+.mr-ator .mr-balao{width:100%;animation:mrBalao .45s ease .15s both}
+.mr-ator .mr-balao p{font-size:13px}
+.mr-balao-vice{border-color:rgba(216,90,67,.65)}
+.mr-balao-vice b{color:#ff9d85}
+.mr-balao-voce{border-color:rgba(88,184,138,.7)}
+.mr-balao-voce b{color:#7fe0ae}
+.mr-voce{border-color:rgba(88,184,138,.85)}
+@keyframes mrBalao{from{transform:scale(.85) translateY(6px);opacity:0}to{transform:none;opacity:1}}
+.mr-caminho{position:absolute;left:8px;right:8px;top:182px;z-index:3;text-align:center;font-size:12.5px;
+  color:#ffe49a;background:rgba(18,13,7,.82);border:1px solid rgba(201,162,74,.55);border-radius:99px;
+  padding:4px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.mr-mesa-voce{position:absolute;right:8px;bottom:calc(104px + env(safe-area-inset-bottom,0px));z-index:4;
+  display:flex;align-items:center;gap:7px;background:rgba(10,22,16,.88);color:#b9f4d2;
+  border:1px solid rgba(88,184,138,.75);border-radius:99px;padding:4px 14px 4px 4px;
+  font-weight:700;font-size:13px;box-shadow:0 8px 22px rgba(0,0,0,.5);max-width:46vw}
+.mr-mesa-voce span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mr-voce-avatar{width:42px;height:42px;border-color:rgba(88,184,138,.9);animation:mrFlutua 3.6s ease-in-out infinite alternate}
+body.mr-foco .mr-mesa-voce{display:none!important}
+.mr-reacao{position:fixed;left:8px;right:8px;bottom:calc(112px + env(safe-area-inset-bottom,0px));z-index:60;
+  display:flex;gap:10px;align-items:center;background:rgba(14,11,7,.94);border:1px solid rgba(201,162,74,.75);
+  border-radius:16px;padding:8px 10px;box-shadow:0 16px 40px rgba(0,0,0,.6);animation:mrEntra .5s cubic-bezier(.2,1.5,.4,1)}
+.mr-reacao .mr-ator-img{width:56px;aspect-ratio:3/4}
+.mr-reacao .mr-balao{flex:1}
+.mr-reacao-vice{color:#ffb59f}
+.mr-reacao-meio{color:#ffe49a;font-weight:700}
+.mr-final-img{width:100%;max-height:46vh;object-fit:cover;object-position:center 35%;border-radius:16px;
+  border:2px solid var(--gold,#e3ab3c);box-shadow:0 16px 40px rgba(0,0,0,.6);margin-bottom:12px;display:block;
+  animation:mrEntra .8s cubic-bezier(.2,1.3,.4,1)}
+.mr-crise{box-shadow:inset 0 0 0 2px rgba(216,90,67,.7)}
+body.mr-crise-luz::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:70;background:radial-gradient(ellipse at center,transparent 45%,rgba(60,8,4,.55) 100%)}
+.mr-confete{position:fixed;inset:0;pointer-events:none;z-index:90;overflow:hidden}
+.mr-confete i{position:absolute;top:-14px;width:9px;height:14px;border-radius:2px;animation:mrCai 3.4s ease-in forwards}
+@keyframes mrCai{to{transform:translateY(110vh) rotate(720deg);opacity:.9}}
+@media(min-width:900px){
+  .mr-caminho{left:auto;right:16px;top:192px;max-width:520px}
+  .mr-mesa-voce{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+  .mr-reacao{left:auto;right:16px;width:min(560px,92vw)}
+  .mr-ator-img{width:128px}
+}
+@media(max-width:480px){
+  .mr-palco{gap:6px}
+  .mr-ator .mr-balao p{font-size:12px}
+  .mr-ator .mr-balao b{font-size:10.5px}
+}
+@media (prefers-reduced-motion:reduce){
+  .mr-ator,.mr-ator .mr-balao,.mr-final-img,.mr-reacao,.mr-voce-avatar{animation:none!important}
+  .mr-confete{display:none}
+}
+.mr-final-img{max-height:34vh}
+.mr-palco-final .mr-ator-img{width:min(84px,22vw)}

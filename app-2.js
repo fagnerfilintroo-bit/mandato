@@ -7041,3 +7041,790 @@ body.onboarding #ms-stack{top:232px!important}
   }catch(e){}
   render();
 })();
+
+/* ===== Reforma de imersao: Sr. Mister, Historia ludica, Livre total (2026-12-26) =====
+   Pedido do Fagner: menos leitura, mais imagem e imersao no enredo.
+   - Sai o Seu Pombo, entra o Sr. Mister (rosto 3D aprovado): narrador/
+     apresentador que pega o jogador pela mao, falas curtas tipo quadrinho.
+   - Modo Historia ludico: abertura com o Sr. Mister, vice historico
+     escolhido pelo jogador (Imperador / Visionario / Princesa), cada um
+     com personalidade, falas proprias e efeito de jogo distinto;
+     ferramentas apresentadas aos poucos conforme os atos avancam.
+   - Modo Livre: simulador total, todas as funcoes liberadas do inicio.
+   - Um foco por vez: painel/modal/card aberto esconde avisos, metas e
+     laterais que competiam com o mapa/globo/cidade.
+   Sistemas, saves e ferramentas preservados. */
+(function(){
+  var reduz=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function arte(k){try{return (window.ARTE&&ARTE[k])||''}catch(e){return ''}}
+  function imgMister(cls,alt){
+    var a=arte('mister');if(!a)return '';
+    return '<img class="'+(cls||'mr-avatar')+'" src="'+a+'" alt="'+(alt||'Sr. Mister, o narrador')+'" loading="lazy" onerror="this.remove()">';
+  }
+  function imgVice(k,cls){
+    var a=arte('vice_'+k);if(!a)return '';
+    return '<img class="'+(cls||'mr-avatar')+'" src="'+a+'" alt="'+VICES_HIST[k].nome+'" loading="lazy" onerror="this.remove()">';
+  }
+
+  /* ---------- vices historicos (personalidade + efeito distinto) ---------- */
+  var VICES_HIST={
+    imperador:{k:'hist_imp',arte:'imperador',nome:'D. Pedro II, o Imperador',curto:'o Imperador',
+      lab:'Sábio e institucional',ideo:15,
+      bio:'Cinquenta anos de reinado e um caderno de anotações. Acredita em instituições, ciência e paciência.',
+      fala:'Governar é plantar árvores cuja sombra não veremos.',
+      efeito:'Instituições fortes: elite e credibilidade sobem, escândalo cai.',
+      aplica:function(){S.elite=clamp(S.elite+4,0,100);S.cred=clamp((S.cred==null?70:S.cred)+3,0,100);S.scandal=Math.max(0,(S.scandal||0)-3)},
+      ano:function(){S.cred=clamp((S.cred==null?70:S.cred)+1,0,100);S.scandal=Math.max(0,(S.scandal||0)-1)},
+      ok:['Com método e paciência, o país se firma.','Instituição respeitada é meio caminho andado.'],
+      no:['Isso fere a ordem das coisas. Pense no longo prazo.','A pressa é má conselheira de Estado.'],
+      mid:['Registrei no caderno. O tempo dirá.','Nem avanço, nem recuo. Observemos.'],
+      conselho:'Cuide das instituições e da ciência. O resto vem com o tempo.',
+      w:{elite:.6,cred:1,scandal:-.8,pop:.2,'i.educ':.8,'b.educ':1,infl:-.4,debt:-.006}},
+    visionario:{k:'hist_vis',arte:'visionario',nome:'JK, o Visionário',curto:'o Visionário',
+      lab:'Otimista e desenvolvimentista',ideo:5,
+      bio:'Cinquenta anos em cinco. Quer estrada, indústria e cidade nova — e quer para ontem.',
+      fala:'O Brasil não pode esperar. Nem nós.',
+      efeito:'Desenvolvimento acelerado: popularidade e indústria sobem, caixa sente.',
+      aplica:function(){S.pop=clamp(S.pop+3,0,100);S.treasury-=3;try{S.ind=clamp((S.ind||50)+3,0,100)}catch(e){}},
+      ano:function(){S.pop=clamp(S.pop+.6,0,100);S.treasury-=.6},
+      ok:['É isso! Obra andando, povo acreditando!','Cinquenta anos em cinco, presidente!'],
+      no:['Parado não se constrói país. Acelere!','Isso é medo de fazer. Eu conheço esse cheiro.'],
+      mid:['Pouco. Dá para sonhar maior.','Andou, mas devagar demais para o meu gosto.'],
+      conselho:'Anuncie obra, abra estrada, mostre futuro. O povo segue quem constrói.',
+      w:{pop:.8,ind:.6,treasury:-.1,debt:.004,'b.infra':1.6,'i.assist':.3,unemp:-.6}},
+    princesa:{k:'hist_pri',arte:'princesa',nome:'Princesa Isabel',curto:'a Princesa',
+      lab:'Firme e social',ideo:-25,
+      bio:'Assinou a liberdade de um povo inteiro. Não negocia dignidade — nem com a própria coroa.',
+      fala:'Há coisas que não se adiam: a dignidade é uma delas.',
+      efeito:'Causa social: popularidade, assistência e saúde sobem; a elite torce o nariz.',
+      aplica:function(){S.pop=clamp(S.pop+4,0,100);S.elite=clamp(S.elite-2,0,100);try{S.idx.assist=clamp(S.idx.assist+3,0,100);S.idx.saude=clamp(S.idx.saude+2,0,100)}catch(e){}},
+      ano:function(){S.pop=clamp(S.pop+.5,0,100);try{S.idx.assist=clamp(S.idx.assist+.7,0,100)}catch(e){}},
+      ok:['O povo sentiu. É assim que se governa.','Dignidade não é favor, é dever cumprido.'],
+      no:['Isso pesa sobre quem já carrega demais.','Não assino embaixo dessa decisão.'],
+      mid:['Um passo pequeno. O povo merece passos maiores.','Registrado. Cobro o próximo.'],
+      conselho:'Olhe primeiro para quem tem menos. É lá que o país se decide.',
+      w:{pop:.7,elite:-.4,'i.assist':1.2,'i.saude':.8,'b.assist':1.6,'b.saude':1,scandal:-.4}}
+  };
+  var HIST_POR_K={};
+  Object.keys(VICES_HIST).forEach(function(chave){
+    var v=VICES_HIST[chave];HIST_POR_K[v.k]=v;
+    try{
+      if(typeof VICES!=='undefined'&&!VICES.some(function(x){return x.k===v.k}))
+        VICES.push({k:v.k,nome:v.nome,lab:v.lab,ideo:v.ideo,foto:1,bio:v.bio,w:v.w,pd:0,ok:v.ok,no:v.no,mid:v.mid});
+    }catch(e){}
+    try{
+      if(typeof ELENCO!=='undefined'&&!ELENCO[v.k])
+        ELENCO[v.k]={nome:v.nome,idade:'personagem histórico',papel:'Vice-presidente · '+v.lab,bio:v.bio,fala:v.fala,hist:chave};
+    }catch(e){}
+  });
+  function viceHist(){try{return (S&&S.vice&&HIST_POR_K[S.vice.k])||null}catch(e){return null}}
+
+  /* ---------- Sr. Mister no lugar do Seu Pombo ---------- */
+  try{
+    if(typeof ELENCO!=='undefined'&&ELENCO.pombo){
+      ELENCO.pombo.nome='Sr. Mister';ELENCO.pombo.ap='o narrador';
+      ELENCO.pombo.idade='idade que ele não revela';
+      ELENCO.pombo.papel='Apresentador e narrador do seu mandato';
+      ELENCO.pombo.bio='Elegante, intelectual e misterioso — tranças nagô, blazer casual e um relógio de bolso que marca a hora de todos os séculos. Ele atravessa a História para apresentar o seu governo: anuncia, explica em duas linhas e reage a cada decisão como quem já viu esse filme.';
+      ELENCO.pombo.fala='Senhoras e senhores: o mandato vai começar.';
+    }
+  }catch(e){}
+  try{
+    var _eloFaceMr=eloFace;
+    eloFace=function(k,s){
+      if(k==='pombo'){var h=imgMister('mr-avatar');return h?h.replace('class="mr-avatar"','class="mr-avatar" width="'+(s||52)+'" height="'+(s||52)+'"'):_eloFaceMr(k,s)}
+      var v=HIST_POR_K[k];
+      if(v){var h2=imgVice(v.arte,'mr-avatar');if(h2)return h2.replace('class="mr-avatar"','class="mr-avatar" width="'+(s||52)+'" height="'+(s||52)+'"')}
+      return _eloFaceMr(k,s);
+    };
+  }catch(e){}
+  try{ pomboSvg=function(s){var h=imgMister('mr-avatar');return h?h.replace('class="mr-avatar"','class="mr-avatar" width="'+(s||44)+'" height="'+(s||44)+'"'):''}; }catch(e){}
+  try{ pomboRosto=function(s){return pomboSvg(s)}; }catch(e){}
+
+  /* falas curtas do Sr. Mister (quadrinho, 1-2 linhas) */
+  var MR_FALAS={
+    divida:['A dívida cresceu. O relógio dela não para, presidente.','Conta alta hoje, aperto amanhã. Eu já vi esse capítulo.'],
+    inflacao:['Preço subindo é o povo pagando a conta no mercado.','Inflação: o imposto que ninguém votou.'],
+    caixa:['Caixa cheio, sono tranquilo. Aproveite a cena.','Dinheiro em caixa é liberdade de escolher.'],
+    crise:['Calma. Crise também é roteiro — e roteiro a gente reescreve.','Respira. O país já saiu de piores.'],
+    vitoria:['Isso! A plateia sentiu. Continue assim.','Belo lance, presidente. A História anotou.'],
+    normal:['Tudo calmo por aqui. Aproveite: calmaria também governa.','Sigo de olho no relógio — e no Congresso.']
+  };
+  function mrQuip(){
+    try{
+      var pool=MR_FALAS.normal;
+      if(S){
+        if(S.debt/S.pib>.9)pool=MR_FALAS.divida;
+        else if(S.infl>7)pool=MR_FALAS.inflacao;
+        else if(S.pop<35||S.scandal>50)pool=MR_FALAS.crise;
+        else if(S.treasury>40)pool=MR_FALAS.caixa;
+        else if(S.pop>62)pool=MR_FALAS.vitoria;
+      }
+      return pool[Math.floor(Math.random()*pool.length)];
+    }catch(e){return MR_FALAS.normal[0]}
+  }
+  try{ quip=mrQuip; }catch(e){}
+  try{
+    pomboPanel=function(txt){
+      return '<div class="panel mr-panel">'+imgMister('mr-avatar mr-entra')+
+        '<div class="mr-balao"><b>Sr. Mister</b><p>"'+(txt||mrQuip())+'"</p></div>'+
+        '<button data-act="analise" class="mr-rel">Relatório</button>'+
+        '<button data-act="elenco" class="mr-rel">Elenco</button></div>';
+    };
+  }catch(e){}
+
+  /* vice historico: card, conselho e reacoes com a voz dele */
+  try{
+    var _viceCardMr=viceCard;
+    viceCard=function(){
+      var v=viceHist();
+      if(!v)return _viceCardMr.apply(this,arguments);
+      return '<div class="panel mr-panel">'+imgVice(v.arte,'mr-avatar')+
+        '<div class="mr-balao"><b>'+v.nome+'</b> <span class="mute small">vice · '+v.lab+' · confiança '+f0(S.vice.lea)+'%</span>'+
+        '<p>"'+v.conselho+'"</p></div></div>';
+    };
+  }catch(e){}
+  try{
+    var _viceAdviceMr=viceAdvice;
+    viceAdvice=function(){var v=viceHist();return v?v.conselho:_viceAdviceMr.apply(this,arguments)};
+  }catch(e){}
+
+  /* ---------- tela inicial: abertura com o Sr. Mister ---------- */
+  var viceEscolhido=null;
+  function telaAbertura(){
+    var salvo='';
+    try{
+      var m=(typeof saveMeta==='function')?saveMeta():null;
+      if(m)salvo='<div class="panel hi mr-salvo"><b>Jogo salvo</b><p class="small mute" style="margin:4px 0">'+(REGIMES[m.reg]?REGIMES[m.reg].nome:m.reg)+', ano '+m.y+'.</p><button class="pri" data-act="loadGame">Continuar jogo salvo</button></div>';
+    }catch(e){}
+    return salvo+
+    '<div class="mr-abertura">'+imgMister('mr-heroi','Sr. Mister apresenta o Mandato')+
+      '<div class="mr-balao mr-balao-heroi"><b>Sr. Mister</b>'+
+      '<p>"Senhoras e senhores, o país é seu. Eu apresento, você decide — e a História assiste."</p></div></div>'+
+    '<h1 class="title mr-titulo">Como você quer jogar?</h1>'+
+    '<button class="card mr-modo" data-act="modo" data-arg="historia"><div class="body">'+
+      '<h3>🎬 Modo História</h3><p class="small mute">Um enredo que prende: crise herdada, atos, personagens — e um <b>vice histórico</b> ao seu lado. Eu guio você pela mão, sem textão.</p></div></button>'+
+    '<button class="card mr-modo" data-act="modo" data-arg="livre"><div class="body">'+
+      '<h3>🏛️ Modo Livre</h3><p class="small mute">Simulador total: <b>todas as funções liberadas</b> desde o início. Cinco regimes, potência completa, sem roteiro.</p></div></button>';
+  }
+  function telaVice(){
+    var cards=Object.keys(VICES_HIST).map(function(chave){
+      var v=VICES_HIST[chave];
+      return '<button class="card mr-vice-card" data-act="mrVice" data-arg="'+chave+'">'+
+        imgVice(v.arte,'mr-vice-img')+
+        '<div class="body"><h3>'+v.nome+'</h3><p class="small" style="color:var(--gold);margin:2px 0">'+v.lab+'</p>'+
+        '<p class="small mute" style="margin:4px 0">"'+v.fala+'"</p>'+
+        '<p class="small" style="margin:4px 0">⚡ '+v.efeito+'</p></div></button>';
+    }).join('');
+    return '<div class="row" style="padding:8px 0"><button data-act="modo_voltar">← Escolher outro modo</button></div>'+
+      '<div class="mr-abertura mr-abertura-menor">'+imgMister('mr-heroi')+
+      '<div class="mr-balao mr-balao-heroi"><b>Sr. Mister</b><p>"Todo presidente precisa de um vice. Eu trouxe três séculos para você escolher."</p></div></div>'+
+      '<h1 class="title" style="font-size:28px">Quem será seu vice?</h1>'+cards;
+  }
+  try{
+    var _vsMr=viewSetup;
+    viewSetup=function(){
+      try{
+        if(!S&&typeof modoSel!=='undefined'){
+          if(modoSel==null)return telaAbertura();
+          if(modoSel==='vicehist')return telaVice();
+        }
+      }catch(e){}
+      return _vsMr.apply(this,arguments);
+    };
+  }catch(e){}
+
+  /* fluxo Historia: perfil -> vice historico -> comeca */
+  A.mrVice=function(chave){
+    viceEscolhido=chave;modoSel='historia';
+    try{cpStart()}catch(e){console.error(e)}
+    try{
+      if(S){
+        S.historia=true;S.livre=false;
+        var v=VICES_HIST[chave];
+        /* tira a escolha generica de vice: o vice e o historico */
+        S.modals=(S.modals||[]).filter(function(m){return !(m.kind==='evento'&&m.ev&&/^Escolha seu/.test(m.ev.t||''))});
+        S.vice={k:v.k,lea:75,since:S.year};
+        try{v.aplica()}catch(e){}
+        try{addLog(v.nome+' ('+v.lab+') é o seu vice-presidente.','e')}catch(e){}
+        /* abertura empolgante e curta no lugar do textao do Ato 1 */
+        S.modals=S.modals.filter(function(m){return !(m.kind==='texto'&&/ATO 1/.test(m.titulo||''))});
+        S.modals.unshift({kind:'texto',ic:'estrela',titulo:'ATO 1 · A POSSE',mrAbertura:1,
+          txt:'O padrinho caiu. O caixa está vazio. A cadeira é sua.<br><br><b>Sr. Mister:</b> "Eu apresento, '+v.curto+' aconselha, você decide. Sem textão: uma escolha de cada vez."'});
+        S.mrGuia=0;
+      }
+    }catch(e){console.error(e)}
+    render();
+  };
+  try{
+    var _mcMr=A.modo_comecar;
+    A.modo_comecar=function(){modoSel='vicehist';render()};
+  }catch(e){}
+  /* Modo Livre: tudo liberado, marcado no save */
+  try{
+    var _stMr=A.start;
+    A.start=function(){
+      var r=_stMr.apply(this,arguments);
+      try{if(S&&typeof modoSel!=='undefined'&&modoSel==='livre'){S.livre=true;S.historia=false}}catch(e){}
+      return r;
+    };
+  }catch(e){}
+
+  /* ---------- Historia: ferramentas aos poucos, objetivo curto ---------- */
+  function historiaOn(){try{return !!(S&&S.cp&&!S.cp.fim)}catch(e){return false}}
+  /* ano em que cada ferramenta da barra abre na Historia */
+  var LIBERA={fis:2026,orc:2026,'tab:orc':2026,pol:2027,cong:2027,'tab:cong':2027,'tab:partido':2027,mun:2029,menu:2026};
+  var NOME_FERR={pol:'Política',cong:'Congresso','tab:cong':'Congresso','tab:partido':'Partido',mun:'Mundo',fis:'Orçamento',orc:'Gabinete','tab:orc':'Gabinete'};
+  function ferrLiberada(k){
+    if(!historiaOn())return true;
+    var ano=LIBERA[k];return ano==null||S.year>=ano;
+  }
+  try{
+    var _mpMr=A.mesa_p;
+    A.mesa_p=function(k){
+      try{
+        if(historiaOn()&&k&&LIBERA[k]!=null&&!ferrLiberada(k)){
+          S.toast='Sr. Mister: "'+NOME_FERR[k]+' entra em cena em '+LIBERA[k]+'. Um ato de cada vez, presidente."';
+          render();return;
+        }
+      }catch(e){}
+      return _mpMr.apply(this,arguments);
+    };
+  }catch(e){}
+  /* objetivo do ato em uma linha (sem textao) */
+  function objetivoHtml(){
+    if(!historiaOn())return '';
+    var ato=S.year<2029?1:S.year<2032?2:3;
+    var foco={2026:'🎯 Ato 1 · Feche o ano com caixa no azul',2027:'🎯 Ato 1 · Popularidade acima de 40%',
+      2028:'🎯 Ato 1 · Militares acima de 40 e caixa positivo'}[S.year]||('🎯 Ato '+ato+' · Sobreviva e governe');
+    var v=viceHist();
+    return '<div class="mr-objetivo" role="status">'+foco+(v?' <span class="mute">· vice: '+v.nome+'</span>':'')+'</div>';
+  }
+
+  /* ---------- um foco por vez + Sr. Mister na mesa ---------- */
+  function focoUnico(){
+    try{
+      if(!S){document.body.classList.remove('mr-foco','mr-historia');return}
+      var ocupado=!!((S.modals&&S.modals.length)||(S.mesa&&S.mesa.p)||S.selC||S.lupa||S.coach!=null);
+      document.body.classList.toggle('mr-foco',ocupado);
+      document.body.classList.toggle('mr-historia',historiaOn());
+    }catch(e){}
+  }
+  try{
+    var _mhMr=mesaHtml;
+    mesaHtml=function(){
+      var h=_mhMr.apply(this,arguments);
+      try{
+        /* objetivo curto da Historia logo abaixo do topo */
+        var obj=objetivoHtml();
+        if(obj&&h.indexOf('mr-objetivo')<0)
+          h=h.replace('<div class="ms-lay">',obj+'<div class="ms-lay">');
+        /* ferramentas ainda fechadas na Historia ganham cadeado */
+        if(historiaOn()){
+          Object.keys(LIBERA).forEach(function(k){
+            if(ferrLiberada(k))return;
+            var re=new RegExp('(<button[^>]*data-act="mesa_p" data-arg="'+k+'"[^>]*>)([^<]*)(</button>)');
+            h=h.replace(re,'$1🔒 $2<small class="mr-ano">'+LIBERA[k]+'</small>$3');
+          });
+        }
+        /* Sr. Mister presente na mesa (avatar tocavel = relatorio) */
+        if(h.indexOf('mr-mesa')<0&&!(S.mesa&&S.mesa.p)&&!S.selC)
+          h=h.replace('<div class="ms-bar">',
+            '<button class="mr-mesa" data-act="analise" aria-label="Sr. Mister: abrir o relatório">'+
+            imgMister('mr-avatar')+'<span>Sr. Mister</span></button><div class="ms-bar">');
+      }catch(e){}
+      return h;
+    };
+  }catch(e){}
+
+  /* ---------- modais: rosto, falas curtas, sem Pombo ---------- */
+  function semPombo(h){
+    return h.replace(/Seu Pombo/g,'Sr. Mister')
+            .replace(/Relatório do Pombo/g,'Relatório do Sr. Mister')
+            .replace(/relatório do Pombo/g,'relatório do Sr. Mister')
+            .replace(/conselhos do Pombo/g,'conselhos do Sr. Mister')
+            .replace(/painéis do Pombo/g,'painéis do Sr. Mister')
+            .replace(/o pombo recomenda/g,'o Sr. Mister recomenda')
+            .replace(/Pombo vê tudo/g,'O Sr. Mister vê tudo')
+            .replace(/pombo na janela/g,'visita indesejada na janela')
+            .replace(/pombo albino/g,'relógio de bolso do Sr. Mister');
+  }
+  try{
+    var _vmMr=viewModal;
+    viewModal=function(){
+      var h=_vmMr.apply(this,arguments);
+      try{
+        if(!h)return h;
+        h=semPombo(h);
+        var m=S&&S.modals&&S.modals[0];
+        if(!m)return h;
+        /* cenas: quem fala "pombo" agora e o Sr. Mister com rosto */
+        if(h.indexOf('cn-l')>=0){
+          h=h.replace(/<span class="cn-n2">Sr\. Mister<\/span>/g,'<span class="cn-n2">Sr. Mister · narrador</span>');
+        }
+        /* evento/texto: cabecalho com o Sr. Mister apresentando */
+        if((m.kind==='evento'||m.kind==='texto')&&h.indexOf('mr-cabeca')<0&&h.indexOf('cn-l')<0){
+          var v=viceHist();
+          var quem=(m.kind==='evento'&&v&&S.cp)?imgVice(v.arte,'mr-avatar')+ '<div class="mr-balao"><b>'+v.nome+'</b><p>"'+v.conselho+'"</p></div>'
+            :imgMister('mr-avatar')+'<div class="mr-balao"><b>Sr. Mister</b><p>"'+mrQuip()+'"</p></div>';
+          h=h.replace('<div class="body">','<div class="body"><div class="mr-cabeca">'+quem+'</div>');
+          h=h.replace('<div class="body gbox">','<div class="body gbox"><div class="mr-cabeca">'+quem+'</div>');
+        }
+        /* jornal: coluna do Sr. Mister com rosto */
+        if(m.kind==='jornal'&&h.indexOf('mr-jornal')<0){
+          h=h.replace(/<b>Sr\. Mister:<\/b>/,'<span class="mr-jornal">'+imgMister('mr-avatar mr-mini')+'<b>Sr. Mister:</b></span>');
+        }
+        /* relatorio: rosto do Sr. Mister */
+        if(m.kind==='analise'&&h.indexOf('mr-cabeca')<0){
+          h=h.replace(/<svg[\s\S]*?<\/svg>/,imgMister('mr-avatar'));
+        }
+      }catch(e){}
+      return h;
+    };
+  }catch(e){}
+  /* cenas de gabinete: 'pombo' vira Sr. Mister com rosto */
+  try{
+    var _cnWhoMr=cnWho;
+    cnWho=function(w){
+      if(w==='pombo')return{n:'Sr. Mister',f:imgMister('mr-avatar'),it:1};
+      if(w==='vice'){var v=viceHist();if(v)return{n:v.nome,f:imgVice(v.arte,'mr-avatar')}}
+      return _cnWhoMr(w);
+    };
+  }catch(e){}
+
+  /* ---------- tutorial: Sr. Mister pegando pela mao ---------- */
+  try{
+    if(typeof COACH!=='undefined'&&COACH.length>=4){
+      COACH[0].t='Eu sou o Sr. Mister';
+      COACH[0].d='Estes três números são o país: economia, caixa e popularidade. Só isso por enquanto.';
+      COACH[1].t='O tempo corre — você manda nele';
+      COACH[1].d='▶ acelera, ❚❚ pausa. Decisão importante para o relógio sozinha.';
+      COACH[2].t='Este é o seu país';
+      COACH[2].d='Toque num estado, gire o globo, entre na cidade. Imagem primeiro, número depois.';
+      COACH[3].t='É aqui que você decide';
+      COACH[3].d='Poucos botões, um foco por vez. Cada escolha mostra o efeito antes.';
+    }
+  }catch(e){}
+  function coachMister(){
+    try{
+      var card=document.querySelector('#ms-coach .co-card');
+      if(card&&!card.querySelector('.mr-coach')){
+        var d=document.createElement('div');d.className='mr-coach';
+        d.innerHTML=imgMister('mr-avatar')+'<b>Sr. Mister</b>';
+        card.insertBefore(d,card.firstChild);
+      }
+    }catch(e){}
+  }
+
+  /* ---------- efeito anual do vice historico + virada de ato ---------- */
+  try{
+    var _cyMr=closeYear;
+    closeYear=function(){
+      var r=_cyMr.apply(this,arguments);
+      try{
+        var v=viceHist();
+        if(v&&historiaOn()&&S&&!S.over)v.ano();
+      }catch(e){}
+      return r;
+    };
+  }catch(e){}
+
+  /* toast vira fala do Sr. Mister; foco unico a cada render */
+  var _renderMr=render;
+  render=function(){
+    _renderMr.apply(this,arguments);
+    try{
+      focoUnico();coachMister();
+      /* some com o Pombo de qualquer texto que escapou */
+      document.querySelectorAll('#app .panel, #app .modal, #app .ms').forEach(function(el){
+        if(el.innerHTML.indexOf('Seu Pombo')>=0&&!el.querySelector('canvas'))
+          el.innerHTML=semPombo(el.innerHTML);
+      });
+    }catch(e){}
+  };
+  setInterval(focoUnico,400);
+  render();
+})();
+
+/* ===== Enredo 4 meios x 4 finais, boneco do jogador, razao x emocao (2026-12-26) =====
+   Desenho do Fagner: Sr. Mister = razao/lente (avisa, orienta, mostra o peso,
+   falas curtas, chama pelo nome com tratamento); vice historico = emocao
+   (filosofia propria, conselho bom e ruim guiado por emocao/popularidade);
+   jogador no meio decide. Cada decisao importante empurra um dos 4 meios;
+   climax no 3o ano cobra do caminho; 4 finais sem final certo, so consequencia.
+   Artes: as geradas e aprovadas na conversa, recortadas sem mudar o estilo. */
+(function(){
+  function arte(k){try{return (window.ARTE&&ARTE[k])||''}catch(e){return ''}}
+  function img(k,cls,alt){var a=arte(k);if(!a)return '';
+    return '<img class="'+cls+'" src="'+a+'" alt="'+(alt||'')+'" loading="lazy" onerror="this.remove()">';}
+  function esc(s){return String(s||'').replace(/[<>"]/g,'')}
+  function historia(){try{return !!(S&&S.cp&&!S.cp.fim)}catch(e){return false}}
+  function trat(){try{
+    var n=(S&&S.prof&&S.prof.nome)||(typeof setup!=='undefined'&&setup.pnome)||'';
+    n=String(n).trim().split(/\s+/)[0];
+    var gen=(S&&S.prof&&S.prof.gen)||(typeof setup!=='undefined'&&setup.gen)||'o';
+    return (gen==='a'?'Presidenta ':'Presidente ')+(n||'');
+  }catch(e){return 'Presidente'}}
+  var VICE_INFO={
+    hist_imp:{nome:'D. Pedro II',curto:'o Imperador',curto:'o Imperador',arte:'vice_imperador',reage:'vice_imp_reage',
+      conselho:function(){return S.scandal>35?'A instituição sangra, '+trat()+'. Limpe a casa antes que a casa caia.':
+        S.elite<40?'Sem as instituições, sobra só a sua vontade. E vontade passa.':
+        'Pense em cinquenta anos, '+trat()+'. O resto é ruído.'}},
+    hist_vis:{nome:'JK, o Visionário',curto:'o Visionário',arte:'vice_visionario',reage:'vice_vis_reage',
+      conselho:function(){return S.pop<40?'O povo quer ver obra, '+trat()+'! Anuncie algo grande, já!':
+        S.treasury>30?'Caixa cheio parado é país parado. Invista, '+trat()+'!':
+        'Cinquenta anos em cinco, '+trat()+'. Acelere!'}},
+    hist_pri:{nome:'Princesa Isabel',curto:'a Princesa',arte:'vice_princesa',reage:'vice_pri_reage',
+      conselho:function(){return S.pop<40?'O povo está cansado, '+trat()+'. Olhe para quem tem menos.':
+        (S.idx&&S.idx.assist<45)?'Quem tem fome não espera o próximo ato, '+trat()+'.':
+        'Dignidade primeiro, '+trat()+'. O resto se ajeita.'}}
+  };
+  function vice(){try{return (S&&S.vice&&VICE_INFO[S.vice.k])||null}catch(e){return null}}
+
+  /* ---------- boneco do jogador: cor, sexo e vestimenta ---------- */
+  var BONECO=[
+    {k:'jog1',gen:'o',n:'Homem negro · terno escuro'},
+    {k:'jog2',gen:'a',n:'Mulher branca · terninho claro'},
+    {k:'jog3',gen:'o',n:'Homem moreno · casual elegante'},
+    {k:'jog4',gen:'a',n:'Mulher morena · vestido verde'},
+    {k:'jog5',gen:'a',n:'Mulher negra · faixa presidencial'}
+  ];
+  try{ if(typeof setup!=='undefined'&&!setup.boneco)setup.boneco='jog1'; }catch(e){}
+  A.pickBoneco=function(k){
+    var b=BONECO.find(function(x){return x.k===k});if(!b)return;
+    setup.boneco=k;setup.gen=b.gen;render();
+  };
+  function bonecoK(){try{return (S&&S.boneco)||setup.boneco||'jog1'}catch(e){return 'jog1'}}
+  function bonecoHtml(cls){return img(bonecoK(),cls||'mr-boneco','Você, '+trat())}
+  /* injeta a escolha do boneco na tela de perfil (antes da posse e no livre) */
+  try{
+    var _vsB=viewSetup;
+    viewSetup=function(){
+      var h=_vsB.apply(this,arguments);
+      try{
+        if(!S&&h.indexOf('mr-bonecos')<0&&h.indexOf('Seu perfil')>=0){
+          var cards=BONECO.map(function(b){
+            var on=setup.boneco===b.k;
+            return '<button class="mr-boneco-card'+(on?' on':'')+'" data-act="pickBoneco" data-arg="'+b.k+'" aria-pressed="'+on+'">'+
+              img(b.k,'mr-boneco-img',b.n)+'<span>'+b.n+'</span></button>';
+          }).join('');
+          var box='<div class="panel mr-criacao">'+img('criacao','mr-criacao-img','Criação do seu personagem')+
+            '<p class="small" style="margin:8px 0 4px"><b>Seu boneco no jogo</b> — escolha cor, sexo e vestimenta. O Sr. Mister vai te chamar pelo nome.</p>'+
+            '<div class="mr-bonecos">'+cards+'</div></div>';
+          h=h.replace(/(<h2[^>]*>Seu perfil<\/h2>)/,'$1'+box);
+          if(h.indexOf('mr-bonecos')<0)h=box+h;
+        }
+      }catch(e){}
+      return h;
+    };
+  }catch(e){}
+  /* grava o boneco no save ao comecar */
+  try{
+    var _stB=A.start;
+    A.start=function(){var r=_stB.apply(this,arguments);
+      try{if(S)S.boneco=setup.boneco||'jog1'}catch(e){}
+      return r;};
+  }catch(e){}
+
+  /* ---------- enredo: 4 meios ---------- */
+  var MEIOS={
+    construtor:{n:'O Construtor',ic:'🏗️',d:'obras, cidade e economia'},
+    negociador:{n:'O Negociador',ic:'🤝',d:'Congresso, coalizão e acordos'},
+    pulso:{n:'O Pulso Firme',ic:'🛡️',d:'ordem, autoridade e decisão dura'},
+    visionario:{n:'O Visionário',ic:'🚀',d:'tecnologia, mundo e futuro'}
+  };
+  function enredo(){
+    if(!S)return null;
+    if(!S.enredo)S.enredo={meios:{construtor:0,negociador:0,pulso:0,visionario:0},climax:false,final:null,decisoes:0};
+    return S.enredo;
+  }
+  function meioLider(){
+    var e=enredo();if(!e)return null;
+    var best=null,bv=0;
+    Object.keys(MEIOS).forEach(function(k){if(e.meios[k]>bv){bv=e.meios[k];best=k}});
+    return bv>0?best:null;
+  }
+  var RX={
+    construtor:/obra|infra|estrada|hospital|escola|constru|invest|subs[íi]dio|ind[úu]stria|gastar|gasto|cidade|moradia|saneamento|ferrovia|porto|energia/i,
+    negociador:/negoci|acordo|coaliza|congresso|centr[ãa]o|minist[ée]rio|entrevista|di[áa]logo|pacto|aliad|emenda|base|conversa/i,
+    pulso:/ex[ée]rcito|ordem|seguran[çc]a|pol[íi]cia|decreto|s[íi]tio|reprim|prender|duro|cort|corte|ajuste|for[çc]a|militar/i,
+    visionario:/tecnolog|ci[êe]ncia|futuro|espa[çc]o|digital|inova|mundo|com[ée]rcio|export|aposta|sat[ée]lite|nuclear|universidade/i
+  };
+  function empurraMeio(texto,peso){
+    if(!S||S.over)return null;
+    var e=enredo(),achou=null;
+    Object.keys(RX).forEach(function(k){if(RX[k].test(texto)){e.meios[k]+=(peso||1);if(!achou)achou=k}});
+    if(achou)e.decisoes++;
+    return achou;
+  }
+  /* caminho se formando: chip curto na mesa (historia) */
+  function caminhoHtml(){
+    if(!historia())return '';
+    var k=meioLider();if(!k)return '';
+    var m=MEIOS[k];
+    return '<div class="mr-caminho" role="status">'+m.ic+' Seu caminho: <b>'+m.n+'</b> <span class="mute">· '+m.d+'</span></div>';
+  }
+
+  /* ---------- palco: razao x emocao ---------- */
+  function falaMister(contexto){
+    var t=trat();
+    if(contexto==='decisao'){
+      if(S.treasury<5)return{pose:'mr_avisa',txt:t+', o caixa está quase vazio. Essa assinatura tem peso.'};
+      if(S.debt/S.pib>1)return{pose:'mr_preocupa',txt:'Dívida acima do PIB, '+t+'. Cada decisão agora cobra juros.'};
+      if(S.scandal>45)return{pose:'mr_avisa',txt:'Escândalo alto, '+t+'. O Congresso está de olho — e eu também.'};
+      if(S.pop<35)return{pose:'mr_preocupa',txt:'A rua está impaciente, '+t+'. Escolha pensando no amanhã.'};
+      return{pose:'mr_apresenta',txt:'Você decide, '+t+'. Eu mostro o peso; '+((vice()||{}).curto||'o vice')+' mostra o coração.'};
+    }
+    return{pose:'mr_apresenta',txt:'Estou aqui, '+t+'.'};
+  }
+  function palcoHtml(modo){
+    var v=vice(),fm=falaMister(modo||'decisao');
+    var h='<div class="mr-palco">';
+    h+='<div class="mr-ator">'+img(fm.pose,'mr-ator-img','Sr. Mister')+
+       '<div class="mr-balao"><b>Sr. Mister · razão</b><p>"'+esc(fm.txt)+'"</p></div></div>';
+    h+='<div class="mr-ator mr-ator-voce">'+bonecoHtml('mr-ator-img mr-voce')+
+       '<div class="mr-balao mr-balao-voce"><b>'+esc(trat())+'</b><p>Você decide.</p></div></div>';
+    if(v)h+='<div class="mr-ator">'+img(v.reage,'mr-ator-img',v.nome)+
+       '<div class="mr-balao mr-balao-vice"><b>'+esc(v.nome)+' · emoção</b><p>"'+esc(v.conselho())+'"</p></div></div>';
+    return h+'</div>';
+  }
+  /* decisao: palco no topo do modal de evento (historia com vice historico) */
+  try{
+    var _vmB=viewModal;
+    viewModal=function(){
+      var h=_vmB.apply(this,arguments);
+      try{
+        if(!h||!S)return h;
+        var m=S.modals&&S.modals[0];
+        if(m&&m.kind==='evento'&&historia()&&vice()&&h.indexOf('mr-palco')<0){
+          h=h.replace(/<div class="mr-cabeca">[\s\S]*?<\/div><\/div>/,'');
+          if(h.indexOf('cn-scroll')>=0)h=h.replace(/(<h2[^>]*>[\s\S]*?<\/h2>)/,'$1'+palcoHtml('decisao'));
+          else{h=h.replace('<div class="body">','<div class="body">'+palcoHtml('decisao'));
+          h=h.replace('<div class="body gbox">','<div class="body gbox">'+palcoHtml('decisao'));}
+        }
+        /* final do enredo: cena aprovada em destaque */
+        if(m&&m.mrFinal&&h.indexOf('mr-final-img')<0){
+          h=h.replace('<div class="body">','<div class="body">'+img(m.mrFinal,'mr-final-img','Cena do final')+palcoFinal(m));
+          h=h.replace('<div class="body gbox">','<div class="body gbox">'+img(m.mrFinal,'mr-final-img','Cena do final')+palcoFinal(m));
+        }
+        if(m&&m.mrClimax&&h.indexOf('mr-palco')<0){
+          h=h.replace('<div class="body">','<div class="body mr-crise">'+palcoHtml('decisao'));
+          h=h.replace('<div class="body gbox">','<div class="body gbox mr-crise">'+palcoHtml('decisao'));
+        }
+      }catch(e){}
+      return h;
+    };
+  }catch(e){}
+  function palcoFinal(m){
+    var v=vice();
+    var h='<div class="mr-palco mr-palco-final">';
+    h+='<div class="mr-ator">'+img(m.mrPose||'mr_apresenta','mr-ator-img','Sr. Mister')+
+       '<div class="mr-balao"><b>Sr. Mister</b><p>"'+esc(m.mrFala||'')+'"</p></div></div>';
+    h+='<div class="mr-ator mr-ator-voce">'+bonecoHtml('mr-ator-img mr-voce')+
+       '<div class="mr-balao mr-balao-voce"><b>'+esc(trat())+'</b><p>'+esc(m.mrMeio||'')+'</p></div></div>';
+    if(v)h+='<div class="mr-ator">'+img(v.reage,'mr-ator-img',v.nome)+
+       '<div class="mr-balao mr-balao-vice"><b>'+esc(v.nome)+'</b><p>"'+esc(m.mrVice||v.conselho())+'"</p></div></div>';
+    return h+'</div>';
+  }
+
+  /* ---------- decisao importante empurra o meio + reacao curta ---------- */
+  var falaPalco=null;
+  try{
+    var _evB=A.evento;
+    A.evento=function(i){
+      var m=S&&S.modals&&S.modals[0],op=m&&m.ev&&m.ev.op&&m.ev.op[+i];
+      var pop0=S?S.pop:0,txt=op?((m.ev.t||'')+' '+(op.t||'')):'';
+      var r=_evB.apply(this,arguments);
+      try{
+        if(op&&historia()){
+          var k=empurraMeio(txt,1),d=S.pop-pop0,v=vice();
+          falaPalco={ate:Date.now()+6500,
+            mister:d>=2?{pose:'mr_comemora',txt:'A plateia sentiu, '+trat()+'. A História anotou.'}:
+                   d<=-2?{pose:'mr_preocupa',txt:'Doeu, '+trat()+'. Toda escolha cobra de alguém.'}:
+                   {pose:'mr_avisa',txt:'Registrado, '+trat()+'. O caminho se forma decisão a decisão.'},
+            vice:v?(d>=0?'O povo sentiu, '+trat()+'. É assim que se governa.':'Isso pesa, '+trat()+'. Eu avisei com o coração.'):null,
+            meio:k?MEIOS[k].ic+' '+MEIOS[k].n:null};
+        }
+      }catch(e){}
+      return r;
+    };
+  }catch(e){}
+  /* construir na cidade = Construtor */
+  try{
+    var _cvB=A.cvBuild;
+    if(_cvB)A.cvBuild=function(){var r=_cvB.apply(this,arguments);
+      try{if(historia())empurraMeio('construir obra na cidade',1)}catch(e){}
+      return r;};
+  }catch(e){}
+
+  /* ---------- climax no 3o ano: cobra do caminho ---------- */
+  var CLIMAX={
+    construtor:{t:'O CLÍMAX · A OBRA PARA',txt:'As obras que ergueram seu nome pararam: o caixa não acompanhou o concreto. Empreiteiras cobram, guindastes dormem e a cidade que você construiu pergunta quem paga.',
+      op:[{t:'Pagar e terminar, cortando o resto (caixa --, povo +)',f:function(){S.treasury-=15;S.pop+=3;S.elite-=2}},
+          {t:'Parar tudo e renegociar (povo --, caixa +)',f:function(){S.pop-=5;S.treasury+=6;S.scandal+=2}},
+          {t:'Vender concessões e seguir construindo (elite +, povo -)',f:function(){S.elite+=4;S.pop-=2;S.treasury+=10}}]},
+    negociador:{t:'O CLÍMAX · A BASE RACHA',txt:'Você negociou com todo mundo — e todo mundo cobrou ao mesmo tempo. A coalizão racha em público e cada aliado quer ser o primeiro a sair do barco.',
+      op:[{t:'Reunir todos e pagar o preço da unidade (escândalo +, base +)',f:function(){S.scandal+=6;S.elite+=3;S.pop-=2}},
+          {t:'Romper com metade e governar com o povo (povo +, elite --)',f:function(){S.pop+=4;S.elite-=6}},
+          {t:'Ceder o governo a um acordo de bastidor (povo --, estabilidade +)',f:function(){S.pop-=4;S.scandal+=3;S.cred=Math.min(100,(S.cred||70)+4)}}]},
+    pulso:{t:'O CLÍMAX · A RUA EXPLODE',txt:'A ordem segurou por anos — até não segurar mais. A rua que você apertou volta maior, e os quartéis perguntam se ainda vale a pena obedecer.',
+      op:[{t:'Apertar mais uma vez (militares +, povo ---)',f:function(){S.mil+=6;S.pop-=8;S.scandal+=4}},
+          {t:'Abrir diálogo e soltar a corda (povo +, militares -)',f:function(){S.pop+=6;S.mil-=5}},
+          {t:'Trocar o comando e pedir desculpas ao país (povo +, elite -)',f:function(){S.pop+=3;S.elite-=3;S.mil-=3}}]},
+    visionario:{t:'O CLÍMAX · A APOSTA COBRA',txt:'Sua aposta no futuro chegou à mesa: ou vira o país novo que você prometeu, ou vira a conta que ninguém quer pagar. O mundo inteiro está olhando.',
+      op:[{t:'Dobrar a aposta (caixa --, futuro + ou --)',f:function(){S.treasury-=12;if(S.cred>=60){S.pop+=5;S.growthShock=(S.growthShock||0)+1.5}else{S.pop-=5;S.infl+=1.5}}},
+          {t:'Recuar e proteger o caixa (elite +, sonho -)',f:function(){S.elite+=3;S.pop-=3;S.treasury+=5}},
+          {t:'Chamar o mundo para dividir a aposta (acordos +, soberania -)',f:function(){S.treasury+=10;S.pop-=2;S.elite+=2}}]}
+  };
+  function disparaClimax(){
+    var e=enredo();if(!e||e.climax)return;
+    var k=meioLider()||'negociador',c=CLIMAX[k];
+    e.climax=true;e.meioClimax=k;
+    document.body.classList.add('mr-crise-luz');
+    setTimeout(function(){document.body.classList.remove('mr-crise-luz')},4000);
+    S.modals.unshift({kind:'evento',mrClimax:1,ev:{ic:'estrela',t:c.t,
+      txt:c.txt+'<br><br><b>Sr. Mister:</b> "'+trat()+', este é o capítulo que suas escolhas escreveram. Não há final certo. Há consequência."',
+      op:c.op}});
+    try{addLog('Clímax do enredo: '+c.t+' (caminho '+MEIOS[k].n+').','bad')}catch(e2){}
+  }
+  try{
+    var _cyB=closeYear;
+    closeYear=function(){
+      var r=_cyB.apply(this,arguments);
+      try{
+        if(historia()&&!S.over&&S.year>=2029)disparaClimax();
+      }catch(e){}
+      return r;
+    };
+  }catch(e){}
+
+  /* ---------- 4 finais: consequencia calculada, cena aprovada ---------- */
+  function calculaFinal(){
+    var e=enredo(),k=meioLider();
+    var div=S.debt/S.pib,score=S.pop*.5+(S.cred||70)*.2+S.elite*.15+S.mil*.15-S.scandal*.35-Math.max(0,div-.8)*40;
+    if(S.over||S.pop<22||S.scandal>70||div>1.6)return'colapso';
+    if(score>=52&&S.pop>=48&&div<1.05)return'legado';
+    if(S.pop>=42)return'amarga';
+    return'honrosa';
+  }
+  var FINAIS={
+    legado:{arte:'fim_legado',pose:'mr_comemora',tit:'FINAL · LEGADO',
+      fala:function(){return trat()+', olhe essa multidão. Quatro anos atrás era um país dividido e endividado. Hoje o seu nome está na História — e eu tive a honra de apresentar.'},
+      vice:'Eu sabia. O coração também governa, '+''+'e o seu bateu certo.'},
+    amarga:{arte:'fim_amarga',pose:'mr_preocupa',tit:'FINAL · VITÓRIA AMARGA',
+      fala:function(){return 'Você venceu, '+trat()+'. Mas olhe o custo na mesa: a conta ficou, a divisão ficou. Vitória também tem preço — e você pagou.'},
+      vice:'Vencemos. Só não me peça para sorrir hoje.'},
+    honrosa:{arte:'fim_honrosa',pose:'mr_apresenta',tit:'FINAL · QUEDA HONROSA',
+      fala:function(){return 'Não foi a vitória, '+trat()+'. Mas desça essa rampa de cabeça erguida: o país que você entrega é melhor do que o que você pegou. Isso também é História.'},
+      vice:'Perdemos a eleição. Não perdemos a dignidade.'},
+    colapso:{arte:'fim_colapso',pose:'mr_preocupa',tit:'FINAL · COLAPSO',
+      fala:function(){return trat()+'... eu avisei em cada capítulo. A cortina fecha agora — não por falta de talento, mas porque toda escolha, um dia, cobra.'},
+      vice:'Eu tentei avisar com o coração. Não deu.'}
+  };
+  function mostraFinal(qual){
+    var e=enredo();if(!e||e.final)return;
+    var f=FINAIS[qual]||FINAIS.honrosa,k=meioLider();
+    e.final=qual;
+    S.modals.unshift({kind:'texto',ic:'estrela',titulo:f.tit,mrFinal:f.arte,mrPose:f.pose,
+      mrFala:f.fala(),mrVice:f.vice,
+      mrMeio:k?('Seu caminho foi '+MEIOS[k].ic+' '+MEIOS[k].n+'. Sem final certo: só consequência.'):'',
+      txt:'<b>'+f.tit+'</b><br>'+(k?'Seu caminho: <b>'+MEIOS[k].ic+' '+MEIOS[k].n+'</b> ('+MEIOS[k].d+').<br>':'')+
+        'Popularidade '+Math.round(S.pop)+'% · dívida '+Math.round(S.debt/S.pib*100)+'% do PIB · escândalo '+Math.round(S.scandal)+'.<br>'+
+        '<span class="mute">O Modo História se fecha aqui. Seu governo pode continuar em modo livre.</span>'});
+    try{addLog(f.tit+' — enredo concluído pelo caminho '+(k?MEIOS[k].n:'sem meio dominante')+'.','e')}catch(e2){}
+    if(qual==='legado')confete();
+  }
+  function confete(){
+    try{
+      if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+      var c=document.createElement('div');c.className='mr-confete';c.setAttribute('aria-hidden','true');
+      for(var i=0;i<70;i++){var s=document.createElement('i');
+        s.style.left=(Math.random()*100)+'vw';
+        s.style.background=['#e3ab3c','#58b88a','#4f9bc9','#d95a43','#fff3c4'][i%5];
+        s.style.animationDelay=(Math.random()*.8)+'s';
+        s.style.transform='rotate('+(Math.random()*360)+'deg)';
+        c.appendChild(s);}
+      document.body.appendChild(c);
+      setTimeout(function(){c.remove()},4200);
+    }catch(e){}
+  }
+  /* fim da historia (cpFinal) e colapso (endGame) ganham a cena dos 4 finais */
+  try{
+    var _cpF=cpFinal;
+    cpFinal=function(rota){
+      var r=_cpF.apply(this,arguments);
+      try{
+        var q=calculaFinal();
+        if(rota==='sitio'&&S.over)q='colapso';
+        mostraFinal(q);
+      }catch(e){}
+      return r;
+    };
+  }catch(e){}
+  try{
+    var _egB=endGame;
+    endGame=function(t,x){
+      var r=_egB.apply(this,arguments);
+      try{if(S&&S.cp&&!S.cp.fim)mostraFinal('colapso')}catch(e){}
+      return r;
+    };
+  }catch(e){}
+
+  /* ---------- mesa: caminho + palco de reacao + boneco presente ---------- */
+  try{
+    var _mhB=mesaHtml;
+    mesaHtml=function(){
+      var h=_mhB.apply(this,arguments);
+      try{
+        var cam=caminhoHtml();
+        if(cam&&h.indexOf('mr-caminho')<0)h=h.replace('<div class="ms-lay">',cam+'<div class="ms-lay">');
+        /* boneco do jogador ao lado do Sr. Mister na mesa */
+        if(h.indexOf('mr-mesa-voce')<0&&!(S.mesa&&S.mesa.p)&&!S.selC)
+          h=h.replace('<div class="ms-bar">',
+            '<div class="mr-mesa-voce" aria-label="'+esc(trat())+'">'+bonecoHtml('mr-avatar mr-voce-avatar')+
+            '<span>'+esc(trat())+'</span></div><div class="ms-bar">');
+      }catch(e){}
+      return h;
+    };
+  }catch(e){}
+  /* reacao curta depois da decisao: um foco, some sozinha */
+  function pintaPalco(){
+    try{
+      var old=document.getElementById('mr-reacao');
+      if(!falaPalco||Date.now()>falaPalco.ate||!S||(S.modals&&S.modals.length)){
+        if(old)old.remove();return;
+      }
+      if(old)return;
+      var v=vice(),d=document.createElement('div');
+      d.id='mr-reacao';d.className='mr-reacao';d.setAttribute('role','status');
+      d.innerHTML=img(falaPalco.mister.pose,'mr-ator-img','Sr. Mister')+
+        '<div class="mr-balao"><b>Sr. Mister</b><p>"'+esc(falaPalco.mister.txt)+'"</p>'+
+        (falaPalco.vice&&v?'<p class="mr-reacao-vice"><b>'+esc(v.nome)+':</b> "'+esc(falaPalco.vice)+'"</p>':'')+
+        (falaPalco.meio?'<p class="mr-reacao-meio">'+esc(falaPalco.meio)+'</p>':'')+'</div>'+
+        bonecoHtml('mr-ator-img mr-voce');
+      d.onclick=function(){falaPalco=null;d.remove()};
+      document.body.appendChild(d);
+    }catch(e){}
+  }
+  var _renderB=render;
+  render=function(){_renderB.apply(this,arguments);try{if(historia()&&S.coach!=null){S.coach=null;document.body.classList.remove('coaching')}document.body.classList.toggle('mr-modal',!!(S&&S.modals&&S.modals.length));pintaPalco()}catch(e){}};
+  setInterval(pintaPalco,500);
+  /* abertura da historia com a frase do Fagner */
+  try{
+    var _mrV=A.mrVice;
+    if(_mrV)A.mrVice=function(chave){
+      var r=_mrV.apply(this,arguments);
+      try{
+        if(S){
+          S.boneco=setup.boneco||'jog1';enredo();if('coach' in S)S.coach=null;document.body.classList.remove('coaching');
+          S.modals=S.modals.filter(function(m){return !(m.kind==='texto'&&/ATO 1/.test(m.titulo||''))});
+          S.modals.unshift({kind:'texto',ic:'estrela',titulo:'ATO 1 · A POSSE',mrAbertura:1,
+            txt:'<b>Sr. Mister:</b> "Quatro anos. Um país. O que você fizer aqui, fica, '+trat()+'."<br><br>'+
+            'O padrinho caiu, o caixa está vazio e o país está dividido. Eu mostro o peso, seu vice mostra o coração — e você decide. Sem textão: uma escolha de cada vez.'});
+        }
+      }catch(e){}
+      render();return r;
+    };
+  }catch(e){}
+  render();
+})();
