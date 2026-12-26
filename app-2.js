@@ -748,9 +748,10 @@ const aliSeats=()=>(S.opp.ali||[]).reduce((a,id)=>{const p=partyOf(id);return a+
 const aliadosUF=()=>S.ufs.filter(u=>u.gov&&u.gov.ally).length;
 function viceBonus(){const o=S.opp;if(!o.vice)return 0;const p=partyOf(o.vice.pid);if(!p)return 0;return .01+p.seats*.002-(Math.abs(p.ideo-S.parties[0].ideo)>60?.02:0)}
 facPlayer=function(canRun){
+  const termo=(typeof govTermo==='function')?govTermo():0;
   if(S.opp){const o=S.opp;
-    return clamp(1+(50-S.pop)/160+(o.prof-40)/250+(o.front||0)*.03+aliSeats()*.0012+aliadosUF()*.004+viceBonus()+(o.tema?temaForca(o.tema)*.04:0),.7,1.4)}
-  return canRun?(1+(S.pop-50)/180-S.scandal*.004):.85;
+    return clamp(1-termo/170+(o.prof-40)/250+(o.front||0)*.03+aliSeats()*.0012+aliadosUF()*.004+viceBonus()+(o.tema?temaForca(o.tema)*.04:0),.68,1.45)}
+  return canRun?clamp(1+termo/220,.72,1.3):clamp(.9+termo/300,.68,1.12);
 };
 function forca(){return Math.round(clamp((facPlayer(true)-.7)/.7*100,0,100))}
 // pesquisa "se a eleição fosse hoje"
@@ -1694,7 +1695,7 @@ const PEV=[
   {t:'Enfrentar no plenário',f:()=>{if(mocaoOutcome(0)){S.pop=clamp(S.pop+2,0,100);ph('A moção foi rejeitada com folga curta.')}else govFall('o Parlamento aprovou a moção de desconfiança')}},
   {t:'Anunciar um pacote popular (-6 bi)',f:()=>{S.treasury-=6;S.pop=clamp(S.pop+3,0,100);if(mocaoOutcome(4)){ph('A moção foi rejeitada.')}else govFall('o Parlamento aprovou a moção de desconfiança')}}]}}},
  {id:'orc',cond:()=>true,mk:()=>{const sp=S.parl.cast.speaker;return{ic:'moeda',t:'O orçamento está engavetado',txt:`${sp.nome}, presidente da Câmara, segura a votação do orçamento e cobra emendas para a base dele.`,op:[
-  {t:'Liberar emendas (-6 bi)',f:()=>{S.treasury-=6;S.scandal=(S.scandal||0)+1;socios().forEach(p=>p.rel=clamp(p.rel+3,0,100))}},
+  {t:'Liberar emendas (-6 bi)',f:()=>{S.treasury-=6;socios().forEach(p=>p.rel=clamp(p.rel+8,0,100))}},
   {t:'Questão de confiança no orçamento',f:()=>{const avg=socios().reduce((a,p)=>a+p.rel,0)/Math.max(1,socios().length);if(avg>55||Math.random()<.35){S.pop=clamp(S.pop+1,0,100);ph('A base aprovou o orçamento em votação de confiança.')}else govFall('o Parlamento negou a questão de confiança do orçamento')}},
   {t:'Deixar parado',f:()=>{S.cred=clamp(S.cred-5,0,100);S.pop=clamp(S.pop-1.5,0,100)}}]}}},
  {id:'minesc',cond:()=>socios().some(p=>S.mins.some(m=>m.party===p.id)),mk:()=>{const p=pk(socios().filter(p=>S.mins.some(m=>m.party===p.id))),id=p.id,m=S.mins.find(m=>m.party===id);return{ic:'papel',t:`Escândalo no ${CN2(m.k)}`,txt:`${m.nome}, ministro do ${p.sigla}, é acusado de desvio. A imprensa pede a cabeça dele.`,op:[
@@ -3005,6 +3006,7 @@ function cpStart(){
   if(!setup.nome.trim())setup.nome='Partido Novo Horizonte';if(!setup.sigla.trim())setup.sigla='PNH';
   A.start();
   S.cp={ato:1,fl:{},diario:[],s0:null,fim:false};
+  try{const faz=S.mins.find(m=>m.k==='faz');if(faz){faz.nome=CP_CH.min.nome;faz.g='m';faz.comp=Math.max(faz.comp,82);faz.satisf=62}}catch(e){}
   S.treasury=10;S.infl=9.5;S.debt=880;S.pop=40;S.scandal=22;S.growth=1;S.elite=48;S.mil=52;
   clampAll();S.cp.s0=cpSnap();
   addLog('Campanha, Ato 1: o governo anterior caiu em escândalo e o caixa está vazio.','bad');
@@ -3013,7 +3015,7 @@ function cpStart(){
     {t:'Ajuste duro: cortar já, o povo sofre agora e o mercado respira (caixa +, inflação -, popularidade --)',f:()=>{S.treasury+=10;S.infl-=1;S.pop-=4;S.elite+=5;S.cp.fl.min='duro';cpLog('Você escolheu o ajuste duro.')}},
     {t:'Gradualismo: cortar aos poucos e negociar (equilibrado)',f:()=>{S.treasury+=4;S.infl-=.4;S.pop-=1;S.cp.fl.min='grad';cpLog('Você escolheu o gradualismo.')}},
     {t:'Gastar para crescer: aposta no crescimento (popularidade +, dívida e inflação +)',f:()=>{S.treasury-=4;S.debt+=20;S.infl+=.8;S.pop+=4;S.cp.fl.min='gasto';cpLog('Você escolheu gastar para crescer.')}}]}});
-  S.modals.unshift({kind:'texto',ic:'estrela',titulo:'ATO 1 · A POSSE',txt:`Aurora, 2026. Valdemar Prado foi seu padrinho na política: dava carona, pagava café e dizia "esse menino vai longe". Agora ele caiu num escândalo de contratos e você ocupa a cadeira dele. O caixa está vazio, a inflação sobe e ninguém confia em ninguém. Você assume com 12 cadeiras de 100 e três pessoas que vão marcar seu governo: ${CP_CH.min.nome} (Fazenda), ${CP_CH.gen.nome} (Estado-Maior) e ${CP_CH.jor.nome} (jornalista). Não há escolha errada. Há consequências, e Seu Pombo vai mostrá-las.`});
+  S.modals.unshift({kind:'texto',ic:'estrela',titulo:'ATO 1 · A POSSE',txt:`Aurora, 2026. Valdemar Prado foi seu padrinho na política: dava carona, pagava café e dizia "esse menino vai longe". Agora ele caiu num escândalo de contratos e você ocupa a cadeira dele. O caixa está vazio, a inflação sobe e ninguém confia em ninguém. Você assume com 12 cadeiras de 100 e três pessoas que vão marcar seu governo: ${CP_CH.min.nome} (Fazenda), ${CP_CH.gen.nome} (Estado-Maior) e ${CP_CH.jor.nome} (jornalista). Não há escolha errada. Há consequências, e o Sr. Mister vai mostrá-las.`});
   render();
 }
 function cpLog(t){S.cp.diario.push({y:S.year,t});addLog(t,'e')}
@@ -3027,7 +3029,7 @@ viewSetup=function(){
   if(modoSel==='livre')return `<div class="row" style="padding:8px 0"><button data-act="modo_voltar">← Escolher outro modo</button></div>`+_vs45.apply(this,arguments);
   return `<div class="top" style="position:static;border:0"><div class="brand">MANDATO</div></div>
   <h1 class="title">Como você quer jogar?</h1>
-  <button class="card" style="width:100%;text-align:left;margin-bottom:12px" data-act="modo" data-arg="historia"><div class="body"><h3>Modo História</h3><p class="small mute">Uma campanha em ordem cronológica: crise herdada, personagens fixos, decisões que voltam como consequência e um relatório do Seu Pombo no fim de cada ato. Começa pelo Ato 1, A Posse (presidencialismo, três anos).</p></div></button>
+  <button class="card" style="width:100%;text-align:left;margin-bottom:12px" data-act="modo" data-arg="historia"><div class="body"><h3>Modo História</h3><p class="small mute">Uma campanha em ordem cronológica: crise herdada, personagens fixos, decisões que voltam como consequência e um relatório do Sr. Mister no fim de cada ato. Começa pelo Ato 1, A Posse (presidencialismo, três anos).</p></div></button>
   <button class="card" style="width:100%;text-align:left" data-act="modo" data-arg="livre"><div class="body"><h3>Modo Livre</h3><p class="small mute">Você escolhe o regime, funda o partido e governa sem roteiro. Cinco regimes, cada um com mecânica própria.</p></div></button>`;
 };
 // painel de missão
@@ -3507,7 +3509,7 @@ function votacaoModal(m){
   const txt=(m.ok?'APROVADO':'REJEITADO')+' · '+m.y+' de '+tot+' (precisava de '+m.need+')';
   return `<div class="modal" role="dialog" aria-modal="true"><div><div class="body">${animHtml('votacao',{y:y,n:100-y,txt:txt})}<h2 style="margin-top:0">${m.nome}</h2>
   <p>${m.ok?'O plenário aprovou. Agora a decisão é sua: sancionar ou vetar.':'O plenário rejeitou. Negocie com as bancadas e tente de novo.'}</p>
-  <div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0 12px">${m.votos.map(([p,ok])=>`<span class="chip">${p.sigla} <b class="${ok?'up':'dn'}">${ok?'sim':'não'}</b></span>`).join('')}</div>
+  <div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0 12px">${m.votos.map(([p,ok,del])=>`<span class="chip">${p.sigla} <b class="${ok?'up':'dn'}">${del==null?(ok?'sim':'não'):del+'/'+p.seats}</b></span>`).join('')}</div>
   <button class="pri" data-act="close">Continuar</button></div></div></div>`;
 }
 const _vm50=viewModal;
@@ -3681,7 +3683,7 @@ function polPessoa(id){
   const [t,k]=id.split(':');
   if(t==='min'){
     const m=S.mins.find(x=>x.k===k);if(!m)return null;
-    if(S.cp&&k==='faz'&&ELENCO&&ELENCO.heitor){const e=ELENCO.heitor;return{face:eloFace('heitor',92),nome:e.nome,papel:cargoOf(m),idade:e.idade,ideo:20,bio:e.bio,fala:e.fala,stats:[['Competência',m.comp],['Satisfação',m.satisf]]}}
+    if(S.cp&&k==='faz'&&ELENCO&&ELENCO.heitor&&m.nome===ELENCO.heitor.nome){const e=ELENCO.heitor;return{face:eloFace('heitor',92),nome:e.nome,papel:cargoOf(m),idade:e.idade,ideo:20,bio:e.bio,fala:e.fala,stats:[['Competência',m.comp],['Satisfação',m.satisf]]}}
     const r=qsr('m'+m.nome),f=m.g==='f',age=Math.round(40+r()*24),p=partyById(m.party);
     return{face:qrs('m'+m.nome,{g:m.g,age,out:f?'blazer':'terno',nome:m.nome},92),nome:m.nome,papel:cargoOf(m)+(p?' · '+p.sigla:''),idade:age,ideo:p?p.ideo:0,
       bio:`${qpk(r,f?PROFS_F:PROFS_M)}, ${Math.round(10+r()*25)} anos de carreira. ${qpk(r,QUIRKS)} ${m.satisf<40?'Anda desanimado com o governo e já ensaiou o discurso de demissão.':m.satisf>68?'Está satisfeito e diz isso a qualquer um.':'Cumpre o que promete, sem entusiasmo.'}`,
@@ -4787,7 +4789,7 @@ function pvForecast(m){
     try{S=JSON.parse(base);S.feed=null;S.live=[];S.undo=[];Math.random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
       const pre={};Object.keys(PFX).forEach(k=>pre[k]=S[k]);
       o.f&&o.f();const P1=projection();
-      const rows=PFM.map(([k,n,g,th,fm])=>{const a=P0[k],b=P1[k];return Math.abs(b-a)>=th?{n,a:fm(a),b:fm(b),good:(b-a)*g>0}:null}).filter(Boolean);
+      const rows=PFM.map(([k,n,g,th,fm])=>{const a=P0[k],b=P1[k];return Math.abs(b-a)>=th?{n,hoje:fm(real[k]),a:fm(a),b:fm(b),good:(b-a)*g>0}:null}).filter(Boolean);
       const fx=Object.keys(PFX).filter(k=>S[k]!==pre[k]&&S[k]).map(k=>({t:PFX[k][0],good:PFX[k][1]>0}));
       out={rows,fx,txt:o.t}}
     catch(e){out=null}
@@ -4798,8 +4800,8 @@ function pvForecast(m){
 function pfHtml(p){
   if(!p)return '';
   const NOTE=[[/Estourar o limite/,'Credibilidade cai e os juros sobem no fim do ano',0],[/Propor PEC/,'Abre disputa no Congresso: exige 3/5 dos votos',1]];const nt=NOTE.find(n=>n[0].test(p.txt||''));if(nt&&!p.fx.some(f=>f.t===nt[1]))p.fx.push({t:nt[1],good:!!nt[2],neu:true});
-  const items=p.rows.map(r=>`<i class="${r.good?'g':'r'}">${r.good?'▲':'▼'} ${r.n} ${r.a} → ${r.b}</i>`).concat(p.fx.map(f=>`<i class="${f.neu&&f.good?'n':f.good?'g':'r'}">${f.t}</i>`));
-  return `<div class="pf"><span>Previsão até dezembro</span>${items.length?items.join(''):'<i class="n">sem efeito direto nos números; pode ter consequências depois</i>'}</div>`;
+  const items=p.rows.map(r=>`<i class="${r.good?'g':'r'}">${r.good?'▲':'▼'} ${r.n}: hoje ${r.hoje} · dez. ${r.a} → ${r.b}</i>`).concat(p.fx.map(f=>`<i class="${f.neu&&f.good?'n':f.good?'g':'r'}">${f.t}</i>`));
+  return `<div class="pf"><span>Previsão até dezembro (sem a escolha → com a escolha)</span>${items.length?items.join(''):'<i class="n">sem efeito direto nos números; pode ter consequências depois</i>'}</div>`;
 }
 const _vm75=viewModal;
 viewModal=function(){
@@ -4808,7 +4810,7 @@ viewModal=function(){
   let pf;try{pf=pvForecast(m)}catch(e){return h}
   return h.replace(/(<button[^>]*data-act="evento"[^>]*data-arg="(\d+)"[^>]*>)([\s\S]*?)(<\/button>)/g,(a,o,i,body,c)=>o+(pf[+i]&&!pf[+i].rows.length&&!pf[+i].fx.length?body.replace(/<div class="pv"><i class="n">Sem efeito imediato<\/i><\/div>/,''):body)+pfHtml(pf[+i])+c);
 };
-{const st=document.createElement('style');st.textContent=`.pf{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin-top:8px;padding-top:7px;border-top:1px dashed #6a5226;font-size:12px}.pf span{width:100%;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#b9a97d}.pf i{font-style:normal;padding:2px 8px;border-radius:10px;background:#00000040;white-space:nowrap}.pf i.g{color:#7fd6a6;border:1px solid #3b8f6488}.pf i.r{color:#ff8a7a;border:1px solid #a63d2f88}.pf i.n{color:#b9a97d;border:1px solid #5a4a2a}`;document.head.appendChild(st)}
+{const st=document.createElement('style');st.textContent=`.pf{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin-top:8px;padding-top:7px;border-top:1px dashed #6a5226;font-size:12px}.pf span{width:100%;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#b9a97d}.pf i{font-style:normal;padding:2px 8px;border-radius:10px;background:#00000040}.pf i.g{color:#7fd6a6;border:1px solid #3b8f6488}.pf i.r{color:#ff8a7a;border:1px solid #a63d2f88}.pf i.n{color:#b9a97d;border:1px solid #5a4a2a}`;document.head.appendChild(st)}
 render();
 
 /* autosave continuo: nao perder o ano ao fechar a aba */
@@ -8014,7 +8016,7 @@ body.onboarding #ms-stack{top:232px!important}
       voz:{sim:['Com método e paciência, o país se firma.','Instituição respeitada é meio caminho andado.'],
            nao:['Isso fere a ordem das coisas. Pense no longo prazo.','A pressa é má conselheira de Estado.'],
            talvez:['Registrei no caderno. O tempo dirá.','Nem avanço, nem recuo. Observemos.']},
-      stance:{corta:1,negocia:1,ordem:0,gasta:-1,aposta:0,povo:0,mercado:1,recua:1,outro:0}},
+      stance:{integridade:1,impunidade:-1,corta:1,negocia:1,ordem:0,gasta:-1,aposta:0,povo:0,mercado:1,recua:1,outro:0}},
     visionario:{k:'hist_vis',arte:'vice_visionario',reage:'vice_vis_reage',nome:'JK, o Visionário',curto:'o Visionário',
       lab:'Otimista e desenvolvimentista',fala:'O Brasil não pode esperar. Nem nós.',
       efeito:'Desenvolvimento acelerado: popularidade e indústria sobem, caixa sente.',
@@ -8024,7 +8026,7 @@ body.onboarding #ms-stack{top:232px!important}
       voz:{sim:['É isso! Obra andando, povo acreditando!','Cinquenta anos em cinco, '+''+'presidente!'],
            nao:['Parado não se constrói país. Acelere!','Isso é medo de fazer. Eu conheço esse cheiro.'],
            talvez:['Pouco. Dá para sonhar maior.','Andou, mas devagar demais para o meu gosto.']},
-      stance:{gasta:1,aposta:1,povo:1,corta:-1,recua:-1,ordem:0,negocia:0,mercado:0,outro:0}},
+      stance:{integridade:0,impunidade:-1,gasta:1,aposta:1,povo:1,corta:-1,recua:-1,ordem:0,negocia:0,mercado:0,outro:0}},
     princesa:{k:'hist_pri',arte:'vice_princesa',reage:'vice_pri_reage',nome:'Princesa Isabel',curto:'a Princesa',
       lab:'Firme e social',fala:'Há coisas que não se adiam: a dignidade é uma delas.',
       efeito:'Causa social: popularidade, assistência e saúde sobem; a elite torce o nariz.',
@@ -8034,7 +8036,7 @@ body.onboarding #ms-stack{top:232px!important}
       voz:{sim:['O povo sentiu. É assim que se governa.','Dignidade não é favor, é dever cumprido.'],
            nao:['Isso pesa sobre quem já carrega demais.','Não assino embaixo dessa decisão.'],
            talvez:['Um passo pequeno. O povo merece passos maiores.','Registrado. Cobro o próximo.']},
-      stance:{povo:1,gasta:1,corta:-1,ordem:-1,mercado:-1,negocia:0,aposta:0,recua:-1,outro:0}},
+      stance:{integridade:1,impunidade:-1,povo:1,gasta:1,corta:-1,ordem:-1,mercado:-1,negocia:0,aposta:0,recua:-1,outro:0}},
     dandara:{k:'hist_dan',arte:'vice_dandara',reage:'vice_dandara_reage',nome:'Dandara dos Palmares',curto:'Dandara',
       lab:'Liberdade e resistência',fala:'Ninguém nasce para viver de joelhos.',
       efeito:'Resistência popular: popularidade e assistência sobem; elite e quartéis desconfiam.',
@@ -8047,7 +8049,7 @@ body.onboarding #ms-stack{top:232px!important}
       voz:{sim:['É assim que um povo fica de pé.','Liberdade se defende todo dia. Hoje foi um deles.'],
            nao:['Isso é ajoelhar o povo de novo. Não comigo aqui.','Palmares não negociou a própria liberdade. Nem você devia.'],
            talvez:['Pode ser. Mas quem paga esse preço, '+''+'presidente?','Olho aberto. Resistência também é esperar a hora.']},
-      stance:{povo:1,gasta:0,corta:-1,ordem:-1,mercado:-1,negocia:-1,aposta:0,recua:-1,outro:0},
+      stance:{integridade:1,impunidade:-1,povo:1,gasta:0,corta:-1,ordem:-1,mercado:-1,negocia:-1,aposta:0,recua:-1,outro:0},
       ideo:-55,w:{pop:.8,elite:-.5,mil:-.4,'i.assist':1.2,'b.assist':1.4,scandal:-.2}},
     zumbi:{k:'hist_zum',arte:'vice_zumbi',reage:'vice_zumbi_reage',nome:'Zumbi dos Palmares',curto:'Zumbi',
       lab:'Protetor do povo',fala:'Palmares não se rende. O povo também não.',
@@ -8061,7 +8063,7 @@ body.onboarding #ms-stack{top:232px!important}
       voz:{sim:['Nosso povo protegido. É para isso que serve um líder.','Palmares aprova. O povo respira.'],
            nao:['Isso abandona quem confiou em você.','Protetor que recua vira só mais um no palácio.'],
            talvez:['Seguro por enquanto. Mas vigie as fronteiras.','Pode funcionar. O povo dirá.']},
-      stance:{povo:1,gasta:1,ordem:0,corta:-1,mercado:-1,negocia:0,aposta:0,recua:-1,outro:0},
+      stance:{integridade:1,impunidade:-1,povo:1,gasta:1,ordem:0,corta:-1,mercado:-1,negocia:0,aposta:0,recua:-1,outro:0},
       ideo:-40,w:{pop:.8,elite:-.4,'i.assist':1,'i.seg':.8,'b.seg':1,'b.assist':1.2}},
     socrates:{k:'hist_soc',arte:'vice_socrates',reage:'vice_socrates_reage',nome:'Sócrates',curto:'Sócrates',
       lab:'Só faz pergunta',fala:'Só sei que nada sei. E você, sabe o que está fazendo?',
@@ -8072,7 +8074,7 @@ body.onboarding #ms-stack{top:232px!important}
       voz:{sim:['Interessante. E você sabe por que escolheu isso?','Boa pergunta disfarçada de decisão. Continue.'],
            nao:['Tem certeza? Ou só tem pressa de ter certeza?','E se o contrário for verdade, '+''+'presidente?'],
            talvez:['O que é governar bem, afinal? Pense nisso hoje.','Não sei. E admitir isso já é meio caminho.']},
-      stance:{corta:0,gasta:0,ordem:0,povo:0,mercado:0,negocia:0,aposta:0,recua:0,outro:0},
+      stance:{integridade:1,impunidade:-1,corta:0,gasta:0,ordem:0,povo:0,mercado:0,negocia:0,aposta:0,recua:0,outro:0},
       ideo:0,w:{cred:1,scandal:-1,pop:.1,elite:.2,'i.educ':.8}},
     hobbes:{k:'hist_hob',arte:'vice_hobbes',reage:'vice_hobbes_reage',nome:'Thomas Hobbes',curto:'Hobbes',
       lab:'Ordem contra o caos',fala:'Sem autoridade, o homem é lobo do homem.',
@@ -8085,7 +8087,7 @@ body.onboarding #ms-stack{top:232px!important}
       voz:{sim:['Autoridade exercida. O caos recuou um passo.','É assim que um Estado continua de pé.'],
            nao:['Fraqueza convida o caos a entrar.','Você entregou a coleira ao lobo, presidente.'],
            talvez:['Tolerável. Desde que ninguém confunda com fraqueza.','Observe. O medo também governa — se for o medo certo.']},
-      stance:{ordem:1,corta:1,mercado:0,gasta:-1,povo:-1,negocia:-1,aposta:-1,recua:0,outro:0},
+      stance:{integridade:0,impunidade:1,ordem:1,corta:1,mercado:0,gasta:-1,povo:-1,negocia:-1,aposta:-1,recua:0,outro:0},
       ideo:55,w:{mil:1,elite:.5,pop:-.4,scandal:-.3,'i.seg':.8,'b.def':1.2}},
     rousseau:{k:'hist_rou',arte:'vice_rousseau',reage:'vice_rousseau_reage',nome:'Jean-Jacques Rousseau',curto:'Rousseau',
       lab:'A vontade do povo',fala:'O povo é o soberano. O resto é contrato.',
@@ -8095,11 +8097,11 @@ body.onboarding #ms-stack{top:232px!important}
       ano:function(){S.pop=clamp(S.pop+.7,0,100);S.elite=clamp(S.elite-.3,0,100)},
       conselho:function(){return S.pop<40?'O contrato está rasgando, '+trat()+'. Ouça o soberano: o povo.':
         S.elite>65?'Cuidado: quem manda de verdade aqui, '+trat()+'?':
-        'A vontade geral está com você, '+trat()+'. Não a desperdice.'},
+        (S.year%2?'A vontade geral não se representa, '+trat()+' — e cá estou eu, seu vice. A ironia não me escapa.':'A vontade geral está com você, '+trat()+'. Não a desperdice.')},
       voz:{sim:['A vontade do povo falou — e você ouviu.','É o contrato funcionando, presidente.'],
            nao:['Isso governa contra o soberano. O povo percebe.','Assinaram por você, sem você. Isso não é contrato.'],
            talvez:['O povo ainda está decidindo o que quer. Escute mais.','Pode ser a vontade geral. Ou só a sua. Diferença sutil.']},
-      stance:{povo:1,negocia:1,gasta:1,ordem:-1,corta:-1,mercado:-1,aposta:0,recua:-1,outro:0},
+      stance:{integridade:1,impunidade:-1,povo:1,negocia:1,gasta:1,ordem:-1,corta:-1,mercado:-1,aposta:0,recua:-1,outro:0},
       ideo:-45,w:{pop:1,elite:-.5,'i.assist':1,'b.assist':1.4,scandal:-.2}}
   };
   var V8_POR_K={};
@@ -8278,6 +8280,8 @@ body.onboarding #ms-stack{top:232px!important}
   /* ================= decisao ludica narrada (Historia) ================= */
   function classeOp(txt){
     var t=String(txt||'').toLowerCase();
+    if(/n[ãa]o (proteger|blindar|acobertar)|investiga|abrir (a )?(cpi|inquérito)|\bcpi\b|dossi[êe]|transpar[êe]ncia|demitir|afastar (o |a )?(ministro|ministra|aliado|padrinho)|entregar.*(pf|pol[íi]cia|justi[çc]a)|quebra de sigilo|negar indulto|sem anistia|presta[çc][ãa]o de contas/.test(t))return 'integridade';
+    if(/proteger.*(padrinho|aliado|ministro|ministra)|blindar|acobertar|abafar|engavetar|indult|anistia|arquivar.*(investiga|dossi[êe]|cpi)|n[ãa]o investigar|esconder.*(dossi[êe]|provas)|defender o ministro/.test(t))return 'impunidade';
     if(/gradual|aos poucos|equilibrad/.test(t))return 'negocia';
     if(/ex[ée]rcito|pol[íi]cia|reprim|prender|decreto|for[çc]a|militar|ordem|apertar|s[íi]tio/.test(t))return 'ordem';
     if(/cort|ajuste|economiz|reduz|congel|teto|auster|enxug/.test(t))return 'corta';
@@ -8290,6 +8294,8 @@ body.onboarding #ms-stack{top:232px!important}
     return 'outro';
   }
   var MISTER_OP={
+    integridade:'Investiga quem quer que seja, {t}. Dói hoje, protege o mandato amanhã.',
+    impunidade:'Protege o aliado hoje, {t} — e paga em credibilidade, com juros, amanhã.',
     corta:'Corta rápido, {t}. O caixa respira — e a rua sente primeiro.',
     gasta:'Gasta agora, {t}. Alívio hoje, conta amanhã. Eu anoto as duas.',
     ordem:'Ordem se impõe, {t}. Mas medo não vira apoio, só silêncio.',
@@ -8304,8 +8310,23 @@ body.onboarding #ms-stack{top:232px!important}
     var c=classeOp(op&&op.t);
     return MISTER_OP[c].replace('{t}',trat());
   }
+  var ESP_VICE={
+    imperador:{integridade:'A instituição agradece quando a lei vale também para os amigos.',impunidade:'Proteger um aliado da lei corrói a instituição que você jurou guardar.'},
+    visionario:{integridade:'Investiga — mas não para a obra por causa disso.',impunidade:'Obra nenhuma vale um padrinho acima da lei.'},
+    princesa:{integridade:'Dignidade também é lei igual para todos.',impunidade:'Favor para poderoso é injustiça com nome bonito.'},
+    dandara:{integridade:'É isso: nem padrinho fica acima do povo.',impunidade:'Proteger o poderoso é ajoelhar o povo de novo.'},
+    zumbi:{integridade:'Quem ameaça o povo não ganha escudo no palácio.',impunidade:'Escudo para padrinho é lança contra o povo.'},
+    socrates:{integridade:'Investigar é admitir que queremos saber. Bom começo.',impunidade:'Não investigar também é uma resposta. Qual é a sua?'},
+    hobbes:{integridade:'Investigue sem deixar a rua virar tribunal. Ordem até na justiça.',impunidade:'O soberano que se expõe por um aliado convida o caos.'},
+    rousseau:{integridade:'O soberano é o povo; padrinho nenhum está acima dele. E eu, vice por representação, sei da ironia.',impunidade:'Proteger um homem contra a vontade geral rompe o contrato.'}
+  };
+  function falaViceEsp(v,op){
+    var c=classeOp(op&&op.t),e=v&&ESP_VICE[v.chave];
+    return (e&&e[c])||null;
+  }
   function falaViceOp(v,op,i){
     if(!v)return '';
+    var esp=falaViceEsp(v,op);if(esp)return esp;
     var c=classeOp(op&&op.t),st=(v.stance&&v.stance[c])||0;
     var pool=st>0?v.voz.sim:(st<0?v.voz.nao:v.voz.talvez);
     return pool[Math.abs(i||0)%pool.length];
@@ -8427,8 +8448,10 @@ body.onboarding #ms-stack{top:232px!important}
                      {pose:'mr_avisa',txt:'Registrado, '+t+'. O caminho se forma decisão a decisão.'};
           var viceTxt=null;
           if(v){
+            var esp=falaViceEsp(v,op);
             var st=(v.stance&&v.stance[classeOp(op.t)])||0;
-            viceTxt=st>0?('Eu disse, '+t+'. '+v.voz.sim[0]):
+            viceTxt=esp?esp:
+                    st>0?('Eu disse, '+t+'. '+v.voz.sim[0]):
                     st<0?('Eu avisei, '+t+'. '+v.voz.nao[0]):
                     v.voz.talvez[0];
           }

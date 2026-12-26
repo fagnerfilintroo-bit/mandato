@@ -283,9 +283,28 @@ function score(p,b){
   if(p.player)return 100;
   const ideo=b.ideo!==undefined?b.ideo:lawOf(b.id).ideo;
   const pen=b.pec&&S.pec?(S.pec.provs.length-1)*3:0;
-  return 55-Math.abs(ideo-p.ideo)*.45+(p.rel-50)*.3+(inCoal(p)?12+(R().disc||0):0)+(p.bought?60:0)+(p.noise[b.id]||0)-pen;
+  return 55-Math.abs(ideo-p.ideo)*.45+(p.rel-50)*.3+(inCoal(p)?12+(R().disc||0):0)+0+(p.noise[b.id]||0)-pen;
 }
-const forecast=b=>{let y=0,u=0;S.parties.forEach(p=>{const s=score(p,b);if(s>=58)y+=p.seats;else if(s>=42)u+=p.seats});return{y,u}};
+// Bancada não é interruptor: cada partido entrega uma fração dos votos conforme
+// pauta, relação e disciplina. Quem está na base (ministérios, emendas, acordo)
+// entrega a maior parte mesmo discordando da pauta; só rompe de verdade se a
+// relação apodreceu ou a pauta é ideologicamente tóxica para ele. Comprar voto
+// ajuda pouco e sai caro em escândalo: governar com a base rende mais.
+function voteShare(p,b){
+  if(p.player)return 1;
+  const ideo=b.ideo!==undefined?b.ideo:lawOf(b.id).ideo;
+  const dist=Math.abs(ideo-p.ideo);
+  let sh=1/(1+Math.exp(-(score(p,b)-50)/11));
+  if(inCoal(p)){
+    let piso=.66+(p.rel-50)*.004+((R().disc||0)*.004);
+    if(dist>95)piso-=.22;else if(dist>75)piso-=.12;
+    if(p.rel<25)piso-=.25;else if(p.rel<35)piso-=.12;
+    sh=Math.max(sh,clamp(piso,.12,.9));
+  }
+  if(p.bought)sh=Math.min(.85,sh+.18);
+  return clamp(sh,.02,.97);
+}
+const forecast=b=>{let y=0,v=0;S.parties.forEach(p=>{const sh=voteShare(p,b);y+=p.seats*sh;v+=p.seats*p.seats*sh*(1-sh)});return{y:Math.round(y),u:Math.round(Math.sqrt(v)/2.5)}};
 function clampAll(){
   ['pop','elite','mil','scandal'].forEach(k=>S[k]=clamp(S[k],0,100));
   Object.keys(S.idx).forEach(k=>S.idx[k]=clamp(S.idx[k],0,100));
@@ -308,8 +327,8 @@ function estatizar(id){
 function buy(pid){
   const p=partyById(pid);const cost=Math.round(p.seats*(1.1+p.ganancia/50));
   if(S.funds<cost||p.bought)return;
-  S.funds-=cost;p.bought=true;S.scandal+=p.seats*.45;p.rel=clamp(p.rel+6,0,100);
-  addLog(`Você pagou ${f0(cost)} bi do caixa partidário ao ${p.sigla} por ${p.seats} votos.`,'bad');ideoAct(-Math.sign(S.party.ideo)*1,'Fisiologismo: comprou votos');clampAll();
+  S.funds-=cost;p.bought=true;S.scandal+=p.seats*.3;p.rel=clamp(p.rel+3,0,100);
+  addLog(`Você pagou ${f0(cost)} bi do caixa partidário ao ${p.sigla} por parte dos ${p.seats} votos — e o esquema pode vazar.`,'bad');ideoAct(-Math.sign(S.party.ideo)*1,'Fisiologismo: comprou votos');clampAll();
 }
 function demand(pid){
   const p=partyById(pid);const d=DEMANDAS[p.dem];
@@ -322,7 +341,7 @@ function leaveBill(b,l,txt){b.status=txt}
 function vote(id){
   const b=S.bills.find(b=>b.id===id);if(!b||b.status!=='pend')return;
   const l=lawOf(id);let y=0;const votos=[];
-  S.parties.forEach(p=>{const ok=score(p,b)>=50;if(ok)y+=p.seats;votos.push([p,ok])});
+  S.parties.forEach(p=>{const sh=voteShare(p,b),del=Math.round(p.seats*sh);y+=del;votos.push([p,sh>=.5,del])});
   b.yes=y;b.votos=votos;
   if(y>=R().need){b.status='aprovado';addLog(`"${l.nome}" foi aprovado com ${y} votos. Aguarda sua decisão.`,'good')}
   else{b.status='rejeitado';addLog(`"${l.nome}" foi rejeitado: ${y} votos, faltaram ${R().need-y}.`,'bad');S.pop-=0}
@@ -388,12 +407,23 @@ function endYear(){
   const miningRev=S.mining*S.reserves/100*1.5;
   const taxRev=taxCalc().netBi, tarRev=0, roy=miningRev*S.royalty;
   const rev=taxRev+tarRev+roy+profits;
-  const rate=.05+Math.max(0,S.debt/S.pib-.8)*.08+Math.max(0,S.infl-6)*.004+credPrem()+(S.selic-SELIC0)*.005;
+  const negAntes=Math.max(0,-S.treasury);
+  const rate=.05+Math.max(0,S.debt/S.pib-.8)*.08+Math.max(0,S.infl-6)*.004+credPrem()+(S.selic-SELIC0)*.005+Math.min(.03,negAntes/S.pib*.25);
   const interest=S.debt*rate;
   const spend=S.pib*primaryPct()/100+interest+stk.cost+fedCost();
   const balance=rev-spend;
   S.treasury+=balance;
-  if(S.treasury<0){S.debt+=-S.treasury;S.treasury=0;if(S.debt/S.pib>1)S.infl+=.8}else S.infl-=.3;
+  if(S.treasury<0){
+    // Caixa negativo não é grátis: vira dívida com ágio, corrói credibilidade,
+    // pressiona inflação/Copom e piora a cada ano seguido no vermelho.
+    const over=-S.treasury;S.caixaNeg=(S.caixaNeg||0)+1;
+    const agio=over*(.03+.015*Math.min(4,S.caixaNeg));
+    S.debt+=over+agio;S.treasury=0;
+    S.cred=clamp((S.cred??70)-Math.min(9,1.5+over/18+S.caixaNeg*1.2),0,100);
+    S.elite-=Math.min(5,1+over/25+S.caixaNeg*.7);
+    S.infl+=Math.min(1,.25+over/160)+(S.debt/S.pib>1?.5:0);
+    addLog(`Caixa no vermelho (${f0(over)} bi, ${S.caixaNeg}º ano seguido): o rombo virou dívida com ágio de ${f0(agio)} bi e o mercado cobrou credibilidade.`,'bad');
+  }else{if(S.caixaNeg>0){S.cred=clamp((S.cred??70)+1.5,0,100);addLog('Caixa de volta ao azul: o mercado respira e a credibilidade se recupera um pouco.','good')}S.caixaNeg=0;S.infl-=.3}
   S.rev=rev;S.spend=spend;S.balance=balance;S.interest=interest;S.rates=rate;
   Object.keys(S.floors).forEach(k=>{if(S.floors[k]>0&&S.budget[k]<S.floors[k]-.001){S.scandal+=5;S.elite-=1.5;addLog(`Piso constitucional violado: ${CATS.find(c=>c.k===k).nome}.`,'bad')}});
   const primBiYear=S.pib*primaryPct()/100;arcEvaluate(rev,primBiYear,(rev-primBiYear)/S.pib*100);
@@ -662,7 +692,7 @@ function pecEnact(){
 }
 function pecVote(){
   const e=S.pec;if(!e||e.status!=='analisada'||!e.provs.length||S.pecYear===S.year)return;
-  const count=n=>{let y=0;S.parties.forEach(p=>{if(score(p,pecBill(n))>=50)y+=p.seats});return y};
+  const count=n=>{let y=0;S.parties.forEach(p=>{y+=Math.round(p.seats*voteShare(p,pecBill(n)))});return y};
   e.r1=count(1);S.pecYear=S.year;
   if(e.r1<60){e.status='rejeitada';addLog(`PEC rejeitada na Câmara: ${e.r1} votos, eram necessários 60.`,'bad');return}
   e.r2=count(2);
@@ -2316,16 +2346,28 @@ function apportion(total){
   q.map((x,i)=>[x-Math.floor(x),i]).sort((a,b)=>b[0]-a[0]).slice(0,rest).forEach(([,i])=>seats[i]++);
   return seats;
 }
+// Termômetro do governo para a urna: aprovação pesa mais, economia e
+// escândalo completam. É o que transforma governo em voto — partido pequeno
+// com presidente bem avaliado não termina em último.
+function govTermo(){
+  const eco=clamp((S.growth||0)*1.6-(S.unemp-8)*1.1-(S.infl-5)*.9,-14,14);
+  return clamp((S.pop-40)*1.05+eco-(S.scandal||0)*.35,-40,45); // aprovação de 47% já é governo forte na urna
+}
 function runElection(aris){
   const gov=S.parties[0],seatsPer=apportion(100),res={aris,ufs:{},seats:S.parties.map(()=>0),gov:{}};
+  const termo=aris?0:govTermo();
   S.ufs.forEach((u,ui)=>{
     const mood=aris?S.elite:ufMood(u),voters=u.pop*.72*.81;
     const w=S.parties.map(p=>{
-      let x=14+p.seats*.3+rnd(-2.5,2.5)-Math.abs(p.ideo-u.lean)*.05;
-      if(p.player)x+=(mood-50)*.35-S.scandal*.15+(S.camp||0)*3;
-      else{const dist=Math.abs(p.ideo-gov.ideo)/100;x+=(50-mood)*.12*dist+(inCoal(p)?-1:1)*1.5;if(aris&&p.ideo>0)x+=S.elite/10;if(aris)x+=(p.mono||0)*3}
+      // estrutura partidária conta menos que o governo do momento
+      let x=15+p.seats*.14+rnd(-2.2,2.2)-Math.abs(p.ideo-u.lean)*.05;
+      if(p.player)x+=(mood-50)*.18+(termo>=0?termo*.42:termo*.3)+(S.camp||0)*3+(aris?0:2.5); // incumbente tem palanque e máquina
+      else{const dist=Math.abs(p.ideo-gov.ideo)/100;
+        // oposição capitaliza governo mal avaliado; governo bem avaliado encolhe a oposição
+        x+=(50-mood)*.08*dist-termo*.13*(0.4+dist)+(inCoal(p)?-1.2:1.2);
+        if(aris&&p.ideo>0)x+=S.elite/10;if(aris)x+=(p.mono||0)*3}
       if(u.gov.party===p.id)x+=4+(u.gov.aprov-50)*.12;
-      return Math.max(2,x);
+      return Math.max(p.player&&!aris?9:2,x); // máquina e palanque garantem um piso ao incumbente
     });
     const sum=w.reduce((a,b)=>a+b,0),votes=w.map(x=>voters*x/sum),seats=dhondt(votes,seatsPer[ui]);
     res.ufs[u.sig]={voters,votes,seats,n:seatsPer[ui],o:Math.round(rnd(0,42)),bias:w.map(()=>rnd(-.18,.18)),w};
@@ -2519,7 +2561,7 @@ let setup={regime:null,nome:'Partido Novo Horizonte',sigla:'PNH',cor:SW[3],ideo:
 function project(){
   const profits=S.companies.filter(c=>!c.priv).reduce((a,c)=>a+c.lucro,0)*.35*(1+S.idx.infra/200);
   const rev=taxCalc().netBi+S.mining*S.reserves/100*1.5*S.royalty+profits;
-  const rate=.05+Math.max(0,S.debt/S.pib-.8)*.08+Math.max(0,S.infl-6)*.004+credPrem()+(S.selic-SELIC0)*.005;
+  const rate=.05+Math.max(0,S.debt/S.pib-.8)*.08+Math.max(0,S.infl-6)*.004+credPrem()+(S.selic-SELIC0)*.005+Math.min(.03,Math.max(0,-S.treasury)/S.pib*.25);
   const interest=S.debt*rate;
   const spend=S.pib*primaryPct()/100+interest+fedCost();
   return{rev,spend,bal:rev-spend,rate,interest};
@@ -2813,7 +2855,15 @@ function withSeed(seed,fn){const o=Math.random;Math.random=seedRng(seed);try{ret
 // ----- projeção do fim do ano (simulação "a seco" de endYear num clone, com a mesma semente) -----
 const PJ={k:null,v:null};
 function pjKey(){
-  return JSON.stringify([S.year,S.seed,S.budget,S.tx,S.tariff,S.mining,S.royalty,S.tr&&[S.tr.tc,S.tr.tp,S.tr.cap,S.tr.tgt],S.companies.map(c=>c.priv?1:0),Math.round(S.treasury),S.idx,Math.round(S.ind),Math.round(S.pop),Math.round(S.elite),S.coalition.length,S.ufs.map(u=>u.fed.saude+u.fed.educ*2+u.fed.seg*4+u.fed.infra*8).join(''),S.selic,S.bcAuto,S.debt|0]);
+  // chave com o estado que de fato move o fim do ano, nos valores exatos:
+  // arredondar caixa/população fazia a previsão nascer de uma base velha
+  return JSON.stringify([S.year,S.seed,S.budget,S.tx,S.tariff,S.mining,S.royalty,S.tr&&[S.tr.tc,S.tr.tp,S.tr.cap,S.tr.tgt],
+    S.companies.map(c=>[c.priv?1:0,Math.round(c.lucro*10)]),S.treasury,S.debt,S.pib,S.idx,S.ind,S.pop,S.elite,S.mil,
+    S.scandal,S.cred,S.infl,S.unemp,S.growth,S.growthShock,S.funds,S.coalition,S.parties.map(p=>[p.seats,Math.round(p.rel),p.bought?1:0]),
+    S.mins&&Object.keys(S.mins).map(k=>[S.mins[k].party,Math.round(S.mins[k].comp),Math.round(S.mins[k].satisf)]),
+    S.arc,S.spendLimit,S.revPrev,S.reform,S.excess,S.reserves,S.exp,S.imp,S.cambio,S.wfg,S.caixaNeg||0,
+    S.ufs.map(u=>[u.fed.saude,u.fed.educ,u.fed.seg,u.fed.infra,u.gov.party,Math.round(u.gov.aprov),Math.round(u.gov.rel)]),
+    S.selic,S.bcAuto,S.regime,S.floors]);
 }
 function projection(){
   const k=pjKey();if(PJ.k===k&&PJ.v)return PJ.v;
@@ -2929,7 +2979,7 @@ const SELIC0=14.25,COPOM=[27,76,125,167,209,258,307,342];
 function initBC(){S.selic=SELIC0;S.cambio=1;S.bcAuto=true;S.bcLog=[]}
 const bcTarget=()=>{
   const infl=dv('infl'),g=dv('growth'),dp=dv('debt')/dv('pib');
-  return 9+1.5*(infl-3)+.4*(g-2)+(dp-.7)*5.5+(70-(S.cred??70))*.05;
+  return 9+1.5*(infl-3)+.4*(g-2)+(dp-.7)*5.5+(70-(S.cred??70))*.05+Math.min(2.5,Math.max(0,-dv('treasury'))/Math.max(1,dv('pib'))*14)+((S.caixaNeg||0)*.35);
 };
 const cambioR=()=>5.4*(S.cambio||1);
 function copom(){
@@ -3680,8 +3730,8 @@ function billExtra(b){
 // ----- presidencialismo: eleição direta em dois turnos -----
 function runPres(res){
   const g=RG(),canRun=g.t<g.max,tot=S.ufs.reduce((a,u)=>a+res.ufs[u.sig].voters,0);
-  const car=S.parties.map(()=>Math.round(rnd(30,90)));
-  const fac=S.parties.map((p,i)=>i===0?facPlayer(canRun):(.8+rnd(0,.4)));
+  const car=S.parties.map((p,i)=>i===0?60:Math.round(rnd(38,82)));
+  const fac=S.parties.map((p,i)=>i===0?facPlayer(canRun):(.88+rnd(0,.24)));
   const nm=S.parties.map((p,i)=>i===0?(canRun?(S.prof?S.prof.nome:'Você'):'Seu sucessor'):mkNome());
   const nat=S.parties.map(()=>0),sUF={};
   S.ufs.forEach(u=>{const r=res.ufs[u.sig],w=r.w.map((x,i)=>x*fac[i]*(.7+car[i]/160)),sum=w.reduce((a,b)=>a+b,0);sUF[u.sig]=w.map(x=>x/sum);w.forEach((x,i)=>nat[i]+=r.voters*x/sum)});
@@ -3690,7 +3740,7 @@ function runPres(res){
   if(cands[0].s1<.5){
     runoff=true;const a=cands[0],b=cands[1],pa=S.parties[a.i].ideo,pb=S.parties[b.i].ideo;let sa=a.s1,sb=b.s1;
     cands.slice(2).forEach(c=>{const pc=S.parties[c.i].ideo,wa=Math.exp(-Math.abs(pc-pa)/40),wb=Math.exp(-Math.abs(pc-pb)/40);sa+=c.s1*.85*wa/(wa+wb);sb+=c.s1*.85*wb/(wa+wb)});
-    if(a.i===0)sa*=1+(S.pop-50)/400;if(b.i===0)sb*=1+(S.pop-50)/400;
+    const t2m=1+govTermo()/260;if(a.i===0)sa*=t2m;if(b.i===0)sb*=t2m;
     const t2=sa+sb;a.s2=sa/t2;b.s2=sb/t2;win=a.s2>=b.s2?a:b;
   }
   return {cands,runoff,win,canRun,sUF,done:false};
@@ -3735,7 +3785,7 @@ A.mp=id=>{
 function mpYear(){
   const g=RG();if(S.regime!=='presidencialismo'||!g.mps.length)return;
   g.mps.forEach(m=>{
-    const l=lawOf(m.id);let y=0;S.parties.forEach(p=>{if(score(p,{id:m.id,ideo:l.ideo})>=50)y+=p.seats});
+    const l=lawOf(m.id);let y=0;S.parties.forEach(p=>{y+=Math.round(p.seats*voteShare(p,{id:m.id,ideo:l.ideo}))});
     if(y>=R().need){addLog(`O Congresso converteu a MP "${l.nome}" em lei (${y} votos).`,'good')}
     else{numRevert(m.d);S.pop-=1.5;addLog(`A MP "${l.nome}" perdeu a eficácia: o Congresso não a votou (${y} votos). Os efeitos foram desfeitos.`,'bad')}
   });
@@ -3752,11 +3802,11 @@ function impYear(){
   if(S.regime!=='presidencialismo'||S.over)return;
   const r=impRisk();
   if(r>=45&&luck2((r-35)/120))modal({kind:'evento',ev:{ic:'papel',t:'A Câmara aceita pedido de impeachment',txt:`Com a popularidade em ${f0(S.pop)}% e a oposição com ${100-coalSeats()} cadeiras, o presidente da Câmara abre o processo por crime de responsabilidade. São necessários 2/3 em cada casa para afastá-lo.`,op:[
-    {t:'Negociar ministérios e emendas com o Centrão (-15 bi)',f:()=>{S.treasury=Math.max(0,S.treasury-15);S.parties.forEach(p=>{if(!p.player)p.rel=clamp(p.rel+14,0,100)});S.scandal+=5;impVote(1)}},
+    {t:'Negociar ministérios e emendas com o Centrão (-15 bi)',f:()=>{S.treasury=Math.max(0,S.treasury-15);S.parties.forEach(p=>{if(!p.player)p.rel=clamp(p.rel+14,0,100)});S.pop=clamp(S.pop-1,0,100);impVote(1)}},
     {t:'Mobilizar a rua e recorrer ao Supremo',f:()=>{S.pop+=1;impVote(S.pop>40?.88:1.05)}},
     {t:'Renunciar antes da votação',f:()=>endGame('Renúncia','Para evitar o impeachment e a perda dos direitos políticos, você renuncia. O vice assume.')}]}});
 }
-A.emendas=()=>{if(!onceY('emen')||S.treasury<8)return;S.treasury-=8;S.parties.forEach(p=>{if(!p.player&&inCoal(p))p.rel=clamp(p.rel+8,0,100)});S.scandal+=3;addLog('Você liberou emendas parlamentares aos aliados (8 bi).','e')};
+A.emendas=()=>{if(!onceY('emen')||S.treasury<8)return;S.treasury-=8;S.parties.forEach(p=>{if(!p.player&&inCoal(p))p.rel=clamp(p.rel+10,0,100)});addLog('Você liberou emendas parlamentares aos aliados (8 bi). É o instrumento constitucional de governabilidade: a base agradece e vota mais junto.','e')};
 A.rede=()=>{if(!onceY('rede'))return;S.pop+=1.2;S.scandal=Math.max(0,S.scandal-1.5);addLog('Pronunciamento em rede nacional.')};
 // ----- parlamentarismo -----
 function govFall(why){

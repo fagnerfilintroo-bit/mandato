@@ -226,3 +226,19 @@ python3 -m http.server 8000
   honrosa e Colapso — sem final certo, só consequência. No fim de
   cada mês o Sr. Mister deixa um gancho para o próximo. Saves antigos
   continuam valendo.
+
+- **Correções do especialista (ciência política)**: a eleição agora
+  converte governo em voto — aprovação, economia e escândalo pesam de
+  verdade, com vantagem de incumbente; presidente bem avaliado de
+  partido pequeno vai ao segundo turno, e governo mal avaliado perde.
+  A coalizão vota junta: cada bancada entrega uma fração dos votos
+  conforme pauta, relação e disciplina, e liberar emendas é o
+  instrumento constitucional de governabilidade (sem escândalo
+  automático; comprar voto rende menos que governar com a base).
+  Caixa negativo cobra preço progressivo — ágio na dívida,
+  credibilidade, elite, inflação e pressão no Copom — sem travar o
+  jogo. A previsão até dezembro mostra a base certa (hoje → dezembro,
+  sem e com a escolha) e os ministros têm o mesmo nome em todas as
+  telas. Sr. Mister e vice leem o sentido real da decisão: abrir
+  investigação contra o próprio padrinho não gera mais fala invertida.
+  Nada disso adiciona botão nem leitura nova para o jogador.
