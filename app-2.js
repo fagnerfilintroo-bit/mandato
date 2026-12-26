@@ -5207,7 +5207,7 @@ body.onboarding #ms-stack{top:232px!important}
   function cidade(sig){
     S.cidade=S.cidade||{};
     if(!S.cidade[sig]){
-      var lotes={},seed={'1,1':'moradia','3,1':'moradia','2,2':'mercado','2,1':'parque','0,3':'industria'};
+      var lotes={},seed={'1,1':'moradia','3,1':'moradia','2,2':'mercado','2,1':'parque','0,3':'industria','1,0':'escola','3,0':'hospital','0,1':'moradia','4,1':'moradia','1,3':'moradia','3,3':'mercado'};
       Object.keys(seed).forEach(function(k){lotes[k]={t:seed[k],base:1,fx:{}}});
       S.cidade[sig]={lotes:lotes,sel:null,tipo:'escola'};
     }
@@ -5924,7 +5924,7 @@ body.onboarding #ms-stack{top:232px!important}
       ctx.fillStyle=vg2;ctx.fill();
       ctx.strokeStyle='rgba(220,190,120,.28)';ctx.lineWidth=.9;ctx.stroke();
       /* nome discreto */
-      if(M3.zoom<1.7){
+      if(M3.zoom<1.7&&!(W<600&&['Guiana','Suriname','Guiana Francesa'].indexOf(vz[0])>=0)){
         var mx=0,my=0;ptsT.forEach(function(q){mx+=q[0];my+=q[1]});mx/=ptsT.length;my/=ptsT.length;
         if(mx>14&&mx<W-14&&my>14&&my<H-40){
           ctx.save();ctx.font='600 8.5px Georgia,serif';ctx.textAlign='center';
@@ -6013,7 +6013,7 @@ body.onboarding #ms-stack{top:232px!important}
       /* veu neon translucido: divisao clara, territorio visivel atraves */
       ctx.beginPath();
       g.rings.forEach(function(r){r.forEach(function(p,i){var q=P(p[0],p[1],h);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])});ctx.closePath()});
-      ctx.fillStyle='rgba('+Math.round(col[0])+','+Math.round(col[1])+','+Math.round(col[2])+','+(sel?.52:.34)+')';ctx.fill();
+      ctx.fillStyle='rgba('+Math.round(col[0])+','+Math.round(col[1])+','+Math.round(col[2])+','+(sel?.34:.19)+')';ctx.fill();
       /* borda neon luminosa */
       ctx.beginPath();
       g.rings.forEach(function(r){r.forEach(function(p,i){var q=P(p[0],p[1],h);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])});ctx.closePath()});
@@ -6904,5 +6904,140 @@ body.onboarding #ms-stack{top:232px!important}
   }
   var _renderSat=render;
   render=function(){_renderSat.apply(this,arguments);trocarCidadeSat()};
+  render();
+})();
+
+/* ===== Correcoes que tiram ponto (2026-12-26, nota 4,3/5) =====
+   1) Tempo pausado na leitura: tutorial/metas, escolha do vice e
+      modais de decisao, painel aberto e card de negociacao do globo
+      nao consomem dias; retoma ao fechar, respeitando a pausa manual.
+   2) Um painel por vez: abrir ferramenta/zoom fecha o anterior
+      (card do globo, Codice etc. nao persistem por baixo); fechar
+      sempre visivel; continuar partida abre limpo, sem painel.
+   3) Fileira de zoom cabendo na tela (CSS em style.css).
+   4) Card de efeito discreto no canto, some rapido ou ao tocar.
+   5) Menu Mais sem duplicados, Noticias direto no topo.
+   Bonus visual: veu neon mais translucido, cidade inicial mais
+   densa e rotulos das Guianas sem sobreposicao (edicoes pontuais). */
+(function(){
+  function lendo(){
+    try{
+      if(!S||S.over)return false;
+      if(S.coach!=null)return true;
+      if(S.modals&&S.modals.length)return true;
+      if(S.mesa&&S.mesa.p)return true;
+      if((S.mapZoom||0)===-1&&S.selC)return true;
+      return false;
+    }catch(e){return false}
+  }
+  /* 1) relogio nao anda enquanto le; retoma ao fechar a leitura */
+  var _advFx=advance, estavaLendo=false;
+  advance=function(n){if(lendo())return;return _advFx.apply(this,arguments)};
+  function checarLeitura(){
+    try{
+      var agora=lendo();
+      if(agora&&!estavaLendo){estavaLendo=true}
+      else if(!agora&&estavaLendo){
+        estavaLendo=false;
+        if(S&&!S.over&&!S.userPause&&!S.speed)S.speed=S.lastSp||1;
+      }
+      var tk=document.getElementById('ms-tk');
+      if(tk&&S)tk.textContent=agora?'⏸ Pausado para você ler — feche e o tempo volta a correr'
+        :(S.speed?(S.tick||'O tempo está correndo…'):'Pausado · toque em ▶ para o tempo correr');
+    }catch(e){}
+  }
+  setInterval(checarLeitura,300);
+
+  /* 2) um painel por vez */
+  function fecharPaineis(exceto){
+    try{
+      if(!S)return;
+      if(exceto!=='panel'&&S.mesa)S.mesa.p=null;
+      if(exceto!=='globo')S.selC='';
+      if(exceto!=='lupa')S.lupa=null;
+      S.tnLay=false;
+    }catch(e){}
+  }
+  try{
+    var _mpFx=A.mesa_p;
+    A.mesa_p=function(k){
+      var abrindo=!(S.mesa&&S.mesa.p===k);
+      if(abrindo)fecharPaineis('panel');
+      return _mpFx.apply(this,arguments);
+    };
+    var _mgFx=A.mesa_go;
+    if(_mgFx)A.mesa_go=function(t){fecharPaineis('panel');return _mgFx.apply(this,arguments)};
+    var _mzFx=A.mapZoom;
+    A.mapZoom=function(v){fecharPaineis('nada');var r=_mzFx.apply(this,arguments);try{if(S.mesa)S.mesa.p=null}catch(e){}return r};
+    var _suFx=A.selUF;
+    A.selUF=function(sig){fecharPaineis('nada');return _suFx.apply(this,arguments)};
+    ['elenco','analise','help'].forEach(function(k){
+      var f=A[k];if(!f)return;
+      A[k]=function(){fecharPaineis('nada');return f.apply(this,arguments)};
+    });
+    var _scFx=A.selC;
+    A.selC=function(c){fecharPaineis('globo');return _scFx.apply(this,arguments)};
+    var _lgFx=A.loadGame;
+    A.loadGame=function(){
+      var r=_lgFx.apply(this,arguments);
+      try{fecharPaineis('nada');if(S)S.speed=0}catch(e){}
+      return r;
+    };
+  }catch(e){}
+  A.fxFechaPais=function(){try{S.selC=''}catch(e){}};
+  /* clique no globo abre o card: fecha painel que estiver por baixo;
+     card do globo nao sobrevive fora do zoom Mundo */
+  var ultimoPais='';
+  function vigiarGlobo(){
+    try{
+      if(!S)return;
+      if(S.selC&&S.selC!==ultimoPais){ultimoPais=S.selC;if(S.mesa)S.mesa.p=null;S.lupa=null}
+      if(!S.selC)ultimoPais='';
+      if(S.selC&&(S.mapZoom||0)!==-1&&S.mesa&&S.mesa.p!=='mun')S.selC='';
+    }catch(e){}
+  }
+  setInterval(vigiarGlobo,300);
+
+  /* 4) card de efeito discreto: some em ~3,5s ou ao tocar */
+  document.addEventListener('click',function(e){
+    var el=e.target&&e.target.closest&&e.target.closest('#ms-fx');
+    if(el)el.style.display='none';
+  },true);
+  var fxTextoVisto='';
+  setInterval(function(){
+    try{
+      var el=document.getElementById('ms-fx');
+      if(el&&el.style.display!=='none'&&el.textContent&&el.textContent!==fxTextoVisto){
+        fxTextoVisto=el.textContent;
+        clearTimeout(el._tFx);
+        el._tFx=setTimeout(function(){el.style.display='none'},3500);
+      }
+    }catch(e){}
+  },250);
+
+  /* 5) menu Mais limpo + fechar visivel no card do globo */
+  try{
+    var _mhFx=mesaHtml;
+    mesaHtml=function(){
+      var h=_mhFx.apply(this,arguments);
+      try{
+        if(S.mesa&&S.mesa.p==='menu'){
+          /* Noticias direto no topo do menu, sem duplicar na grade */
+          h=h.replace(/<button data-act="mesa_p" data-arg="tab:povo">Povo<\/button>/,'');
+          h=h.replace('<h3>Governar</h3><div class="ms-grid">',
+            '<h3>Governar</h3><div class="ms-grid"><button data-act="mesa_p" data-arg="tab:povo">📰 Notícias e povo</button>');
+          /* Mundo ja esta na grade Governing: sai o duplicado do Entender */
+          h=h.replace('<button data-act="mesa_p" data-arg="mun">Mundo</button>','');
+          h=h.replace('<button data-act="mesa_p" data-arg="menu" class="tn-mais">Mais</button>','');
+          h=h.replace('O tempo segue correndo enquanto você navega; pause no relógio quando quiser pensar.',
+            'O tempo fica pausado enquanto você lê; ao fechar, volta a correr.');
+        }
+        if(h.indexOf('globo-card')>=0&&h.indexOf('fxFechaPais')<0)
+          h=h.replace('<div class="globo-card">',
+            '<div class="globo-card"><button class="fx-fecha" data-act="fxFechaPais" aria-label="Fechar negociação">✕ Fechar</button>');
+      }catch(e){}
+      return h;
+    };
+  }catch(e){}
   render();
 })();

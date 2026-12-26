@@ -189,3 +189,16 @@ python3 -m http.server 8000
   indicadores, com os mesmos lotes, custos, efeitos e previsão.
   Saves antigos continuam valendo (Mundo é um zoom novo, sem mudar
   os valores existentes).
+- **Correções de ritmo e painéis**: o tempo fica pausado enquanto você
+  lê — tutorial e metas, escolha do vice, decisões, painel aberto e
+  card de negociação do globo não consomem dias; ao fechar, o relógio
+  volta a correr (a pausa manual continua mandando). Um painel por
+  vez: abrir uma ferramenta ou trocar de zoom fecha o anterior, o
+  fechar está sempre visível e continuar a partida abre limpo, sem
+  painel cobrindo a tela. A fileira de zoom (Camadas, Mundo, Brasil,
+  Estado, Cidade) cabe inteira na tela do celular, sem rolagem
+  lateral. O card "Efeito da sua decisão" ficou discreto no canto,
+  some rápido ou ao tocar. O menu Mais perdeu os duplicados e traz
+  Notícias direto no topo. De quebra: véu neon mais translúcido (o
+  terreno satélite aparece mais), cidade inicial mais densa e
+  rótulos das Guianas sem sobreposição no celular.
