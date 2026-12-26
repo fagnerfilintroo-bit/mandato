@@ -521,3 +521,115 @@ body.mr-crise-luz::after{content:'';position:fixed;inset:0;pointer-events:none;z
 }
 .mr-final-img{max-height:34vh}
 .mr-palco-final .mr-ator-img{width:min(84px,22vw)}
+
+/* ===== Melhorias "seu Ze" (2026-12-26): decisao ludica, criacao curta,
+   novos vices, gancho de mes e nada cortado ===== */
+.ze-criacao{padding:14px}
+.ze-custom{display:grid;grid-template-columns:190px 1fr;gap:16px;align-items:start}
+.ze-preview{text-align:center;min-width:0}
+.ze-boneco-grande{width:100%;max-width:190px;height:auto;display:block;margin:0 auto;
+  border-radius:18px;border:2px solid rgba(201,162,74,.7);box-shadow:0 12px 30px rgba(0,0,0,.55)}
+.ze-preview-nome{margin:8px 0 0;font-weight:700;color:#ffe49a;overflow-wrap:anywhere}
+.ze-controles{min-width:0}
+.ze-rot{margin:12px 0 5px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold,#e3ab3c);font-weight:700}
+.ze-rot:first-child{margin-top:0}
+.ze-pills{display:flex;flex-wrap:wrap;gap:6px}
+.ze-pills button{min-height:40px;padding:7px 12px}
+.ze-peles{display:flex;flex-wrap:wrap;gap:8px}
+.ze-pele{width:40px;height:40px;min-height:40px;border-radius:50%!important;padding:0;flex:none;
+  border:3px solid rgba(255,255,255,.22);box-shadow:inset 0 -6px 10px rgba(0,0,0,.25)}
+.ze-pele.on{border-color:var(--gold,#e3ab3c);box-shadow:0 0 0 3px rgba(227,171,60,.35)}
+.ze-criacao input[type="text"]{width:100%;box-sizing:border-box;min-height:48px;font-size:17px}
+.ze-comecar{width:100%;font-size:18px;padding:15px}
+@media(max-width:560px){
+  .ze-custom{grid-template-columns:1fr}
+  .ze-boneco-grande{max-width:168px}
+  .ze-preview-nome{font-size:15px}
+}
+/* tela de vice: 8 cartas, nenhuma cortada */
+.ze-vices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.ze-vice-card{display:flex;flex-direction:column;padding:0;overflow:hidden;text-align:left;width:100%;min-width:0}
+.ze-vice-img{width:100%;height:150px;object-fit:cover;object-position:center 16%;display:block}
+.ze-vice-txt{display:flex;flex-direction:column;gap:3px;padding:10px 12px 12px;min-width:0}
+.ze-vice-txt b{font-size:16px;line-height:1.25;overflow-wrap:anywhere}
+.ze-vice-lab{color:var(--gold,#e3ab3c);font-size:13px;font-weight:700}
+.ze-vice-fala{font-size:13px;font-style:italic;color:var(--mute,#b7a57c);line-height:1.35}
+.ze-vice-efeito{font-size:12.5px;line-height:1.35}
+@media(min-width:900px){
+  .ze-vices{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .ze-vice-img{height:190px}
+}
+/* decisao ludica narrada */
+.ze-modal>div{width:min(700px,96vw);max-width:96vw}
+.ze-modal .ze-body{max-height:94dvh;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;
+  width:auto;box-sizing:border-box}
+.ze-kicker{margin:0 0 4px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold,#e3ab3c);font-weight:700}
+.ze-titulo{margin:0 0 6px;font-size:clamp(20px,5.4vw,28px);line-height:1.2;overflow-wrap:anywhere}
+.ze-situ{margin:0 0 12px;font-size:15px;line-height:1.45;color:var(--fg,#efe3c4)}
+.ze-palco{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.ze-ator{display:flex;flex-direction:column;gap:6px;align-items:center;min-width:0;animation:mrEntra .55s cubic-bezier(.2,1.5,.4,1)}
+.ze-ator-img{width:100%;max-width:150px;height:clamp(96px,26vw,150px);object-fit:cover;object-position:center 12%;
+  border-radius:14px;border:2px solid rgba(201,162,74,.7);box-shadow:0 10px 26px rgba(0,0,0,.5);display:block}
+.ze-voce-svg{object-fit:contain;background:#120d07}
+.ze-ator .mr-balao{width:100%;box-sizing:border-box;animation:mrBalao .45s ease .15s both}
+.ze-ator .mr-balao p{font-size:12.5px;line-height:1.38;overflow-wrap:anywhere}
+.ze-ops{display:flex;flex-direction:column;gap:9px}
+.ze-op{display:block;width:100%;box-sizing:border-box;text-align:left;padding:12px 14px;border-radius:14px;
+  background:rgba(255,255,255,.045);border:1.5px solid rgba(201,162,74,.5);color:inherit;cursor:pointer}
+.ze-op:active{transform:scale(.99)}
+.ze-op-t{display:block;font-size:16.5px;font-weight:700;line-height:1.32;overflow-wrap:anywhere}
+.ze-voz{display:block;margin-top:6px;font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+.ze-voz-m{color:#ffe1a1}
+.ze-voz-v{color:#ffb59f}
+.ze-det{display:block;margin-top:8px}
+.ze-det-btn{margin-top:12px;min-height:42px;padding:8px 14px}
+.ze-fila{margin:10px 0 0;font-size:12.5px;color:var(--mute,#b7a57c)}
+@media(max-width:420px){
+  .ze-palco{gap:6px}
+  .ze-ator .mr-balao p{font-size:11.5px}
+  .ze-ator .mr-balao b{font-size:10px}
+  .ze-op-t{font-size:15.5px}
+}
+/* reacao e gancho: um foco por vez, acima da barra */
+.ze-overlay{position:fixed;left:8px;right:8px;bottom:calc(104px + env(safe-area-inset-bottom,0px));z-index:65;
+  display:flex;gap:10px;align-items:center;background:rgba(14,11,7,.96);border:1px solid rgba(201,162,74,.8);
+  border-radius:16px;padding:9px 11px;box-shadow:0 16px 40px rgba(0,0,0,.65);
+  animation:mrEntra .5s cubic-bezier(.2,1.5,.4,1);cursor:pointer;max-width:640px;margin:0 auto;box-sizing:border-box}
+.ze-overlay-img{width:58px;height:74px;object-fit:cover;object-position:center 12%;border-radius:12px;flex:none;
+  border:2px solid rgba(201,162,74,.7);display:block}
+.ze-overlay .mr-balao{flex:1;min-width:0}
+.ze-overlay-vice{color:#ffb59f}
+.ze-overlay-meio{color:#ffe49a;font-weight:700}
+.ze-gancho-sub{color:var(--mute,#b7a57c);font-size:12px}
+body.ze-overlay-on #ms-stack{display:none!important}
+body.ze-pulso .ms-lay{animation:zePulso 1.4s ease}
+@keyframes zePulso{0%{filter:brightness(1)}30%{filter:brightness(1.28) saturate(1.25)}100%{filter:brightness(1)}}
+/* nada cortado: caminho/objetivo quebram linha, imprensa abaixo deles */
+.mr-objetivo,.mr-caminho{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.35;
+  max-width:calc(100vw - 16px);box-sizing:border-box}
+body.mr-historia #ms-stack{top:252px;bottom:auto!important;width:min(218px,60vw)}
+body.mr-historia #ms-fx{display:none!important}
+.mr-mesa,.mr-mesa-voce{max-width:46vw;box-sizing:border-box}
+.mr-mesa span,.mr-mesa-voce span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ze-mesa-voce-svg{width:42px;height:42px;border-radius:50%;flex:none;display:block;
+  border:2px solid rgba(88,184,138,.9);animation:mrFlutua 3.6s ease-in-out infinite alternate}
+.mr-bonecos{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}
+.mr-boneco-card{min-width:0}
+.mr-boneco-img{max-width:100%}
+.modal .body img,.modal .body svg{max-width:100%}
+@media(max-width:899px){
+  .ms-panel .b{padding-bottom:84px}
+  #cidade-viva{padding-bottom:70px}
+  .ze-overlay{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+}
+@media(min-width:900px){
+  body.mr-historia #ms-stack{top:262px}
+  .ze-overlay{left:auto;right:16px;width:min(560px,92vw);margin:0}
+}
+@media (prefers-reduced-motion:reduce){
+  .ze-ator,.ze-ator .mr-balao,.ze-overlay,.ze-mesa-voce-svg{animation:none!important}
+  body.ze-pulso .ms-lay{animation:none!important}
+}
+
+body.mr-historia #mr-reacao{display:none!important}
+@media(max-width:899px){body.mr-historia .ms-panel{top:36%!important}body.mr-historia .ms-panel.big{top:150px!important}}

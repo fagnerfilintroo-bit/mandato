@@ -1,4 +1,4 @@
-const CACHE_NAME = "mandato-v13";
+const CACHE_NAME = "mandato-v14";
 
 const APP_FILES = [
   "./",

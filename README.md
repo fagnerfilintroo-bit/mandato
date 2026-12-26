@@ -208,3 +208,21 @@ python3 -m http.server 8000
   Notícias direto no topo. De quebra: véu neon mais translúcido (o
   terreno satélite aparece mais), cidade inicial mais densa e
   rótulos das Guianas sem sobreposição no celular.
+- **Sr. Mister, vice histórico e enredo**: o narrador virou o Sr. Mister
+  (rosto 3D, falas curtas tipo quadrinho, chama você pelo nome com o
+  tratamento certo) e o vice do Modo História é um personagem
+  histórico com personalidade e efeito próprio — D. Pedro II, JK,
+  Princesa Isabel, Dandara, Zumbi, Sócrates, Hobbes ou Rousseau. O
+  boneco do presidente é montado por você (sexo, cor da pele, cabelo,
+  vestimenta e detalhe) e aparece na mesa, nas decisões e nos finais.
+  A criação ficou curta (boneco, nome, vice) e o primeiro dilema cai
+  na sua mão em segundos. Na História, cada decisão é uma cena
+  narrada pelo Sr. Mister e pelo vice, com opções simples de tocar e
+  os números escondidos em "Ver detalhes"; o Modo Livre continua
+  simulador total, com tudo liberado e os números na tela. Cada
+  decisão empurra um dos quatro meios (Construtor, Negociador, Pulso
+  Firme, Visionário), o clímax do terceiro ano cobra do caminho
+  escolhido e há quatro finais — Legado, Vitória amarga, Queda
+  honrosa e Colapso — sem final certo, só consequência. No fim de
+  cada mês o Sr. Mister deixa um gancho para o próximo. Saves antigos
+  continuam valendo.

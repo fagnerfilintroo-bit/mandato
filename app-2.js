@@ -7828,3 +7828,780 @@ body.onboarding #ms-stack{top:232px!important}
   }catch(e){}
   render();
 })();
+
+/* ===== Melhorias "seu Ze": prender o jogador leigo (2026-12-26) =====
+   Desenho do Fagner: decisao ludica narrada pelo Sr. Mister e pelo vice
+   (sem placas razao/emocao: subentendido, o jogador aprende sozinho),
+   numeros escondidos sob demanda na Historia, criacao curta (boneco
+   selecionavel de verdade + nome + vice) e dilema nos primeiros
+   30 segundos, consequencia visivel na hora, gancho de fim de mes,
+   novos vices (Dandara, Zumbi, Socrates, Hobbes, Rousseau) e nada
+   cortado na tela. Modo Livre segue simulador total, com numeros.
+   Sistemas, saves e ferramentas preservados. */
+(function(){
+  function arte(k){try{return (window.ARTE&&ARTE[k])||''}catch(e){return ''}}
+  function img(k,cls,alt){var a=arte(k);if(!a)return '';
+    return '<img class="'+cls+'" src="'+a+'" alt="'+(alt||'')+'" loading="lazy" onerror="this.remove()">';}
+  function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  function historia(){try{return !!(S&&S.cp&&!S.cp.fim)}catch(e){return false}}
+  function nomeCurto(){try{
+    var n=(S&&S.prof&&S.prof.nome)||(typeof setup!=='undefined'&&setup.pnome)||'';
+    return String(n).trim().split(/\s+/)[0]||'';
+  }catch(e){return ''}}
+  function trat(){try{
+    var gen=(S&&S.prof&&S.prof.gen)||(typeof setup!=='undefined'&&setup.gen)||'o';
+    var n=nomeCurto();
+    return (gen==='a'?'Presidenta':'Presidente')+(n?' '+n:'');
+  }catch(e){return 'Presidente'}}
+
+  /* ================= boneco selecionavel de verdade ================= */
+  var PELES=['#f6d7b8','#eec39a','#d9a06b','#b97a4a','#8a5632','#5f3a22'];
+  var PELE_N=['bem clara','clara','morena clara','morena','negra','negra escura'];
+  function cfgPadrao(){return {gen:'o',pele:3,cabelo:1,roupa:4,extra:0}}
+  try{
+    if(typeof setup!=='undefined'&&!setup.ze)setup.ze=cfgPadrao();
+    if(typeof setup!=='undefined'&&setup.ze)syncSetup();
+  }catch(e){}
+  function cfg(){try{return (S&&S.bonecoCfg)||setup.ze||cfgPadrao()}catch(e){return cfgPadrao()}}
+  function legado(c){
+    if(c.gen==='a')return c.pele>=4?'jog5':(c.pele<=1?'jog2':'jog4');
+    return c.pele>=4?'jog1':'jog3';
+  }
+  function syncSetup(){
+    try{
+      var c=setup.ze;if(!c)return;
+      setup.gen=c.gen;setup.boneco=legado(c);
+      var i=c.pele;if((i%2===1)!==(c.gen==='a'))i+=6;
+      setup.foto={k:i};
+    }catch(e){}
+  }
+  function shade(hex,f){
+    var n=parseInt(hex.slice(1),16),r=Math.min(255,((n>>16)&255)*f),g=Math.min(255,((n>>8)&255)*f),b=Math.min(255,(n&255)*f);
+    return 'rgb('+(r|0)+','+(g|0)+','+(b|0)+')';
+  }
+  function bonecoSvg(c,cls){
+    c=c||cfg();
+    var pele=PELES[c.pele]||PELES[3],peleD=shade(pele,.82),mulher=c.gen==='a';
+    var cabeloCor='#241611';
+    var roupas=[
+      {j:'#1d2733',j2:'#141c26',cam:'#f2ead8',grav:'#7a1f2b'},
+      {j:'#e8e0cc',j2:'#cfc2a4',cam:'#ffffff',grav:'#2f5d4a'},
+      {j:'#23272e',j2:'#171a1f',cam:'#f5f5f2',grav:null},
+      {j:mulher?'#14532d':'#1e4634',j2:mulher?'#0d3a20':'#143325',cam:mulher?'#14532d':'#e9e2cf',grav:mulher?null:'#c9a24a'},
+      {j:'#1d2733',j2:'#141c26',cam:'#f2ead8',grav:'#14532d'}
+    ];
+    var r=roupas[c.roupa]||roupas[0];
+    var uid='zb'+Math.floor(Math.random()*1e6);
+    var h='<svg class="'+(cls||'ze-boneco-svg')+'" viewBox="0 0 200 250" role="img" aria-label="Seu boneco: '+esc(trat())+'">';
+    h+='<defs><radialGradient id="'+uid+'" cx="50%" cy="34%" r="75%">'+
+       '<stop offset="0%" stop-color="#3a2c17"/><stop offset="62%" stop-color="#1c150c"/><stop offset="100%" stop-color="#0d0905"/></radialGradient></defs>';
+    h+='<rect x="2" y="2" width="196" height="246" rx="18" fill="url(#'+uid+')"/>';
+    h+='<circle cx="100" cy="112" r="82" fill="none" stroke="#c9a24a" stroke-width="3" opacity=".85"/>';
+    /* cabelo atras (longo / trancas) */
+    if(c.cabelo===3||c.cabelo===1){
+      if(c.cabelo===3)h+='<path d="M58 62 Q48 150 56 196 L78 196 Q70 120 74 78 Z M142 62 Q152 150 144 196 L122 196 Q130 120 126 78 Z" fill="'+cabeloCor+'"/>';
+      else{
+        for(var i=0;i<4;i++){
+          h+='<rect x="'+(56+i*7)+'" y="66" width="6" height="118" rx="3" fill="'+cabeloCor+'"/>';
+          h+='<rect x="'+(138-i*7)+'" y="66" width="6" height="118" rx="3" fill="'+cabeloCor+'"/>';
+        }
+      }
+    }
+    /* tronco / vestimenta */
+    if(mulher&&c.roupa===3){
+      h+='<path d="M52 250 Q56 178 76 158 Q100 172 124 158 Q144 178 148 250 Z" fill="'+r.j+'"/>';
+      h+='<path d="M76 158 Q100 176 124 158 L116 150 Q100 160 84 150 Z" fill="'+shade(r.j,1.35)+'"/>';
+    }else{
+      h+='<path d="M34 250 Q38 186 66 166 L88 156 L100 196 L112 156 L134 166 Q162 186 166 250 Z" fill="'+r.j+'"/>';
+      h+='<path d="M82 158 L100 198 L118 158 L108 152 L100 168 L92 152 Z" fill="'+r.cam+'"/>';
+      h+='<path d="M66 166 L88 156 L100 196 L84 250 L40 250 Q42 196 66 166Z" fill="'+r.j2+'" opacity=".55"/>';
+      h+='<path d="M134 166 L112 156 L100 196 L116 250 L160 250 Q158 196 134 166Z" fill="'+r.j2+'" opacity=".55"/>';
+      if(r.grav)h+='<path d="M96 164 L104 164 L102 196 L100 204 L98 196 Z" fill="'+r.grav+'"/>';
+      h+='<circle cx="100" cy="216" r="3.4" fill="#c9a24a"/><circle cx="100" cy="234" r="3.4" fill="#c9a24a"/>';
+    }
+    if(c.roupa===4){
+      h+='<path d="M58 172 L142 250 L116 250 L46 186 Z" fill="#1d7a3a"/>';
+      h+='<path d="M70 172 L146 242 L132 250 L58 184 Z" fill="#f2c230"/>';
+      h+='<circle cx="126" cy="232" r="9" fill="#c9a24a" stroke="#7a5a22" stroke-width="2"/>';
+    }
+    /* pescoco e rosto */
+    h+='<rect x="88" y="126" width="24" height="34" rx="8" fill="'+peleD+'"/>';
+    h+='<circle cx="64" cy="94" r="8" fill="'+pele+'"/><circle cx="136" cy="94" r="8" fill="'+pele+'"/>';
+    if(c.extra===2&&mulher)h+='<circle cx="64" cy="104" r="3.4" fill="#e3ab3c"/><circle cx="136" cy="104" r="3.4" fill="#e3ab3c"/>';
+    h+='<ellipse cx="100" cy="92" rx="37" ry="43" fill="'+pele+'"/>';
+    /* barba (cabelo 4 masculino ou extra 2 masculino) */
+    if(!mulher&&(c.cabelo===4||c.extra===2))
+      h+='<path d="M68 96 Q70 140 100 142 Q130 140 132 96 Q126 128 100 130 Q74 128 68 96Z" fill="'+cabeloCor+'"/>';
+    /* olhos, sobrancelhas, nariz, boca */
+    h+='<ellipse cx="85" cy="92" rx="5.4" ry="3.6" fill="#fff"/><ellipse cx="115" cy="92" rx="5.4" ry="3.6" fill="#fff"/>';
+    h+='<circle cx="85" cy="92" r="2.6" fill="#241611"/><circle cx="115" cy="92" r="2.6" fill="#241611"/>';
+    if(mulher)h+='<path d="M79 89 L75 86 M121 89 L125 86" stroke="#241611" stroke-width="2" stroke-linecap="round"/>';
+    h+='<path d="M77 82 Q85 78 93 82 M107 82 Q115 78 123 82" stroke="'+cabeloCor+'" stroke-width="3.4" fill="none" stroke-linecap="round"/>';
+    h+='<path d="M100 96 Q97 106 100 109 Q103 111 106 109" stroke="'+peleD+'" stroke-width="2.4" fill="none" stroke-linecap="round"/>';
+    if(mulher)h+='<path d="M88 119 Q100 128 112 119 Q100 124 88 119Z" fill="#b5503c"/>';
+    else h+='<path d="M88 119 Q100 127 112 119" stroke="#7a3b2e" stroke-width="3" fill="none" stroke-linecap="round"/>';
+    h+='<ellipse cx="76" cy="108" rx="7" ry="4" fill="#d95a43" opacity=".18"/><ellipse cx="124" cy="108" rx="7" ry="4" fill="#d95a43" opacity=".18"/>';
+    if(c.extra===1)
+      h+='<g fill="none" stroke="#141414" stroke-width="3"><circle cx="85" cy="92" r="12"/><circle cx="115" cy="92" r="12"/><path d="M97 92 L103 92 M73 90 L64 86 M127 90 L136 86"/></g>';
+    /* cabelo (topo) */
+    if(c.cabelo===0||c.cabelo===4)
+      h+='<path d="M62 88 Q58 44 100 42 Q142 44 138 88 Q132 58 100 56 Q68 58 62 88Z" fill="'+cabeloCor+'"/>';
+    if(c.cabelo===4&&mulher)
+      h+='<circle cx="100" cy="38" r="15" fill="'+cabeloCor+'"/>';
+    if(c.cabelo===1){
+      h+='<path d="M60 92 Q54 40 100 38 Q146 40 140 92 Q136 56 100 54 Q64 56 60 92Z" fill="'+cabeloCor+'"/>';
+      for(var j=0;j<5;j++)h+='<path d="M'+(72+j*14)+' 46 Q'+(70+j*14)+' 62 '+(72+j*14)+' 74" stroke="#3d281a" stroke-width="3" fill="none"/>';
+    }
+    if(c.cabelo===2){
+      var bolhas=[[68,66,15],[82,50,17],[100,44,18],[118,50,17],[132,66,15],[74,80,12],[126,80,12]];
+      bolhas.forEach(function(b){h+='<circle cx="'+b[0]+'" cy="'+b[1]+'" r="'+b[2]+'" fill="'+cabeloCor+'"/>'});
+    }
+    if(c.cabelo===3)
+      h+='<path d="M60 96 Q52 38 100 36 Q148 38 140 96 Q138 58 100 54 Q62 58 60 96Z" fill="'+cabeloCor+'"/>';
+    return h+'</svg>';
+  }
+  function rotulosCfg(c){
+    return {
+      cabelo:c.gen==='a'?['Curto','Tranças nagô','Cacheado','Longo','Coque']
+                         :['Curto','Tranças nagô','Cacheado','Longo','Barba'],
+      roupa:c.gen==='a'?['Terninho escuro','Terninho claro','Casual elegante','Vestido verde','Faixa presidencial']
+                        :['Terno escuro','Terno claro','Casual elegante','Terno verde','Faixa presidencial'],
+      extra:c.gen==='a'?['Nenhum','Óculos','Brincos']:['Nenhum','Óculos','Barba']
+    };
+  }
+  function customizadorHtml(){
+    var c=setup.ze||cfgPadrao(),rot=rotulosCfg(c);
+    function pills(campo,opcoes){
+      return '<div class="pills ze-pills">'+opcoes.map(function(n,i){
+        return '<button class="'+(c[campo]===i?'on':'')+'" data-act="zeCfg" data-arg="'+campo+':'+i+'" aria-pressed="'+(c[campo]===i)+'">'+n+'</button>';
+      }).join('')+'</div>';
+    }
+    var peles=PELES.map(function(cor,i){
+      return '<button class="ze-pele'+(c.pele===i?' on':'')+'" style="background:'+cor+'" data-act="zeCfg" data-arg="pele:'+i+'" aria-label="Cor da pele '+PELE_N[i]+'" aria-pressed="'+(c.pele===i)+'"></button>';
+    }).join('');
+    return '<div class="ze-custom">'+
+      '<div class="ze-preview">'+bonecoSvg(c,'ze-boneco-grande')+
+        '<p class="ze-preview-nome">'+esc(trat())+'</p></div>'+
+      '<div class="ze-controles">'+
+        '<p class="ze-rot">Quem é você?</p>'+
+        '<div class="pills ze-pills">'+
+          '<button class="'+(c.gen==='o'?'on':'')+'" data-act="zeCfg" data-arg="gen:o" aria-pressed="'+(c.gen==='o')+'">Homem</button>'+
+          '<button class="'+(c.gen==='a'?'on':'')+'" data-act="zeCfg" data-arg="gen:a" aria-pressed="'+(c.gen==='a')+'">Mulher</button></div>'+
+        '<p class="ze-rot">Cor da pele</p><div class="ze-peles">'+peles+'</div>'+
+        '<p class="ze-rot">Cabelo</p>'+pills('cabelo',rot.cabelo)+
+        '<p class="ze-rot">Vestimenta</p>'+pills('roupa',rot.roupa)+
+        '<p class="ze-rot">Detalhe</p>'+pills('extra',rot.extra)+
+      '</div></div>';
+  }
+  A.zeCfg=function(arg){
+    try{
+      var p=String(arg||'').split(':'),campo=p[0],v=p[1];
+      if(!setup.ze)setup.ze=cfgPadrao();
+      if(campo==='gen')setup.ze.gen=(v==='a'?'a':'o');
+      else if(campo in setup.ze)setup.ze[campo]=Math.max(0,parseInt(v,10)||0);
+      syncSetup();
+    }catch(e){}
+  };
+
+  /* ================= vices: os 8, com filosofia propria ================= */
+  var V8={
+    imperador:{k:'hist_imp',arte:'vice_imperador',reage:'vice_imp_reage',nome:'D. Pedro II, o Imperador',curto:'o Imperador',
+      lab:'Sábio e institucional',fala:'Governar é plantar árvores cuja sombra não veremos.',
+      efeito:'Instituições fortes: elite e credibilidade sobem, escândalo cai.',
+      conselho:function(){return S.scandal>35?'A instituição sangra, '+trat()+'. Limpe a casa antes que a casa caia.':
+        S.elite<40?'Sem instituições, sobra só a sua vontade. E vontade passa.':
+        'Pense em cinquenta anos, '+trat()+'. O resto é ruído.'},
+      voz:{sim:['Com método e paciência, o país se firma.','Instituição respeitada é meio caminho andado.'],
+           nao:['Isso fere a ordem das coisas. Pense no longo prazo.','A pressa é má conselheira de Estado.'],
+           talvez:['Registrei no caderno. O tempo dirá.','Nem avanço, nem recuo. Observemos.']},
+      stance:{corta:1,negocia:1,ordem:0,gasta:-1,aposta:0,povo:0,mercado:1,recua:1,outro:0}},
+    visionario:{k:'hist_vis',arte:'vice_visionario',reage:'vice_vis_reage',nome:'JK, o Visionário',curto:'o Visionário',
+      lab:'Otimista e desenvolvimentista',fala:'O Brasil não pode esperar. Nem nós.',
+      efeito:'Desenvolvimento acelerado: popularidade e indústria sobem, caixa sente.',
+      conselho:function(){return S.pop<40?'O povo quer ver obra, '+trat()+'! Anuncie algo grande, já!':
+        S.treasury>30?'Caixa cheio parado é país parado. Invista, '+trat()+'!':
+        'Cinquenta anos em cinco, '+trat()+'. Acelere!'},
+      voz:{sim:['É isso! Obra andando, povo acreditando!','Cinquenta anos em cinco, '+''+'presidente!'],
+           nao:['Parado não se constrói país. Acelere!','Isso é medo de fazer. Eu conheço esse cheiro.'],
+           talvez:['Pouco. Dá para sonhar maior.','Andou, mas devagar demais para o meu gosto.']},
+      stance:{gasta:1,aposta:1,povo:1,corta:-1,recua:-1,ordem:0,negocia:0,mercado:0,outro:0}},
+    princesa:{k:'hist_pri',arte:'vice_princesa',reage:'vice_pri_reage',nome:'Princesa Isabel',curto:'a Princesa',
+      lab:'Firme e social',fala:'Há coisas que não se adiam: a dignidade é uma delas.',
+      efeito:'Causa social: popularidade, assistência e saúde sobem; a elite torce o nariz.',
+      conselho:function(){return S.pop<40?'O povo está cansado, '+trat()+'. Olhe para quem tem menos.':
+        (S.idx&&S.idx.assist<45)?'Quem tem fome não espera o próximo ato, '+trat()+'.':
+        'Dignidade primeiro, '+trat()+'. O resto se ajeita.'},
+      voz:{sim:['O povo sentiu. É assim que se governa.','Dignidade não é favor, é dever cumprido.'],
+           nao:['Isso pesa sobre quem já carrega demais.','Não assino embaixo dessa decisão.'],
+           talvez:['Um passo pequeno. O povo merece passos maiores.','Registrado. Cobro o próximo.']},
+      stance:{povo:1,gasta:1,corta:-1,ordem:-1,mercado:-1,negocia:0,aposta:0,recua:-1,outro:0}},
+    dandara:{k:'hist_dan',arte:'vice_dandara',reage:'vice_dandara_reage',nome:'Dandara dos Palmares',curto:'Dandara',
+      lab:'Liberdade e resistência',fala:'Ninguém nasce para viver de joelhos.',
+      efeito:'Resistência popular: popularidade e assistência sobem; elite e quartéis desconfiam.',
+      aplica:function(){S.pop=clamp(S.pop+4,0,100);S.elite=clamp(S.elite-3,0,100);S.mil=clamp(S.mil-2,0,100);
+        try{S.idx.assist=clamp(S.idx.assist+3,0,100)}catch(e){}},
+      ano:function(){S.pop=clamp(S.pop+.5,0,100);try{S.idx.assist=clamp(S.idx.assist+.6,0,100)}catch(e){}},
+      conselho:function(){return S.mil>65?'Quartel forte demais, '+trat()+'. Liberdade não pede licença.':
+        S.pop<40?'O povo aguenta muito, '+trat()+'. Mas não aguenta para sempre.':
+        'Quem resiste junto, governa junto, '+trat()+'.'},
+      voz:{sim:['É assim que um povo fica de pé.','Liberdade se defende todo dia. Hoje foi um deles.'],
+           nao:['Isso é ajoelhar o povo de novo. Não comigo aqui.','Palmares não negociou a própria liberdade. Nem você devia.'],
+           talvez:['Pode ser. Mas quem paga esse preço, '+''+'presidente?','Olho aberto. Resistência também é esperar a hora.']},
+      stance:{povo:1,gasta:0,corta:-1,ordem:-1,mercado:-1,negocia:-1,aposta:0,recua:-1,outro:0},
+      ideo:-55,w:{pop:.8,elite:-.5,mil:-.4,'i.assist':1.2,'b.assist':1.4,scandal:-.2}},
+    zumbi:{k:'hist_zum',arte:'vice_zumbi',reage:'vice_zumbi_reage',nome:'Zumbi dos Palmares',curto:'Zumbi',
+      lab:'Protetor do povo',fala:'Palmares não se rende. O povo também não.',
+      efeito:'Proteção ao povo: popularidade, assistência e segurança sobem; a elite sente.',
+      aplica:function(){S.pop=clamp(S.pop+4,0,100);S.elite=clamp(S.elite-2,0,100);
+        try{S.idx.assist=clamp(S.idx.assist+2,0,100);S.idx.seg=clamp(S.idx.seg+2,0,100)}catch(e){}},
+      ano:function(){S.pop=clamp(S.pop+.5,0,100);try{S.idx.seg=clamp(S.idx.seg+.4,0,100)}catch(e){}},
+      conselho:function(){return (S.idx&&S.idx.seg<45)?'O povo está desprotegido, '+trat()+'. Proteja primeiro, discuta depois.':
+        S.pop<40?'Um líder se mede por quem ele protege, '+trat()+'.':
+        'Nosso povo de pé, '+trat()+'. É só isso que eu peço.'},
+      voz:{sim:['Nosso povo protegido. É para isso que serve um líder.','Palmares aprova. O povo respira.'],
+           nao:['Isso abandona quem confiou em você.','Protetor que recua vira só mais um no palácio.'],
+           talvez:['Seguro por enquanto. Mas vigie as fronteiras.','Pode funcionar. O povo dirá.']},
+      stance:{povo:1,gasta:1,ordem:0,corta:-1,mercado:-1,negocia:0,aposta:0,recua:-1,outro:0},
+      ideo:-40,w:{pop:.8,elite:-.4,'i.assist':1,'i.seg':.8,'b.seg':1,'b.assist':1.2}},
+    socrates:{k:'hist_soc',arte:'vice_socrates',reage:'vice_socrates_reage',nome:'Sócrates',curto:'Sócrates',
+      lab:'Só faz pergunta',fala:'Só sei que nada sei. E você, sabe o que está fazendo?',
+      efeito:'Pergunta certa: escândalo cai e credibilidade sobe; o povo demora a aplaudir.',
+      aplica:function(){S.scandal=Math.max(0,(S.scandal||0)-4);S.cred=clamp((S.cred==null?70:S.cred)+3,0,100);S.pop=clamp(S.pop-1,0,100)},
+      ano:function(){S.scandal=Math.max(0,(S.scandal||0)-1);S.cred=clamp((S.cred==null?70:S.cred)+1,0,100)},
+      conselho:function(){return 'Antes de decidir, '+trat()+': você sabe por que quer isso — ou só quer parecer que sabe?'},
+      voz:{sim:['Interessante. E você sabe por que escolheu isso?','Boa pergunta disfarçada de decisão. Continue.'],
+           nao:['Tem certeza? Ou só tem pressa de ter certeza?','E se o contrário for verdade, '+''+'presidente?'],
+           talvez:['O que é governar bem, afinal? Pense nisso hoje.','Não sei. E admitir isso já é meio caminho.']},
+      stance:{corta:0,gasta:0,ordem:0,povo:0,mercado:0,negocia:0,aposta:0,recua:0,outro:0},
+      ideo:0,w:{cred:1,scandal:-1,pop:.1,elite:.2,'i.educ':.8}},
+    hobbes:{k:'hist_hob',arte:'vice_hobbes',reage:'vice_hobbes_reage',nome:'Thomas Hobbes',curto:'Hobbes',
+      lab:'Ordem contra o caos',fala:'Sem autoridade, o homem é lobo do homem.',
+      efeito:'Ordem firme: militares e elite sobem; a popularidade sente o aperto.',
+      aplica:function(){S.mil=clamp(S.mil+5,0,100);S.elite=clamp(S.elite+3,0,100);S.pop=clamp(S.pop-3,0,100)},
+      ano:function(){S.mil=clamp(S.mil+1,0,100);S.pop=clamp(S.pop-.3,0,100)},
+      conselho:function(){return S.pop<35?'A rua sem medo vira multidão, '+trat()+'. Autoridade primeiro.':
+        S.mil<45?'Sem força que sustente a lei, a lei é só papel, '+trat()+'.':
+        'Ordem mantida, '+trat()+'. O caos espera qualquer distração.'},
+      voz:{sim:['Autoridade exercida. O caos recuou um passo.','É assim que um Estado continua de pé.'],
+           nao:['Fraqueza convida o caos a entrar.','Você entregou a coleira ao lobo, presidente.'],
+           talvez:['Tolerável. Desde que ninguém confunda com fraqueza.','Observe. O medo também governa — se for o medo certo.']},
+      stance:{ordem:1,corta:1,mercado:0,gasta:-1,povo:-1,negocia:-1,aposta:-1,recua:0,outro:0},
+      ideo:55,w:{mil:1,elite:.5,pop:-.4,scandal:-.3,'i.seg':.8,'b.def':1.2}},
+    rousseau:{k:'hist_rou',arte:'vice_rousseau',reage:'vice_rousseau_reage',nome:'Jean-Jacques Rousseau',curto:'Rousseau',
+      lab:'A vontade do povo',fala:'O povo é o soberano. O resto é contrato.',
+      efeito:'Contrato social: popularidade sobe forte; a elite torce o nariz.',
+      aplica:function(){S.pop=clamp(S.pop+5,0,100);S.elite=clamp(S.elite-3,0,100);
+        try{S.idx.assist=clamp(S.idx.assist+2,0,100)}catch(e){}},
+      ano:function(){S.pop=clamp(S.pop+.7,0,100);S.elite=clamp(S.elite-.3,0,100)},
+      conselho:function(){return S.pop<40?'O contrato está rasgando, '+trat()+'. Ouça o soberano: o povo.':
+        S.elite>65?'Cuidado: quem manda de verdade aqui, '+trat()+'?':
+        'A vontade geral está com você, '+trat()+'. Não a desperdice.'},
+      voz:{sim:['A vontade do povo falou — e você ouviu.','É o contrato funcionando, presidente.'],
+           nao:['Isso governa contra o soberano. O povo percebe.','Assinaram por você, sem você. Isso não é contrato.'],
+           talvez:['O povo ainda está decidindo o que quer. Escute mais.','Pode ser a vontade geral. Ou só a sua. Diferença sutil.']},
+      stance:{povo:1,negocia:1,gasta:1,ordem:-1,corta:-1,mercado:-1,aposta:0,recua:-1,outro:0},
+      ideo:-45,w:{pop:1,elite:-.5,'i.assist':1,'b.assist':1.4,scandal:-.2}}
+  };
+  var V8_POR_K={};
+  Object.keys(V8).forEach(function(chave){
+    var v=V8[chave];v.chave=chave;V8_POR_K[v.k]=v;
+    try{
+      if(typeof ELENCO!=='undefined'&&!ELENCO[v.k])
+        ELENCO[v.k]={nome:v.nome,idade:'personagem histórico',papel:'Vice-presidente · '+v.lab,
+          bio:v.lab+'. '+v.efeito,fala:v.fala,hist:chave};
+    }catch(e){}
+    try{
+      if(typeof VICES!=='undefined'&&v.w&&!VICES.some(function(x){return x.k===v.k}))
+        VICES.push({k:v.k,nome:v.nome,lab:v.lab,ideo:v.ideo||0,foto:1,bio:v.lab+'. '+v.efeito,w:v.w,pd:0,
+          ok:v.voz.sim,no:v.voz.nao,mid:v.voz.talvez});
+    }catch(e){}
+  });
+  function vice8(){try{return (S&&S.vice&&V8_POR_K[S.vice.k])||null}catch(e){return null}}
+  try{
+    var _eloZe=eloFace;
+    eloFace=function(k,s){
+      var v=V8_POR_K[k];
+      if(v){var h=img(v.arte,'mr-avatar',v.nome);
+        if(h)return h.replace('class="mr-avatar"','class="mr-avatar" width="'+(s||52)+'" height="'+(s||52)+'"');}
+      return _eloZe(k,s);
+    };
+  }catch(e){}
+  try{
+    var _vcZe=viceCard;
+    viceCard=function(){
+      var v=vice8();
+      if(!v||!v.aplica)return _vcZe.apply(this,arguments);
+      return '<div class="panel mr-panel">'+img(v.arte,'mr-avatar',v.nome)+
+        '<div class="mr-balao"><b>'+esc(v.nome)+'</b> <span class="mute small">vice · '+esc(v.lab)+' · confiança '+f0(S.vice.lea)+'%</span>'+
+        '<p>"'+esc(v.conselho())+'"</p></div></div>';
+    };
+    var _vaZe=viceAdvice;
+    viceAdvice=function(){var v=vice8();return (v&&v.aplica)?v.conselho():_vaZe.apply(this,arguments)};
+  }catch(e){}
+  /* efeito anual dos novos vices */
+  try{
+    var _cyZe=closeYear;
+    closeYear=function(){
+      var r=_cyZe.apply(this,arguments);
+      try{var v=vice8();if(v&&v.ano&&historia()&&S&&!S.over)v.ano()}catch(e){}
+      return r;
+    };
+  }catch(e){}
+
+  /* ================= criacao curta + tela de vice (8) ================= */
+  function telaPerfilZe(){
+    return '<div class="row" style="padding:8px 0"><button data-act="modo_voltar">← Escolher outro modo</button></div>'+
+      '<div class="mr-abertura mr-abertura-menor">'+img('mister','mr-heroi','Sr. Mister')+
+      '<div class="mr-balao mr-balao-heroi"><b>Sr. Mister</b>'+
+      '<p>"Primeiro, quem é você? Monte seu presidente — eu vou te chamar pelo nome."</p></div></div>'+
+      '<h1 class="title" style="font-size:28px">Seu presidente</h1>'+
+      '<div class="panel ze-criacao">'+customizadorHtml()+
+      '<label class="small mute" for="pnome">Seu nome</label>'+
+      '<input id="pnome" type="text" maxlength="40" placeholder="Ex.: Zé" value="'+esc(setup.pnome||'')+'" data-in="pnome" autocomplete="off">'+
+      '<p class="small mute" style="margin:6px 0 0">Sem nome, eu escolho um pra você. Partido e o resto você aprende governando.</p></div>'+
+      '<div style="margin-top:14px"><button class="pri ze-comecar" data-act="modo_comecar">Escolher meu vice ▸</button></div>';
+  }
+  function telaViceZe(){
+    var cards=Object.keys(V8).map(function(chave){
+      var v=V8[chave];
+      return '<button class="card ze-vice-card" data-act="mrVice" data-arg="'+chave+'">'+
+        img(v.arte,'ze-vice-img',v.nome)+
+        '<span class="ze-vice-txt"><b>'+esc(v.nome)+'</b>'+
+        '<span class="ze-vice-lab">'+esc(v.lab)+'</span>'+
+        '<span class="ze-vice-fala">"'+esc(v.fala)+'"</span>'+
+        '<span class="ze-vice-efeito">⚡ '+esc(v.efeito)+'</span></span></button>';
+    }).join('');
+    return '<div class="row" style="padding:8px 0"><button data-act="modo_voltar">← Escolher outro modo</button></div>'+
+      '<div class="mr-abertura mr-abertura-menor">'+img('mister','mr-heroi','Sr. Mister')+
+      '<div class="mr-balao mr-balao-heroi"><b>Sr. Mister</b>'+
+      '<p>"Todo presidente precisa de um vice, '+esc(trat())+'. Eu trouxe oito séculos para você escolher."</p></div></div>'+
+      '<h1 class="title" style="font-size:28px">Quem será seu vice?</h1>'+
+      '<div class="ze-vices">'+cards+'</div>';
+  }
+  function perfilLivreZe(){
+    var v=null,o=null;
+    try{v=VERTS.find(function(x){return x.k===setup.vert})||VERTS[4]}catch(e){}
+    try{o=ORIG.find(function(x){return x.k===setup.orig})||ORIG[0]}catch(e){}
+    var vert='',orig='';
+    try{
+      vert='<p class="ze-rot">Vertente política</p><div class="pills ze-pills">'+
+        VERTS.map(function(x){return '<button class="'+(setup.vert===x.k?'on':'')+'" data-act="pickVert" data-arg="'+x.k+'">'+x.n+'</button>'}).join('')+'</div>'+
+        (v?'<p class="small" style="margin:4px 0 0"><b>'+v.n+'.</b> '+v.a+'<br><span class="mute"><b>Atenção:</b> '+v.r+'</span></p>':'');
+      orig='<p class="ze-rot">De onde você veio</p><div class="pills ze-pills">'+
+        ORIG.map(function(x){return '<button class="'+(setup.orig===x.k?'on':'')+'" data-act="pickOrig" data-arg="'+x.k+'">'+x.n+'</button>'}).join('')+'</div>'+
+        (o?'<p class="small" style="margin:4px 0 0"><b>'+o.n+'.</b> '+o.d+'</p>':'');
+    }catch(e){}
+    return '<h2>2. Seu perfil</h2><div class="panel ze-criacao">'+customizadorHtml()+
+      '<label class="small mute" for="pnome">Seu nome</label>'+
+      '<input id="pnome" type="text" maxlength="40" placeholder="Ex.: Maria Silva" value="'+esc(setup.pnome||'')+'" data-in="pnome" autocomplete="off">'+
+      vert+orig+'</div>';
+  }
+  try{
+    var _vsZe=viewSetup;
+    viewSetup=function(){
+      try{
+        if(!S&&typeof modoSel!=='undefined'){
+          if(modoSel==='perfil')return telaPerfilZe();
+          if(modoSel==='vicehist')return telaViceZe();
+        }
+      }catch(e){}
+      var h=_vsZe.apply(this,arguments);
+      try{
+        if(!S&&typeof modoSel!=='undefined'&&modoSel==='livre'){
+          h=h.replace(/<div class="panel mr-criacao">[\s\S]*?<\/div><\/div>/,'');
+          h=h.replace(/<h2>2\. Seu perfil<\/h2>[\s\S]*?(?=<h2>3\. Funde seu partido<\/h2>)/,perfilLivreZe());
+        }
+      }catch(e){}
+      return h;
+    };
+  }catch(e){}
+  /* comecar: grava o boneco montado no save */
+  try{
+    var _stZe=A.start;
+    A.start=function(){
+      syncSetup();
+      var r=_stZe.apply(this,arguments);
+      try{if(S){S.bonecoCfg=Object.assign({},setup.ze||cfgPadrao());S.boneco=legado(S.bonecoCfg)}}catch(e){}
+      return r;
+    };
+  }catch(e){}
+  try{
+    var _lgZe=A.loadGame;
+    A.loadGame=function(){
+      var r=_lgZe.apply(this,arguments);
+      try{
+        if(S){
+          if(!S.bonecoCfg){
+            var mapa={jog1:{gen:'o',pele:5,cabelo:0,roupa:4,extra:0},jog2:{gen:'a',pele:1,cabelo:3,roupa:1,extra:0},
+              jog3:{gen:'o',pele:3,cabelo:0,roupa:2,extra:0},jog4:{gen:'a',pele:3,cabelo:3,roupa:3,extra:0},
+              jog5:{gen:'a',pele:5,cabelo:2,roupa:4,extra:0}};
+            S.bonecoCfg=Object.assign({},mapa[S.boneco]||cfgPadrao());
+          }
+          setup.ze=Object.assign({},S.bonecoCfg);syncSetup();
+        }
+      }catch(e){}
+      return r;
+    };
+  }catch(e){}
+  /* mrVice: novos vices pelo mesmo fluxo; antigos delegam */
+  try{
+    var _mrViceZe=A.mrVice;
+    A.mrVice=function(chave){
+      var v=V8[chave];
+      if(!v||!v.aplica){
+        var r=_mrViceZe.apply(this,arguments);
+        try{if(S){S.bonecoCfg=Object.assign({},setup.ze||cfgPadrao());S.boneco=legado(S.bonecoCfg)}}catch(e){}
+        render();return r;
+      }
+      modoSel='historia';
+      try{cpStart()}catch(e){console.error(e)}
+      try{
+        if(S){
+          S.historia=true;S.livre=false;
+          S.modals=(S.modals||[]).filter(function(m){return !(m.kind==='evento'&&m.ev&&/^Escolha seu/.test(m.ev.t||''))});
+          S.vice={k:v.k,lea:75,since:S.year};
+          try{v.aplica()}catch(e){}
+          try{addLog(v.nome+' ('+v.lab+') é o seu vice-presidente.','e')}catch(e){}
+          if(!S.enredo)S.enredo={meios:{construtor:0,negociador:0,pulso:0,visionario:0},climax:false,final:null,decisoes:0};
+          S.bonecoCfg=Object.assign({},setup.ze||cfgPadrao());S.boneco=legado(S.bonecoCfg);
+          if('coach' in S)S.coach=null;document.body.classList.remove('coaching');
+          S.modals=S.modals.filter(function(m){return !(m.kind==='texto'&&/ATO 1/.test(m.titulo||''))});
+          S.modals.unshift({kind:'texto',ic:'estrela',titulo:'ATO 1 · A POSSE',mrAbertura:1,
+            txt:'<b>Sr. Mister:</b> "Quatro anos. Um país. O que você fizer aqui, fica, '+esc(trat())+'."<br><br>'+
+            'O padrinho caiu, o caixa está vazio e o país está dividido. Eu mostro o peso, '+esc(v.curto)+' mostra o coração — e você decide. Sem textão: uma escolha de cada vez.'});
+        }
+      }catch(e){console.error(e)}
+      render();
+    };
+  }catch(e){}
+
+  /* ================= decisao ludica narrada (Historia) ================= */
+  function classeOp(txt){
+    var t=String(txt||'').toLowerCase();
+    if(/gradual|aos poucos|equilibrad/.test(t))return 'negocia';
+    if(/ex[ée]rcito|pol[íi]cia|reprim|prender|decreto|for[çc]a|militar|ordem|apertar|s[íi]tio/.test(t))return 'ordem';
+    if(/cort|ajuste|economiz|reduz|congel|teto|auster|enxug/.test(t))return 'corta';
+    if(/negoci|acordo|convers|di[áa]logo|ceder|reunir|pacto|coaliza/.test(t))return 'negocia';
+    if(/aposta|tecnolog|futuro|export|ci[êe]ncia|inova|espa[çc]o|digital|sat[ée]lite|nuclear/.test(t))return 'aposta';
+    if(/povo|assist|sa[úu]de|escola|sal[áa]rio|fome|moradia|social|dignidade|fam[íi]lia/.test(t))return 'povo';
+    if(/mercado|elite|privat|imposto|juros|banco|empresa|investidor/.test(t))return 'mercado';
+    if(/gast|invest|obra|subs[íi]dio|verba|atender|liberar|pagar|aumentar|constru/.test(t))return 'gasta';
+    if(/negar|recuar|esperar|ignorar|adiar|manter|n[ãa]o fazer|segurar/.test(t))return 'recua';
+    return 'outro';
+  }
+  var MISTER_OP={
+    corta:'Corta rápido, {t}. O caixa respira — e a rua sente primeiro.',
+    gasta:'Gasta agora, {t}. Alívio hoje, conta amanhã. Eu anoto as duas.',
+    ordem:'Ordem se impõe, {t}. Mas medo não vira apoio, só silêncio.',
+    povo:'Cuida de gente, {t}. Custa caixa e compra tempo — os dois valem.',
+    mercado:'Agrada quem tem dinheiro, {t}. Eles aplaudem baixo e cobram alto.',
+    negocia:'Conversa e cede um pouco, {t}. Demora mais, quebra menos.',
+    aposta:'Aposta no futuro, {t}. Se errar, o futuro cobra com juros.',
+    recua:'Não mexe, {t}. Às vezes é prudência; às vezes é só medo com gravata.',
+    outro:'Esse caminho tem preço, {t}. Todos têm — escolha quem paga.'
+  };
+  function falaMisterOp(op,i){
+    var c=classeOp(op&&op.t);
+    return MISTER_OP[c].replace('{t}',trat());
+  }
+  function falaViceOp(v,op,i){
+    if(!v)return '';
+    var c=classeOp(op&&op.t),st=(v.stance&&v.stance[c])||0;
+    var pool=st>0?v.voz.sim:(st<0?v.voz.nao:v.voz.talvez);
+    return pool[Math.abs(i||0)%pool.length];
+  }
+  function tituloCurto(t){
+    var s=String(t||'').replace(/\s*\([^)]*\)\s*$/,'').replace(/\s+/g,' ').trim();
+    if(s.length>92)s=s.slice(0,90).replace(/\s+\S*$/,'')+'…';
+    return s;
+  }
+  function situacaoCurta(m){
+    var txt=String((m.ev&&m.ev.txt)||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+    if(!txt&&m.ev&&m.ev.falas&&m.ev.falas.length)txt=String(m.ev.falas[0][1]||'');
+    var frase=txt.split(/(?<=[.!?])\s+/)[0]||txt;
+    if(frase.length>170)frase=frase.slice(0,168).replace(/\s+\S*$/,'')+'…';
+    return frase;
+  }
+  function poseMister(){
+    try{
+      if(S.treasury<5||S.scandal>45)return 'mr_avisa';
+      if(S.debt/S.pib>1||S.pop<35)return 'mr_preocupa';
+      if(S.pop>62)return 'mr_comemora';
+    }catch(e){}
+    return 'mr_apresenta';
+  }
+  function falaMisterTopo(v){
+    var t=trat();
+    try{
+      if(S.treasury<5)return t+', o caixa está quase vazio. Essa assinatura tem peso.';
+      if(S.debt/S.pib>1)return 'Dívida acima do PIB, '+t+'. Cada decisão agora cobra juros.';
+      if(S.scandal>45)return 'Escândalo alto, '+t+'. O Congresso está de olho — e eu também.';
+      if(S.pop<35)return 'A rua está impaciente, '+t+'. Escolha pensando no amanhã.';
+    }catch(e){}
+    return 'Você decide, '+t+'. Eu mostro o peso'+(v?'; '+v.curto+' mostra o coração.':'.');
+  }
+  A.zeDetalhes=function(){
+    try{var m=S&&S.modals&&S.modals[0];if(m)m._zeDet=!m._zeDet}catch(e){}
+  };
+  function detalhesHtml(m,i){
+    var h='';
+    try{if(typeof pvCompute==='function'&&typeof pvHtml==='function')h+=pvHtml(pvCompute(m)[i])}catch(e){}
+    try{if(typeof pvForecast==='function'&&typeof pfHtml==='function')h+=pfHtml(pvForecast(m)[i])}catch(e){}
+    return h?'<span class="ze-det">'+h+'</span>':'';
+  }
+  function decisaoZe(m){
+    var v=vice8(),ev=m.ev;
+    var palco='<div class="ze-palco">'+
+      '<div class="ze-ator">'+img(poseMister(),'ze-ator-img','Sr. Mister')+
+        '<div class="mr-balao"><b>Sr. Mister</b><p>"'+esc(falaMisterTopo(v))+'"</p></div></div>'+
+      '<div class="ze-ator ze-ator-voce">'+bonecoSvg(cfg(),'ze-ator-img ze-voce-svg')+
+        '<div class="mr-balao mr-balao-voce"><b>'+esc(trat())+'</b><p>Você decide.</p></div></div>'+
+      (v?'<div class="ze-ator">'+img(v.reage,'ze-ator-img',v.nome)+
+        '<div class="mr-balao mr-balao-vice"><b>'+esc(v.nome)+'</b><p>"'+esc(v.conselho())+'"</p></div></div>':'')+
+      '</div>';
+    var ops=ev.op.map(function(op,i){
+      return '<button class="ze-op" data-act="evento" data-arg="'+i+'">'+
+        '<span class="ze-op-t"><b class="cn-n">'+(i+1)+'</b> '+esc(tituloCurto(op.t))+'</span>'+
+        '<span class="ze-voz ze-voz-m">🎩 <b>Sr. Mister:</b> "'+esc(falaMisterOp(op,i))+'"</span>'+
+        (v?'<span class="ze-voz ze-voz-v"><b>'+esc(v.curto)+':</b> "'+esc(falaViceOp(v,op,i))+'"</span>':'')+
+        (m._zeDet?detalhesHtml(m,i):'')+
+        '</button>';
+    }).join('');
+    var fila=(S.modals&&S.modals.length>1)?'<p class="ze-fila">Depois desta, mais '+(S.modals.length-1)+' aviso(s) na fila.</p>':'';
+    return '<div class="modal ze-modal" role="dialog" aria-modal="true"><div><div class="body ze-body">'+
+      '<p class="ze-kicker">🎬 Decisão · '+esc(typeof dateStr==='function'?dateStr(S.day):'')+'</p>'+
+      '<h2 class="ze-titulo">'+esc(tituloCurto(ev.t))+'</h2>'+
+      (situacaoCurta(m)?'<p class="ze-situ">'+esc(situacaoCurta(m))+'</p>':'')+
+      palco+
+      '<div class="ze-ops">'+ops+'</div>'+
+      '<button class="ze-det-btn" data-act="zeDetalhes" aria-expanded="'+(!!m._zeDet)+'">'+
+        (m._zeDet?'Esconder os números':'Ver detalhes (números)')+'</button>'+
+      fila+
+      '</div></div></div>';
+  }
+  try{
+    var _vmZe=viewModal;
+    viewModal=function(){
+      try{
+        var m=S&&S.modals&&S.modals[0];
+        if(m&&m.kind==='evento'&&m.ev&&m.ev.op&&m.ev.op.length&&historia())
+          return decisaoZe(m);
+      }catch(e){console.error(e)}
+      var h=_vmZe.apply(this,arguments);
+      try{
+        if(h){
+          h=h.replace(/Sr\. Mister · razão/g,'Sr. Mister')
+             .replace(/ · emoção/g,'')
+             .replace(/Relatório do Pombo/g,'Relatório do Sr. Mister');
+          /* final: boneco montado no lugar da foto pronta */
+          if(h.indexOf('mr-voce')>=0)
+            h=h.replace(/<img class="mr-ator-img mr-voce"[^>]*>/,bonecoSvg(cfg(),'ze-ator-img ze-voce-svg'));
+        }
+      }catch(e){}
+      return h;
+    };
+  }catch(e){}
+
+  /* ================= consequencia visivel + reacao ================= */
+  var zeReacao=null,zeGancho=null;
+  function meioLiderZe(){
+    try{
+      if(!S||!S.enredo)return null;
+      var nomes={construtor:'🏗️ O Construtor',negociador:'🤝 O Negociador',pulso:'🛡️ O Pulso Firme',visionario:'🚀 O Visionário'};
+      var best=null,bv=0;
+      Object.keys(nomes).forEach(function(k){if((S.enredo.meios[k]||0)>bv){bv=S.enredo.meios[k];best=k}});
+      return bv>0?nomes[best]:null;
+    }catch(e){return null}
+  }
+  try{
+    var _evZe=A.evento;
+    A.evento=function(i){
+      var m=S&&S.modals&&S.modals[0],op=m&&m.ev&&m.ev.op&&m.ev.op[+i];
+      var pop0=S?S.pop:0,eraHistoria=historia(),v=vice8();
+      var r=_evZe.apply(this,arguments);
+      try{
+        if(op&&eraHistoria&&S&&!S.over){
+          var d=S.pop-pop0,t=trat();
+          var mister=d>=2?{pose:'mr_comemora',txt:'A plateia sentiu, '+t+'. A História anotou.'}:
+                     d<=-2?{pose:'mr_preocupa',txt:'Doeu, '+t+'. Toda escolha cobra de alguém.'}:
+                     {pose:'mr_avisa',txt:'Registrado, '+t+'. O caminho se forma decisão a decisão.'};
+          var viceTxt=null;
+          if(v){
+            var st=(v.stance&&v.stance[classeOp(op.t)])||0;
+            viceTxt=st>0?('Eu disse, '+t+'. '+v.voz.sim[0]):
+                    st<0?('Eu avisei, '+t+'. '+v.voz.nao[0]):
+                    v.voz.talvez[0];
+          }
+          zeReacao={ate:Date.now()+7000,mister:mister,vice:viceTxt,meio:meioLiderZe()};
+          document.body.classList.add('ze-pulso');
+          setTimeout(function(){document.body.classList.remove('ze-pulso')},1500);
+        }
+      }catch(e){}
+      return r;
+    };
+  }catch(e){}
+
+  /* ================= gancho de fim de mes ================= */
+  function falaGancho(){
+    var t=trat(),v=vice8();
+    try{
+      var pend=(S.bills||[]).filter(function(b){return b.status==='pend'}).length;
+      if(pend&&S.year>=2027)return t+', o Congresso tá se mexendo… mês que vem promete.';
+      if(S.treasury<0)return 'Caixa no vermelho, '+t+'. O próximo mês cobra — prepare a resposta.';
+      if(S.scandal>40)return 'A imprensa farejou algo, '+t+'. Segura a cortina comigo.';
+      if(S.pop<35)return 'A rua tá falando seu nome, '+t+'. Nem sempre é elogio. Mês novo, chance nova.';
+      if(v&&Math.random()<.45)return v.curto+' quer uma palavra no mês que vem, '+t+'. Eu já preparei a cadeira.';
+    }catch(e){}
+    var pool=['Mês fechado, '+t+'. O país respirou — e já tá olhando pra você de novo.',
+              'Só mais um mês, '+t+'? É assim que mandato vira História.',
+              'Cortina do mês fechada, '+t+'. A próxima cena já está escrita — por você.'];
+    return pool[Math.floor(Math.random()*pool.length)];
+  }
+  var ultimoMes=null;
+  function vigiarMes(){
+    try{
+      if(!S||S.over||!historia()){ultimoMes=null;return}
+      var mes=(typeof dayInfo==='function')?dayInfo(Math.min(S.day||0,364)).m:0;
+      var chave=S.year+'-'+mes;
+      if(ultimoMes===null){ultimoMes=chave;return}
+      if(chave!==ultimoMes){
+        ultimoMes=chave;
+        zeGancho={txt:falaGancho(),ate:Date.now()+25000,mostrarAte:0};
+      }
+    }catch(e){}
+  }
+  function pintarOverlays(){
+    try{
+      /* na Historia a reacao e a nossa (sem placas, com o vice certo) */
+      if(historia()){
+        var antigo=document.getElementById('mr-reacao');
+        if(antigo)antigo.remove();
+      }
+      var ocupado=!!(S&&((S.modals&&S.modals.length)||(S.mesa&&S.mesa.p)||S.selC||S.lupa));
+      var el=document.getElementById('ze-overlay');
+      var atual=null,tipo=null;
+      if(!ocupado&&zeReacao&&Date.now()<zeReacao.ate){atual=zeReacao;tipo='reacao'}
+      else if(!ocupado&&zeGancho&&Date.now()<zeGancho.ate){
+        if(!zeGancho.mostrarAte)zeGancho.mostrarAte=Date.now()+6000;
+        if(Date.now()<zeGancho.mostrarAte){atual=zeGancho;tipo='gancho'}
+      }
+      if(!atual){
+        if(el)el.remove();
+        document.body.classList.remove('ze-overlay-on');
+        return;
+      }
+      document.body.classList.add('ze-overlay-on');
+      if(el&&el.dataset.tipo===tipo&&el.dataset.txt===(atual.txt||atual.mister.txt))return;
+      if(el)el.remove();
+      var v=vice8(),d=document.createElement('div');
+      d.id='ze-overlay';d.className='ze-overlay ze-'+tipo;d.setAttribute('role','status');
+      d.dataset.tipo=tipo;d.dataset.txt=(atual.txt||atual.mister.txt);
+      if(tipo==='reacao'){
+        d.innerHTML=img(atual.mister.pose,'ze-overlay-img','Sr. Mister')+
+          '<div class="mr-balao"><b>Sr. Mister</b><p>"'+esc(atual.mister.txt)+'"</p>'+
+          (atual.vice&&v?'<p class="ze-overlay-vice"><b>'+esc(v.nome)+':</b> "'+esc(atual.vice)+'"</p>':'')+
+          (atual.meio?'<p class="ze-overlay-meio">Seu caminho: '+esc(atual.meio)+'</p>':'')+'</div>'+
+          bonecoSvg(cfg(),'ze-overlay-img ze-voce-svg');
+        d.onclick=function(){zeReacao=null;d.remove();document.body.classList.remove('ze-overlay-on')};
+      }else{
+        d.innerHTML=img('mr_apresenta','ze-overlay-img','Sr. Mister')+
+          '<div class="mr-balao"><b>Sr. Mister</b><p>"'+esc(atual.txt)+'"</p>'+
+          '<p class="ze-gancho-sub">Toque para seguir governando ▸</p></div>';
+        d.onclick=function(){zeGancho=null;d.remove();document.body.classList.remove('ze-overlay-on')};
+      }
+      document.body.appendChild(d);
+    }catch(e){}
+  }
+  setInterval(function(){vigiarMes();pintarOverlays()},350);
+
+  /* ================= mesa: menu limpo, travas, nada cortado ================= */
+  function menuZe(){
+    var ano=S.year,hist=historia();
+    function trava(arg,anoLibera){
+      return (hist&&ano<anoLibera)?' 🔒 '+anoLibera:'';
+    }
+    return '<h3>Governar</h3><div class="ms-grid">'+
+      '<button data-act="mesa_p" data-arg="tab:povo">📰 Notícias e povo</button>'+
+      '<button data-act="mesa_p" data-arg="home">Painel do governo</button>'+
+      '<button data-act="mesa_p" data-arg="tab:poder">Poder'+trava('tab:poder',2028)+'</button>'+
+      '<button data-act="mesa_p" data-arg="tab:graf">Gráficos'+trava('tab:graf',2030)+'</button>'+
+      '<button data-act="mesa_p" data-arg="tab:partido">Partido'+trava('tab:partido',2027)+'</button>'+
+      '</div><h3>Entender</h3><div class="ms-grid">'+
+      '<button data-act="analise">Relatório do Sr. Mister</button>'+
+      '<button data-act="elenco">Elenco</button>'+
+      '<button data-act="mesa_p" data-arg="cod">Códice</button>'+
+      '</div><h3>Jogo</h3><div class="ms-grid">'+
+      '<button data-act="help">Ajuda e tutorial</button>'+
+      '<button data-act="saveGame">Salvar jogo</button>'+
+      '<button data-act="loadGame">Carregar jogo salvo</button>'+
+      '<button data-act="vint">'+(S.vint===false?'Mapa antigo':'Relevo 3D')+'</button>'+
+      '</div><p class="small mute" style="margin-top:10px">O tempo fica pausado enquanto você lê; ao fechar, volta a correr.</p>';
+  }
+  try{
+    var _mhZe=mesaHtml;
+    mesaHtml=function(){
+      var h=_mhZe.apply(this,arguments);
+      try{
+        h=h.replace(/Relatório do Pombo/g,'Relatório do Sr. Mister');
+        if(S.mesa&&S.mesa.p==='menu'){
+          h=h.replace(/(<div class="ms-panel[^"]*"><div class="h">[\s\S]*?<div class="b">)[\s\S]*?(<\/div><\/div><div class="ms-bar">)/,
+            '$1'+menuZe()+'$2');
+        }
+        /* aviso de Congresso ainda travado nao aparece */
+        if(historia()&&S.year<2027)
+          h=h.replace(/<button[^>]*>(?:(?!<\/button>)[\s\S])*?esperando votação[\s\S]*?<\/button>/g,'');
+        /* boneco montado na pilula da mesa */
+        if(h.indexOf('mr-mesa-voce')>=0)
+          h=h.replace(/<div class="mr-mesa-voce"[^>]*>[\s\S]*?<\/div>/,
+            '<div class="mr-mesa-voce" aria-label="'+esc(trat())+'">'+bonecoSvg(cfg(),'ze-mesa-voce-svg')+
+            '<span>'+esc(trat())+'</span></div>');
+      }catch(e){}
+      return h;
+    };
+  }catch(e){}
+  /* travas da Historia tambem pelo menu (sem furar) */
+  try{
+    var _mpZe=A.mesa_p;
+    A.mesa_p=function(k){
+      try{
+        var LIB={'tab:poder':2028,'tab:graf':2030,'tab:cong':2027,'tab:partido':2027,pol:2027,cong:2027,mun:2029};
+        var NOMES={'tab:poder':'Poder','tab:graf':'Gráficos','tab:cong':'Congresso','tab:partido':'Partido',pol:'Política',cong:'Congresso',mun:'Mundo'};
+        if(historia()&&LIB[k]!=null&&S.year<LIB[k]){
+          S.toast='Sr. Mister: "'+NOMES[k]+' entra em cena em '+LIB[k]+'. Um ato de cada vez, '+trat()+'."';
+          zeGancho={txt:NOMES[k]+' entra em cena em '+LIB[k]+'. Um ato de cada vez, '+trat()+'.',ate:Date.now()+25000,mostrarAte:0};
+          if(S.mesa)S.mesa.p=null;
+          render();return;
+        }
+      }catch(e){}
+      return _mpZe.apply(this,arguments);
+    };
+  }catch(e){}
+  /* confete so em vitoria: nada de confete em jornal de noticia ruim */
+  try{
+    var _jyZe=jornalYear;
+    jornalYear=function(){
+      var r=_jyZe.apply(this,arguments);
+      try{
+        var m=S&&S.modals&&S.modals.find(function(x){return x.kind==='jornal'});
+        if(m&&/d[íi]vida sobe|crise|queda|desaba|rejei|esc[âa]ndalo|infla[çc][ãa]o dispara|cofre.*vazi|derrota|impeachment/i.test(m.h||''))
+          document.querySelectorAll('canvas.fxc').forEach(function(c){c.remove()});
+      }catch(e){}
+      return r;
+    };
+    var _confZe=confete;
+    confete=function(){
+      try{
+        var m=S&&S.modals&&S.modals[0];
+        if(m&&m.kind==='jornal'&&/d[íi]vida sobe|crise|queda|desaba|rejei|esc[âa]ndalo|infla[çc][ãa]o dispara|cofre.*vazi|derrota|impeachment/i.test(m.h||''))return;
+      }catch(e){}
+      return _confZe.apply(this,arguments);
+    };
+  }catch(e){}
+
+  var _renderZe=render;
+  render=function(){
+    _renderZe.apply(this,arguments);
+    try{pintarOverlays()}catch(e){}
+  };
+  render();
+})();
