@@ -257,3 +257,17 @@ python3 -m http.server 8000
   e sem corte, cerca de 7 segundos na tela com respiro entre um e
   outro, some ao tocar e não compete com a fila, modal ou painel.
   Vale para o Modo História e o Modo Livre.
+
+## Correções "o que cansa o Zé" (2026-12-27)
+
+Teste como leigo fechou 2026 com 33 apertos de "Próximo": o boletim
+mensal/Copom saiu da fila na História (fica sob demanda em Notícias
+e povo; no Livre segue na fila) e o gancho de mês só aparece quando
+há contexto real. O Sr. Mister ensina a agir rumo ao objetivo curto,
+apontando onde tocar, com o botão certo pulsando na barra. A decisão
+cabe na tela do celular (palco + 3 opções sem rolagem), as falas do
+Sr. Mister e do vice giram sem repetir na tela nem em decisões
+seguidas, as frases literais de "peso × coração" saíram (fica
+subentendido), criação e escolha de vice ficaram mais curtas e o
+jornal de fim de ano na História abre lúdico: manchete, foto e fala
+curta do Sr. Mister primeiro, colunas e números sob demanda.

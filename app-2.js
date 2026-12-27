@@ -7575,7 +7575,7 @@ body.onboarding #ms-stack{top:232px!important}
       if(S.debt/S.pib>1)return{pose:'mr_preocupa',txt:'Dívida acima do PIB, '+t+'. Cada decisão agora cobra juros.'};
       if(S.scandal>45)return{pose:'mr_avisa',txt:'Escândalo alto, '+t+'. O Congresso está de olho — e eu também.'};
       if(S.pop<35)return{pose:'mr_preocupa',txt:'A rua está impaciente, '+t+'. Escolha pensando no amanhã.'};
-      return{pose:'mr_apresenta',txt:'Você decide, '+t+'. Eu mostro o peso; '+((vice()||{}).curto||'o vice')+' mostra o coração.'};
+      return{pose:'mr_apresenta',txt:'A cadeira é sua, '+t+'. Olhe bem antes de assinar.'};
     }
     return{pose:'mr_apresenta',txt:'Estou aqui, '+t+'.'};
   }
@@ -7583,11 +7583,11 @@ body.onboarding #ms-stack{top:232px!important}
     var v=vice(),fm=falaMister(modo||'decisao');
     var h='<div class="mr-palco">';
     h+='<div class="mr-ator">'+img(fm.pose,'mr-ator-img','Sr. Mister')+
-       '<div class="mr-balao"><b>Sr. Mister · razão</b><p>"'+esc(fm.txt)+'"</p></div></div>';
+       '<div class="mr-balao"><b>Sr. Mister</b><p>"'+esc(fm.txt)+'"</p></div></div>';
     h+='<div class="mr-ator mr-ator-voce">'+bonecoHtml('mr-ator-img mr-voce')+
        '<div class="mr-balao mr-balao-voce"><b>'+esc(trat())+'</b><p>Você decide.</p></div></div>';
     if(v)h+='<div class="mr-ator">'+img(v.reage,'mr-ator-img',v.nome)+
-       '<div class="mr-balao mr-balao-vice"><b>'+esc(v.nome)+' · emoção</b><p>"'+esc(v.conselho())+'"</p></div></div>';
+       '<div class="mr-balao mr-balao-vice"><b>'+esc(v.nome)+'</b><p>"'+esc(v.conselho())+'"</p></div></div>';
     return h+'</div>';
   }
   /* decisao: palco no topo do modal de evento (historia com vice historico) */
@@ -7644,7 +7644,7 @@ body.onboarding #ms-stack{top:232px!important}
             mister:d>=2?{pose:'mr_comemora',txt:'A plateia sentiu, '+trat()+'. A História anotou.'}:
                    d<=-2?{pose:'mr_preocupa',txt:'Doeu, '+trat()+'. Toda escolha cobra de alguém.'}:
                    {pose:'mr_avisa',txt:'Registrado, '+trat()+'. O caminho se forma decisão a decisão.'},
-            vice:v?(d>=0?'O povo sentiu, '+trat()+'. É assim que se governa.':'Isso pesa, '+trat()+'. Eu avisei com o coração.'):null,
+            vice:v?(d>=0?'O povo sentiu, '+trat()+'. É assim que se governa.':'Isso pesa, '+trat()+'. Eu tentei avisar.'):null,
             meio:k?MEIOS[k].ic+' '+MEIOS[k].n:null};
         }
       }catch(e){}
@@ -7712,7 +7712,7 @@ body.onboarding #ms-stack{top:232px!important}
   var FINAIS={
     legado:{arte:'fim_legado',pose:'mr_comemora',tit:'FINAL · LEGADO',
       fala:function(){return trat()+', olhe essa multidão. Quatro anos atrás era um país dividido e endividado. Hoje o seu nome está na História — e eu tive a honra de apresentar.'},
-      vice:'Eu sabia. O coração também governa, '+''+'e o seu bateu certo.'},
+      vice:'Eu sabia. Você ouviu o país — e ele respondeu.'},
     amarga:{arte:'fim_amarga',pose:'mr_preocupa',tit:'FINAL · VITÓRIA AMARGA',
       fala:function(){return 'Você venceu, '+trat()+'. Mas olhe o custo na mesa: a conta ficou, a divisão ficou. Vitória também tem preço — e você pagou.'},
       vice:'Vencemos. Só não me peça para sorrir hoje.'},
@@ -7721,7 +7721,7 @@ body.onboarding #ms-stack{top:232px!important}
       vice:'Perdemos a eleição. Não perdemos a dignidade.'},
     colapso:{arte:'fim_colapso',pose:'mr_preocupa',tit:'FINAL · COLAPSO',
       fala:function(){return trat()+'... eu avisei em cada capítulo. A cortina fecha agora — não por falta de talento, mas porque toda escolha, um dia, cobra.'},
-      vice:'Eu tentei avisar com o coração. Não deu.'}
+      vice:'Eu tentei avisar. Não deu.'}
   };
   function mostraFinal(qual){
     var e=enredo();if(!e||e.final)return;
@@ -7822,7 +7822,7 @@ body.onboarding #ms-stack{top:232px!important}
           S.modals=S.modals.filter(function(m){return !(m.kind==='texto'&&/ATO 1/.test(m.titulo||''))});
           S.modals.unshift({kind:'texto',ic:'estrela',titulo:'ATO 1 · A POSSE',mrAbertura:1,
             txt:'<b>Sr. Mister:</b> "Quatro anos. Um país. O que você fizer aqui, fica, '+trat()+'."<br><br>'+
-            'O padrinho caiu, o caixa está vazio e o país está dividido. Eu mostro o peso, seu vice mostra o coração — e você decide. Sem textão: uma escolha de cada vez.'});
+            'O padrinho caiu, o caixa está vazio e o país está dividido. Uma escolha de cada vez, sem textão — eu fico do seu lado.'});
         }
       }catch(e){}
       render();return r;
@@ -8270,7 +8270,7 @@ body.onboarding #ms-stack{top:232px!important}
           S.modals=S.modals.filter(function(m){return !(m.kind==='texto'&&/ATO 1/.test(m.titulo||''))});
           S.modals.unshift({kind:'texto',ic:'estrela',titulo:'ATO 1 · A POSSE',mrAbertura:1,
             txt:'<b>Sr. Mister:</b> "Quatro anos. Um país. O que você fizer aqui, fica, '+esc(trat())+'."<br><br>'+
-            'O padrinho caiu, o caixa está vazio e o país está dividido. Eu mostro o peso, '+esc(v.curto)+' mostra o coração — e você decide. Sem textão: uma escolha de cada vez.'});
+            'O padrinho caiu, o caixa está vazio e o país está dividido. Uma escolha de cada vez, sem textão — eu fico do seu lado.'});
         }
       }catch(e){console.error(e)}
       render();
@@ -8294,21 +8294,34 @@ body.onboarding #ms-stack{top:232px!important}
     return 'outro';
   }
   var MISTER_OP={
-    integridade:'Investiga quem quer que seja, {t}. Dói hoje, protege o mandato amanhã.',
-    impunidade:'Protege o aliado hoje, {t} — e paga em credibilidade, com juros, amanhã.',
-    corta:'Corta rápido, {t}. O caixa respira — e a rua sente primeiro.',
-    gasta:'Gasta agora, {t}. Alívio hoje, conta amanhã. Eu anoto as duas.',
-    ordem:'Ordem se impõe, {t}. Mas medo não vira apoio, só silêncio.',
-    povo:'Cuida de gente, {t}. Custa caixa e compra tempo — os dois valem.',
-    mercado:'Agrada quem tem dinheiro, {t}. Eles aplaudem baixo e cobram alto.',
-    negocia:'Conversa e cede um pouco, {t}. Demora mais, quebra menos.',
-    aposta:'Aposta no futuro, {t}. Se errar, o futuro cobra com juros.',
-    recua:'Não mexe, {t}. Às vezes é prudência; às vezes é só medo com gravata.',
-    outro:'Esse caminho tem preço, {t}. Todos têm — escolha quem paga.'
+    integridade:['Investiga quem quer que seja, {t}. Dói hoje, protege o mandato amanhã.','Lei igual para amigo e inimigo, {t}. É assim que se dorme tranquilo.','Abre a caixa-preta, {t}. Quem não deve, não teme a luz.'],
+    impunidade:['Protege o aliado hoje, {t} — e paga em credibilidade, com juros, amanhã.','Blindar amigo sai caro, {t}. A conta chega com seu nome nela.','Hoje é favor, {t}. Amanhã vira manchete.'],
+    corta:['Corta rápido, {t}. O caixa respira — e a rua sente primeiro.','Tesoura na mão, {t}: o mercado aplaude, a feira reclama.','Economiza agora, {t}. Só não corta onde o povo mora.'],
+    gasta:['Gasta agora, {t}. Alívio hoje, conta amanhã. Eu anoto as duas.','Abre a torneira, {t}. O povo sente já; o caixa sente depois.','Dinheiro na rua anima, {t}. Dinheiro que falta, cobra.'],
+    ordem:['Ordem se impõe, {t}. Mas medo não vira apoio, só silêncio.','Pulso firme acalma a rua hoje, {t}. E amanhã, quem acalma a rua?','Autoridade segura a cena, {t}. Não confunda silêncio com aplauso.'],
+    povo:['Cuida de gente, {t}. Custa caixa e compra tempo — os dois valem.','Quem tem menos sente primeiro, {t}. Para o bem e para o mal.','Povo atendido vira escudo, {t}. Povo esquecido vira multidão.'],
+    mercado:['Agrada quem tem dinheiro, {t}. Eles aplaudem baixo e cobram alto.','O mercado sorri, {t}. Sorriso de mercado tem prazo de validade.','Confiança de investidor ajuda, {t}. Não governa sozinha.'],
+    negocia:['Conversa e cede um pouco, {t}. Demora mais, quebra menos.','Acordo bom é o que os dois lados aguentam, {t}.','Negociar não é fraqueza, {t}. É comprar voto sem escândalo.'],
+    aposta:['Aposta no futuro, {t}. Se errar, o futuro cobra com juros.','Futuro não aceita fiado, {t}. Aposte sabendo o preço.','Quem aposta alto, {t}, precisa de caixa para perder.'],
+    recua:['Não mexe, {t}. Às vezes é prudência; às vezes é só medo com gravata.','Esperar também é decisão, {t} — e também tem consequência.','Segurar a mão poupa hoje, {t}. O problema não some, só espera.'],
+    outro:['Esse caminho tem preço, {t}. Todos têm — escolha quem paga.','Toda assinatura cobra de alguém, {t}. Veja de quem.','Não há caminho grátis, {t}. Há caminho que você aguenta explicar.']
   };
+  var _ultMisterOp='',_ultViceOp='',_usadasTela={},_ultReacaoM='',_ultReacaoV='';
+  function giraPool(pool,ultimo){
+    /* gira em ordem: passa por todas as variantes antes de repetir */
+    var ini=pool.indexOf(ultimo);
+    for(var k=1;k<=pool.length;k++){
+      var cand=pool[(ini+k)%pool.length];
+      if(cand!==ultimo&&!_usadasTela[cand])return cand;
+    }
+    return pool[(ini+1)%pool.length]||pool[0];
+  }
   function falaMisterOp(op,i){
+    if(!i)_usadasTela={};
     var c=classeOp(op&&op.t);
-    return MISTER_OP[c].replace('{t}',trat());
+    var f=giraPool(MISTER_OP[c],_ultMisterOp);
+    _ultMisterOp=f;_usadasTela[f]=1;
+    return f.replace('{t}',trat());
   }
   var ESP_VICE={
     imperador:{integridade:'A instituição agradece quando a lei vale também para os amigos.',impunidade:'Proteger um aliado da lei corrói a instituição que você jurou guardar.'},
@@ -8326,14 +8339,23 @@ body.onboarding #ms-stack{top:232px!important}
   }
   function falaViceOp(v,op,i){
     if(!v)return '';
-    var esp=falaViceEsp(v,op);if(esp)return esp;
+    var esp=falaViceEsp(v,op);if(esp){_ultViceOp=esp;return esp}
     var c=classeOp(op&&op.t),st=(v.stance&&v.stance[c])||0;
-    var pool=st>0?v.voz.sim:(st<0?v.voz.nao:v.voz.talvez);
-    return pool[Math.abs(i||0)%pool.length];
+    var pool=(st>0?v.voz.sim:(st<0?v.voz.nao:v.voz.talvez)).slice();
+    /* nao ecoa o conselho do topo do palco nem repete na mesma tela */
+    var topo='';try{topo=v.conselho()}catch(e){}
+    pool=pool.filter(function(f){
+      var chave=f.replace(/[^A-Za-zÀ-ÿ ]/g,'').trim().slice(0,16);
+      return !(chave&&topo.indexOf(chave)>=0);
+    });
+    if(!pool.length)pool=st>0?v.voz.sim:(st<0?v.voz.nao:v.voz.talvez);
+    var f=giraPool(pool,_ultViceOp);
+    _ultViceOp=f;_usadasTela[f]=1;
+    return f;
   }
   function tituloCurto(t){
     var s=String(t||'').replace(/\s*\([^)]*\)\s*$/,'').replace(/\s+/g,' ').trim();
-    if(s.length>92)s=s.slice(0,90).replace(/\s+\S*$/,'')+'…';
+    if(s.length>74)s=s.slice(0,72).replace(/\s+\S*$/,'')+'…';
     return s;
   }
   function situacaoCurta(m){
@@ -8359,7 +8381,7 @@ body.onboarding #ms-stack{top:232px!important}
       if(S.scandal>45)return 'Escândalo alto, '+t+'. O Congresso está de olho — e eu também.';
       if(S.pop<35)return 'A rua está impaciente, '+t+'. Escolha pensando no amanhã.';
     }catch(e){}
-    return 'Você decide, '+t+'. Eu mostro o peso'+(v?'; '+v.curto+' mostra o coração.':'.');
+    return 'A cadeira é sua, '+t+'. Olhe bem antes de assinar.';
   }
   A.zeDetalhes=function(){
     try{var m=S&&S.modals&&S.modals[0];if(m)m._zeDet=!m._zeDet}catch(e){}
@@ -8443,17 +8465,20 @@ body.onboarding #ms-stack{top:232px!important}
       try{
         if(op&&eraHistoria&&S&&!S.over){
           var d=S.pop-pop0,t=trat();
-          var mister=d>=2?{pose:'mr_comemora',txt:'A plateia sentiu, '+t+'. A História anotou.'}:
-                     d<=-2?{pose:'mr_preocupa',txt:'Doeu, '+t+'. Toda escolha cobra de alguém.'}:
-                     {pose:'mr_avisa',txt:'Registrado, '+t+'. O caminho se forma decisão a decisão.'};
+          var _poolM=d>=2?['A plateia sentiu, '+t+'. A História anotou.','Isso, '+t+'! O país ouviu e respondeu.','Belo lance, '+t+'. Anotado no capítulo certo.']:
+                     d<=-2?['Doeu, '+t+'. Toda escolha cobra de alguém.','A rua sentiu, '+t+'. Agora é segurar a cena.','Preço alto, '+t+'. Que pelo menos valha a pena.']:
+                     ['Registrado, '+t+'. O caminho se forma decisão a decisão.','Feito, '+t+'. O próximo capítulo já começou.','Assinado, '+t+'. Agora o país reage.'];
+          var mister={pose:d>=2?'mr_comemora':d<=-2?'mr_preocupa':'mr_avisa',
+                      txt:giraPool(_poolM,_ultReacaoM)};_ultReacaoM=mister.txt;
           var viceTxt=null;
           if(v){
             var esp=falaViceEsp(v,op);
             var st=(v.stance&&v.stance[classeOp(op.t)])||0;
             viceTxt=esp?esp:
-                    st>0?('Eu disse, '+t+'. '+v.voz.sim[0]):
-                    st<0?('Eu avisei, '+t+'. '+v.voz.nao[0]):
-                    v.voz.talvez[0];
+                    st>0?('Eu disse, '+t+'. '+giraPool(v.voz.sim,_ultReacaoV)):
+                    st<0?('Eu avisei, '+t+'. '+giraPool(v.voz.nao,_ultReacaoV)):
+                    giraPool(v.voz.talvez,_ultReacaoV);
+            _ultReacaoV=viceTxt;
           }
           zeReacao={ate:Date.now()+7000,mister:mister,vice:viceTxt,meio:meioLiderZe()};
           document.body.classList.add('ze-pulso');
@@ -8473,12 +8498,9 @@ body.onboarding #ms-stack{top:232px!important}
       if(S.treasury<0)return 'Caixa no vermelho, '+t+'. O próximo mês cobra — prepare a resposta.';
       if(S.scandal>40)return 'A imprensa farejou algo, '+t+'. Segura a cortina comigo.';
       if(S.pop<35)return 'A rua tá falando seu nome, '+t+'. Nem sempre é elogio. Mês novo, chance nova.';
-      if(v&&Math.random()<.45)return v.curto+' quer uma palavra no mês que vem, '+t+'. Eu já preparei a cadeira.';
+      if(v&&(S.pop<45||S.scandal>30)&&Math.random()<.5)return v.curto+' quer uma palavra no mês que vem, '+t+'. Eu já preparei a cadeira.';
     }catch(e){}
-    var pool=['Mês fechado, '+t+'. O país respirou — e já tá olhando pra você de novo.',
-              'Só mais um mês, '+t+'? É assim que mandato vira História.',
-              'Cortina do mês fechada, '+t+'. A próxima cena já está escrita — por você.'];
-    return pool[Math.floor(Math.random()*pool.length)];
+    return null;/* mes tranquilo nao interrompe: gancho so quando ha o que temer/esperar */
   }
   var ultimoMes=null;
   function vigiarMes(){
@@ -8489,7 +8511,7 @@ body.onboarding #ms-stack{top:232px!important}
       if(ultimoMes===null){ultimoMes=chave;return}
       if(chave!==ultimoMes){
         ultimoMes=chave;
-        zeGancho={txt:falaGancho(),ate:Date.now()+25000,mostrarAte:0};
+        var _g=falaGancho();if(_g)zeGancho={txt:_g,ate:Date.now()+25000,mostrarAte:0};
       }
     }catch(e){}
   }
@@ -8715,7 +8737,9 @@ body.onboarding #ms-stack{top:232px!important}
     try{
       if(S&&S.toast){
         var t=S.toast;S.toast='';
-        enfileirar('aviso','Aviso',esc(t),'toast|'+t);
+        var generico=S.cp&&!S.cp.fim&&/^(Sr\. Mister|Seu Pombo):/.test(t)&&
+          !/risco|impeachment|greve|golpe|crise|queda|revolta|urgente/i.test(t);
+        if(!generico)enfileirar('aviso','Aviso',esc(t),'toast|'+t);
       }
     }catch(e){}
   }
@@ -8725,8 +8749,11 @@ body.onboarding #ms-stack{top:232px!important}
       var fx=document.getElementById('ms-fx');
       if(fx&&fx.textContent&&fx.innerHTML!==ultimoFx){
         ultimoFx=fx.innerHTML;
-        /* ajuste dentro de painel ja mostra numero no painel: nao enfileira */
-        if(!painelAberto()&&!ocupadoModal())
+        /* ajuste dentro de painel ja mostra numero no painel: nao enfileira.
+           Na Historia o efeito em numeros tambem nao vira card separado:
+           a reacao do Sr. Mister/vice ja conta a consequencia, e os
+           numeros ficam em "Ver detalhes" da decisao. */
+        if(!painelAberto()&&!ocupadoModal()&&!(S&&S.cp&&!S.cp.fim))
           enfileirar('efeito','Efeito da sua decisão',fx.innerHTML,'efeito|'+fx.textContent);
       }
       if(fx)fx.style.display='none';
@@ -8738,6 +8765,8 @@ body.onboarding #ms-stack{top:232px!important}
       });
       ['ze-overlay','mr-reacao'].forEach(function(id){
         var el=document.getElementById(id);if(!el)return;
+        /* na Historia a reacao e a do ze-overlay; a antiga duplicava */
+        if(id==='mr-reacao'&&S&&S.cp&&!S.cp.fim){el.remove();return}
         var chave=id+'|'+(el.dataset.txt||el.textContent);
         if(!suprimir[chave]){
           suprimir[chave]=Date.now();
@@ -8760,8 +8789,10 @@ body.onboarding #ms-stack{top:232px!important}
       if(t&&t!==ultimoTick){
         var primeiro=ultimoTick==='';
         ultimoTick=t;
-        if(!primeiro&&/^(Boletim|Copom)/.test(t))
-          enfileirar('boletim',/^Copom/.test(t)?'Banco Central':'Boletim do mês',esc(t),'tick|'+S.year+'|'+t);
+        if(!primeiro&&/^(Boletim|Copom)/.test(t)){
+          if(S.cp&&!S.cp.fim){S._boletimZe=t;/* Historia: boletim nao entra na fila; fica sob demanda em Noticias e povo */}
+          else enfileirar('boletim',/^Copom/.test(t)?'Banco Central':'Boletim do mês',esc(t),'tick|'+S.year+'|'+t);
+        }
       }
     }catch(e){}
   }
@@ -8945,4 +8976,123 @@ body.onboarding #ms-stack{top:232px!important}
     if(S&&S.live&&S.live.length){S.live.slice().forEach(enfileirarSocial);S.live=[]}
   }catch(e){}
   pintar();
+})();
+
+/* ===== Correcoes "o que cansa o Ze" (2026-12-27) =====
+   Boletim mensal/Copom fora da fila na Historia (sob demanda em
+   Noticias e povo); Sr. Mister ensina a agir rumo ao objetivo,
+   apontando onde tocar; jornal de fim de ano ludico na Historia
+   (capa + fala curta primeiro, colunas sob demanda). Decisao
+   cabendo na tela, falas sem repeticao, peso x coracao
+   subentendido e criacao/vices mais curtos vao no CSS e nos
+   ajustes das camadas anteriores. Livre segue simulador total. */
+(function(){
+  function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  function historia(){try{return !!(S&&S.cp&&!S.cp.fim)}catch(e){return false}}
+  function trat(){try{
+    var gen=(S&&S.prof&&S.prof.gen)||(typeof setup!=='undefined'&&setup.gen)||'o';
+    var n=String((S&&S.prof&&S.prof.nome)||(typeof setup!=='undefined'&&setup.pnome)||'').trim().split(/\s+/)[0]||'';
+    return (gen==='a'?'Presidenta':'Presidente')+(n?' '+n:'');
+  }catch(e){return 'Presidente'}}
+  function arte(k){try{return (window.ARTE&&ARTE[k])||''}catch(e){return ''}}
+
+  /* ---------- Sr. Mister ensina a agir rumo ao objetivo ---------- */
+  function guia(){
+    if(!historia()||!S||S.over)return null;
+    var t=trat();
+    if(S.year===2026){
+      if(S.treasury<=0)return{arg:'fis',alvo:'fis',
+        txt:'Quer caixa no azul, '+t+'? Toca aqui: eu te mostro onde cortar um pouco de cada área.'};
+      if(S.infl>=8.5)return{arg:'fis',alvo:'fis',
+        txt:'Inflação alta come o salário, '+t+'. Toca aqui e segura o gasto um pouco.'};
+      return{arg:'fis',alvo:'fis',
+        txt:'Caixa no azul por enquanto, '+t+'. Toca aqui pra ver as contas antes de gastar.'};
+    }
+    if(S.year===2027&&S.pop<40)return{arg:'tab:povo',alvo:'tab:povo',
+      txt:'Popularidade acima de 40, '+t+'? Toca aqui e ouve o povo antes de decidir.'};
+    if(S.year===2028){
+      if(S.mil<40)return{arg:'orc',alvo:'orc',
+        txt:'Quartel abaixo de 40, '+t+'. Toca aqui: Gabinete, verba de Defesa.'};
+      if(S.treasury<=0)return{arg:'fis',alvo:'fis',
+        txt:'Caixa positivo de novo, '+t+'? Toca aqui que eu aponto onde mexer.'};
+    }
+    if(S.treasury<0)return{arg:'fis',alvo:'fis',
+      txt:'Caixa no vermelho, '+t+'. Toca aqui: cortar um pouco hoje evita o tombo amanhã.'};
+    if(S.pop<35)return{arg:'tab:povo',alvo:'tab:povo',
+      txt:'A rua tá impaciente, '+t+'. Toca aqui e ouve o povo primeiro.'};
+    return null;
+  }
+  A.zeGuia=function(k){
+    try{
+      if(S&&S.mesa)S.mesa.p=null;
+      A.mesa_p(k);
+    }catch(e){}
+  };
+  try{
+    var _mhZe3=mesaHtml;
+    mesaHtml=function(){
+      var h=_mhZe3.apply(this,arguments);
+      try{
+        /* boletim do mes sob demanda, no topo de Noticias e povo */
+        if(historia()&&S&&S._boletimZe&&S.mesa&&(S.mesa.p==='tab:povo'||S.mesa.p==='povo')
+           &&h.indexOf('ze-boletim')<0){
+          var card='<div class="panel ze-boletim"><b>📋 Boletim do mês</b>'+
+            '<p class="small" style="margin:4px 0 0">'+esc(S._boletimZe)+'</p>'+
+            '<p class="small mute" style="margin:4px 0 0">Ele não interrompe mais o jogo: fica aqui, quando você quiser ver.</p></div>';
+          h=h.replace('<div class="b">','<div class="b">'+card);
+        }
+        /* guia rumo ao objetivo: a faixa do objetivo vira o toque,
+           e o botao certo da barra pulsa */
+        var g=(!S.modals||!S.modals.length)&&!(S.mesa&&S.mesa.p)?guia():null;
+        if(g&&h.indexOf('mr-objetivo')>=0&&h.indexOf('ze-guia')<0){
+          h=h.replace(/<div class="mr-objetivo" role="status">([\s\S]*?)<\/div>/,
+            '<button type="button" class="mr-objetivo ze-guia" data-act="zeGuia" data-arg="'+g.arg+'" '+
+            'aria-label="'+esc(g.txt)+'">$1'+
+            '<span class="ze-guia-txt">🎩 '+esc(g.txt)+' ▸</span></button>');
+          var re=new RegExp('(<button[^>]*data-act="mesa_p" data-arg="'+g.alvo.replace(':','\\:')+'"[^>]*?)(>)','g');
+          h=h.replace(re,function(m,a,b){
+            if(a.indexOf('nw-i')>=0)return m;
+            return a.indexOf('class="')>=0
+              ?a.replace('class="','class="ze-guia-alvo ')+b
+              :a+' class="ze-guia-alvo"'+b;
+          });
+        }
+      }catch(e){}
+      return h;
+    };
+  }catch(e){}
+
+  /* ---------- jornal de fim de ano ludico (Historia) ---------- */
+  A.zeJornal=function(){
+    try{var m=S&&S.modals&&S.modals[0];if(m)m._zeJornal=!m._zeJornal}catch(e){}
+  };
+  try{
+    var _vmZe3=viewModal;
+    viewModal=function(){
+      var h=_vmZe3.apply(this,arguments);
+      try{
+        var m=S&&S.modals&&S.modals[0];
+        if(!h||!m||m.kind!=='jornal'||!historia())return h;
+        var aberto=!!m._zeJornal;
+        h=h.replace('<div class="modal"','<div class="modal ze-jornal'+(aberto?' ze-jornal-aberto':'')+'"');
+        if(h.indexOf('ze-jornal-mister')<0){
+          var cur=m.cur||{};
+          var fala=trat()+', o ano fechou assim: aprovação '+Math.round(cur.pop||0)+
+            '%, caixa '+Math.round(cur.tr||0)+' bi. A manchete é essa — o resto é coluna de opinião.';
+          var foto=arte('mister');
+          var bloco='<div class="ze-jornal-mister">'+
+            (foto?'<img src="'+foto+'" alt="Sr. Mister" loading="lazy" onerror="this.remove()">':'')+
+            '<p><b>Sr. Mister:</b> "'+esc(fala)+'"</p></div>';
+          h=h.replace(/(<p class="sub">[\s\S]*?<\/p>)/,'$1'+bloco);
+        }
+        if(h.indexOf('ze-jornal-btn')<0){
+          var btn='<button type="button" class="ze-jornal-btn" data-act="zeJornal" aria-expanded="'+aberto+'">'+
+            (aberto?'Esconder as colunas':'Ler as colunas e os números ▸')+'</button>';
+          h=h.replace(/<button class="pri" data-act="close">/,btn+'<button class="pri" data-act="close">');
+        }
+      }catch(e){}
+      return h;
+    };
+  }catch(e){}
+  render();
 })();

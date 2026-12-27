@@ -700,3 +700,95 @@ body.ritmo-info-on .ms-now,body.ritmo-social-on .ms-now{display:none!important}
 }
 
 #ms-fx,#ze-overlay,#mr-reacao,.ms-cq{display:none!important}
+
+/* ===== Correcoes "o que cansa o Ze" (2026-12-27) ===== */
+/* decisao cabendo na tela: palco + 3 opcoes sem rolagem no celular */
+.ze-modal .ze-body{padding:14px 14px 12px}
+.ze-kicker{margin-bottom:2px}
+.ze-titulo{font-size:clamp(18px,5vw,24px);margin-bottom:4px}
+.ze-situ{font-size:13.5px;line-height:1.38;margin-bottom:8px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ze-palco{gap:6px;margin-bottom:8px}
+.ze-ator{gap:4px}
+.ze-ator-img{height:clamp(62px,17vw,96px);max-width:110px;border-radius:11px}
+.ze-ator .mr-balao{padding:6px 8px}
+.ze-ator .mr-balao p{font-size:11.5px;line-height:1.32;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ze-ops{gap:7px}
+.ze-op{padding:9px 12px;border-radius:12px}
+.ze-op-t{font-size:15px;line-height:1.28}
+.ze-voz{margin-top:4px;font-size:12.5px;line-height:1.35}
+.ze-det-btn{margin-top:8px;min-height:38px;padding:7px 12px}
+.ze-fila{margin-top:6px}
+@media(max-height:780px){
+  .ze-ator-img{height:56px}
+  .ze-ator .mr-balao p{-webkit-line-clamp:2}
+  .ze-situ{-webkit-line-clamp:1}
+  .ze-op{padding:8px 11px}
+  .ze-voz{font-size:12px}
+}
+/* criacao e vices mais curtos: menos rolagem antes de jogar */
+.mr-abertura-menor .mr-heroi{width:min(104px,30vw)}
+.mr-abertura-menor .mr-balao-heroi p{font-size:14.5px}
+.ze-criacao{padding:12px}
+.ze-custom{grid-template-columns:132px 1fr;gap:12px}
+.ze-boneco-grande{max-width:132px}
+.ze-rot{margin:9px 0 4px}
+.ze-pills button{min-height:36px;padding:6px 10px;font-size:13.5px}
+.ze-pele{width:34px;height:34px;min-height:34px}
+.ze-vices{gap:8px}
+.ze-vice-img{height:92px}
+.ze-vice-txt{padding:8px 10px 9px;gap:2px}
+.ze-vice-txt b{font-size:14.5px}
+.ze-vice-lab{font-size:12px}
+.ze-vice-fala{font-size:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ze-vice-efeito{font-size:11.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media(max-width:560px){
+  .ze-custom{grid-template-columns:112px 1fr}
+  .ze-boneco-grande{max-width:112px}
+  .ze-vice-img{height:80px}
+}
+@media(min-width:900px){.ze-vice-img{height:150px}}
+/* guia rumo ao objetivo: faixa clicavel + botao certo pulsando */
+button.mr-objetivo.ze-guia{font:inherit;color:inherit;cursor:pointer;width:calc(100% - 16px);
+  display:block;margin:0 auto}
+.ze-guia-txt{display:block;margin-top:3px;color:#ffe1a1;font-weight:700;font-size:13px;line-height:1.35}
+body.mr-historia .mr-caminho{top:224px}
+.ze-guia-alvo{animation:zeGuiaPulso 1.5s ease-in-out infinite}
+@keyframes zeGuiaPulso{0%,100%{box-shadow:0 0 0 0 rgba(232,199,106,.0)}
+  50%{box-shadow:0 0 0 4px rgba(232,199,106,.75),0 0 18px rgba(232,199,106,.55)}}
+.ze-boletim{border-left:3px solid var(--gold,#c9a24a)}
+/* jornal ludico na Historia: capa + Sr. Mister primeiro, colunas sob demanda */
+.ze-jornal .paper.jornal-real .mast h3{font-size:clamp(26px,8vw,40px)}
+.ze-jornal .paper.jornal-real .head{font-size:clamp(21px,6.4vw,32px);margin:8px 0 3px}
+.ze-jornal .paper.jornal-real .sub{font-size:13.5px;margin-bottom:6px}
+.ze-jornal .jornal-foto img{max-height:30dvh;object-fit:cover;object-position:center 30%}
+.ze-jornal:not(.ze-jornal-aberto) .paper>svg,
+.ze-jornal:not(.ze-jornal-aberto) .jornal-colunas{display:none}
+.ze-jornal-mister{display:flex;gap:10px;align-items:center;margin:8px 0;
+  background:rgba(20,14,5,.92);border:1px solid rgba(201,162,74,.8);border-radius:14px;
+  padding:8px 11px;color:#f3e4b8}
+.ze-jornal-mister img{width:46px;height:58px;object-fit:cover;object-position:center 14%;
+  border-radius:10px;border:2px solid rgba(201,162,74,.7);flex:none}
+.ze-jornal-mister p{margin:0;font-size:14px;line-height:1.4}
+.ze-jornal-mister b{color:#e3ab3c}
+.ze-jornal-btn{display:block;width:100%;min-height:44px;margin:0 0 10px;padding:10px 14px;
+  border-radius:12px;cursor:pointer;font-size:15px;font-weight:700;
+  background:rgba(255,255,255,.06);color:#e8d29a;border:1.5px solid rgba(201,162,74,.65)}
+@media (prefers-reduced-motion:reduce){.ze-guia-alvo{animation:none!important}}
+.ze-ator-img{height:clamp(58px,15vw,84px)}
+.ze-ator .mr-balao p{-webkit-line-clamp:2}
+.mr-abertura-menor .mr-heroi{width:min(84px,24vw)}
+.ze-vice-img{height:68px}
+.ze-vice-fala,.ze-vice-efeito{-webkit-line-clamp:1}
+@media(max-width:560px){
+  .ze-custom{grid-template-columns:96px 1fr;gap:10px}
+  .ze-boneco-grande{max-width:96px}
+  .ze-pills button{min-height:34px;padding:5px 9px;font-size:13px}
+  .ze-pele{width:30px;height:30px;min-height:30px}
+  .ze-vice-img{height:60px}
+}
+@media(min-width:900px){.ze-vice-img{height:120px}}
+body.mr-historia .mr-objetivo{top:140px}
+body.mr-historia .mr-caminho{top:262px}
+body.mr-historia #ms-stack{top:296px}
