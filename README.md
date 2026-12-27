@@ -258,6 +258,16 @@ python3 -m http.server 8000
   social segue como termômetro do povo, um post por vez, sem competir
   com a decisão. Vale para História e Livre.
 
+- **Peso que ensina certo + virada sem pilha (2026-12-27)**: a
+  classificação da balança foi auditada em todas as decisões e
+  refeita na origem — apagão é energia (não saúde), facção e
+  arcabouço estourado são decisões pesadas, pauta de costumes
+  mostra o custo na base antes de assinar. Na virada de ano,
+  balanço, jornal e avisos não empilham mais sobre a decisão:
+  ficam sob demanda em Notícias e povo, e decisões extras da
+  virada chegam espaçadas nos dias seguintes, para agir entre
+  uma e outra.
+
 ## Correções "o que cansa o Zé" (2026-12-27)
 
 Teste como leigo fechou 2026 com 33 apertos de "Próximo": o boletim

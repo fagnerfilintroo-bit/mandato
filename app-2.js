@@ -9145,43 +9145,68 @@ body.onboarding #ms-stack{top:232px!important}
     };
   }catch(e){}
 
-  /* ---------- o peso da decisao ---------- */
+  /* ---------- o peso da decisao (auditoria v19) ----------
+     Classificacao refeita na origem depois dos playtests da v18:
+     o tema nasce do TITULO primeiro (apagao e energia, nao saude
+     porque o texto cita vacinas perdidas), temas especificos vem
+     antes dos genericos, e o nivel olha o que esta em jogo —
+     faccao, arcabouco estourado, epidemia, greve, fome e afins
+     sao pesados; golpe, guerra, constituinte e sucessao sao
+     historicos. Leve e so o que resolve em semanas sem deixar
+     conta: cafe, carnaval, cometa, debate, janela partidaria. */
   var TEMAS=[
-    [/opera[çc][aã]o (mira|policial)|investiga[çc][aã]o|governador|corrup|dossi[eê]|esc[aâ]ndalo/i,'imprensa','📰','o governador, sua base e a confiança no governo'],
-    [/sa[uú]de|hospital|upa|m[eé]dic|vacina|dengue|epidemia|surto|doen[çc]a|rem[eé]dio/i,'saude','🏥','pacientes, hospitais e quem espera na fila'],
-    [/trabalhist|emprego|sal[aá]rio|clt|demiss[aã]o em massa|sindicato/i,'trabalho','🧑‍🏭','trabalhadores e quem emprega'],
-    [/pol[ií]cia|pm\b|greve|seguran|crime|fac[çc][aã]o|pres[ií]dio|militar|quartel|general|for[çc]as/i,'ordem','🛡️','a rua, os policiais e quem vive do bairro'],
-    [/seca|chuva|enchente|inc[eê]ndio|queimada|safra|agro|desmat|rio|tempestade|deslizamento|clima/i,'terra','🌧️','as famílias da região atingida'],
-    [/escola|professor|ensino|educa|universidade|aluno/i,'escola','🎓','alunos, professores e as famílias deles'],
-    [/congresso|senado|c[aâ]mara|deputad|senador|partido|emenda|voto|coaliz|base aliada|impeachment/i,'congresso','🏛️','sua base, a oposição e o próximo voto'],
-    [/mundo|alinhamento|c[uú]pula|export|com[eé]rcio exterior|d[oó]lar|c[aâ]mbio|fundo|morat[oó]ria|guerra|fronteira/i,'mundo','🌍','exportadores, o câmbio e o bolso de quem importa'],
-    [/mercado|selic|banco|juros|bolsa|infla[çc][aã]o|pib|fiscal|d[ií]vida|caixa|or[çc]amento|corte|ajuste|verba|gasto/i,'bolso','💰','o bolso de todo mundo — e o caixa do país'],
-    [/imprensa|jornal|dossi[eê]|esc[aâ]ndalo|corrup|investiga/i,'imprensa','📰','sua imagem e a confiança do país']
+    [/apag[aã]o|sem luz|linhas de transmiss|distribuidora|concession[aá]ria de energia|racionamento|reservat[oó]rios|combust[ií]ve|gasolina|petr[oó]leo|pr[eé]-sal/i,'energia','⚡','as famílias sem luz, o comércio parado e quem depende da rede'],
+    [/fac[çc][aã]o|pres[ií]dio|ataques? (a|em|orden)|toque de recolher|guerrilha|atentado|bandoleiros|onda de viol[eê]ncia|motim|policiais cruzam|armas de fogo|inc[eê]ndio no arsenal|linha dura|bombas em bancas/i,'ordem','🛡️','a rua, quem vive do bairro e os policiais'],
+    [/costumes|direitos civis|a[çc][oõ]es afirmativas|cotas|tortura|anistia|excomung/i,'direitos','✊','quem vive essa pauta na pele — e sua base no Congresso'],
+    [/aposentad|previd[eê]ncia|inss|envelhecendo|idosos|b[oô]nus demogr[aá]fico/i,'previdencia','🧓','aposentados, idosos e quem trabalha para sustentar a conta'],
+    [/hospitais|sa[uú]de|dengue|epidemia|peste|vacina|pronto-socorro|mortes por falta|surto|doen[çc]a/i,'saude','🏥','pacientes, hospitais e quem espera na fila'],
+    [/escola|professor|evas[aã]o escolar|ensino|educa[çc]|universidade|alunos|estudant|gr[eê]mios de estudo|pesquisa derruba|fuga de c[eé]rebros|cientistas/i,'escola','🎓','alunos, professores e as famílias deles'],
+    [/seca|enchente|queimada|desmat|floresta|safra|agro|ocupa[çc][oõ]es de terra|reforma agr[aá]ria|clima|fuma[çc]a|reservat/i,'terra','🌧️','as famílias da região atingida e quem vive da terra'],
+    [/desemprego|sal[aá]rio|trabalhist|sindicato|centrais|emprego|servidores/i,'trabalho','🧑‍🏭','trabalhadores e quem emprega'],
+    [/fronteira|refugiad|migrat|mercosul|china|pequim|washington|eua|uni[aã]o europeia|argentina|venezuela|guiana|exporta|com[eé]rcio exterior|c[uú]pulas|alinhamento|navio estrangeiro|investimentos chineses|terras raras|brics|yuan|nuclear|bomba at[oô]mica|a iea|tratado de n[aã]o prolifera|generais|quartel|for[çc]as armadas|defesa/i,'mundo','🌍','quem vive na fronteira, exportadores e o câmbio'],
+    [/impeachment|mo[çc][aã]o de desconfian[çc]a|congresso|senado|c[aâ]mara|deputad|senador|stf|supremo|judici[aá]rio|coaliz|base aliada|emendas|lei or[çc]ament[aá]ria|or[çc]amento est[aá] engavetado|partido|bancada|vota[çc][aã]o|elei[çc][oõ]es|troca partid[aá]ria|c[oô]nsul|chefe de estado|regente|coroa|corte|nobre|dinastia|pretendente|bastardo|sucess[aã]o|ditador|abertura pol[ií]tica|governo forte|fechar o congresso|conselho dos dez|tribuno|gr[eê]mios de of[ií]cio|regente|sucess[aã]o/i,'congresso','🏛️','sua base, a oposição e o próximo voto'],
+    [/desinforma|deepfake|fake|imprensa|jornal|dossi[eê]|esc[aâ]ndalo|cpi |inquérito|investiga|opera[çc][aã]o (mira|policial|da pol)|governador|corrup|vazamento|boato|den[uú]ncia|segredos|espio/i,'imprensa','📰','sua imagem e a confiança do país'],
+    [/arcabou[çc]o|or[çc]amento|fiscal|d[ií]vida|infla[çc][aã]o|d[oó]lar|c[aâ]mbio|banco|banqueiros|mercado|selic|juros|bolsa|caixa|verba|gasto|big techs|taxar|commodities|milagre econ|nota do pa[ií]s|porto|fome|pre[çc]o do p[aã]o/i,'bolso','💰','o bolso de todo mundo — e o caixa do país']
   ];
+  function temaDe(titulo,txt){
+    var i;
+    for(i=0;i<TEMAS.length;i++)if(TEMAS[i][0].test(titulo))return TEMAS[i];
+    for(i=0;i<TEMAS.length;i++)if(TEMAS[i][0].test(txt))return TEMAS[i];
+    return [null,'pais','🇧🇷','o país inteiro, começando por quem tem menos'];
+  }
   function pesoDe(m){
-    var ev=m.ev||{}, txt=((ev.t||'')+' '+(ev.txt||'')+' '+(ev.op||[]).map(function(o){return o.t}).join(' '));
-    var temaTxt=(ev.t||'')+' '+String(ev.txt||'').replace(/<[^>]*>/g,' ').slice(0,160);
-    var tema=TEMAS.find(function(t){return t[0].test(temaTxt)})||TEMAS.find(function(t){return t[0].test(txt)})||[null,'pais','🇧🇷','o país inteiro, começando por quem tem menos'];
-    var historica=/impeachment|golpe|guerra|constitui|reforma estrutural|cl[ií]max|noite do planalto|morat[oó]ria|nuclear|s[ií]tio|ren[uú]ncia|interven[çc][aã]o/i.test(txt)||!!m.mrClimax;
-    var maxBi=0;((ev.op||[]).forEach(function(o){
+    var ev=m.ev||{}, titulo=ev.t||'';
+    var txt=(titulo+' '+String(ev.txt||'').replace(/<[^>]*>/g,' ')+' '+(ev.op||[]).map(function(o){return o.t}).join(' '));
+    var tema=temaDe(titulo,String(ev.txt||'').slice(0,220));
+    var historica=/impeachment|autogolpe|golpe|fechar o congresso|declarar guerra|entrar na guerra|guerra com|rei [eé] s[oó] uma crian[çc]a|regente gosta demais|constituinte|constitui[çc][aã]o|regime de exce[çc][aã]o|abertura pol[ií]tica|ditador morre|disputam a sucess[aã]o|sucess[aã]o do regime|pretendente|nuclear|morat[oó]ria|cl[ií]max|noite do planalto|ren[uú]ncia|interven[çc][aã]o federal|pretendente reivindica|tomou o poder/i.test(txt)||!!m.mrClimax;
+    var maxBi=0,maxPib=0;((ev.op||[]).forEach(function(o){
       var mm=/([\d]+(?:[.,][\d]+)?)\s*bi\b/g,x;
       while((x=mm.exec(o.t||'')))maxBi=Math.max(maxBi,parseFloat(x[1].replace(',','.')));
+      var mp=/([\d]+(?:[.,][\d]+)?)\s*%\s*do pib/gi;
+      while((x=mp.exec(o.t||'')))maxPib=Math.max(maxPib,parseFloat(x[1].replace(',','.')));
     }));
-    var pesada=historica||maxBi>=10||/greve|surto|epidemia|crise|esc[aâ]ndalo|seca|enchente|fuga de c[eé]rebros|demiss|dossi[eê]|repress|fechar|privatiz|vender|indulto|queda|colapso|ajuste|opera[çc][aã]o|tarifa|san[çc][aã]o|embargo|reforma|plano econ|d[ií]vida em [89]\d|infla[çc][aã]o em [89]|---/i.test(txt);
-    var semVolta=/demiss|indulto|repress|guerra|impeachment|privatiz|vender|morat[oó]ria|ren[uú]ncia|fechar (o|a|os|as)|prender/i.test(txt);
-    if(historica)return{nivel:3,rotulo:'Decisão histórica',tema:tema,
+    var pesada=historica||maxBi>=8||maxPib>=0.2||/fac[çc][aã]o|apag[aã]o|arcabou[çc]o|estoura o|greve|motim|epidemia|peste|dengue|crise|esc[aâ]ndalo|cpi |inquérito|mo[çc][aã]o de desconfian[çc]a|seca|enchente|queimada|desmatamento recorde|fome|ataques|viol[eê]ncia|guerrilha|atentado|tortura|desemprego|hospitais lotados|fila e atraso|infla[çc][aã]o fora|d[oó]lar dispara|banco .*quebra|corrida|rebaixa a nota|bloqueia o porto|desinforma|deepfake|refugiad|migrat|reforma|privatiz|tarifa|san[çc][aã]o|embargo|fuga de c[eé]rebros|sal[aá]rio .*atras|atrasa o sal[aá]rio|or[çc]amento est[aá] engavetado|emendas secretas|assassinad|revolta|rebela|conspira|veneno|excomung|rompe com|restringe exporta|suspende compras|amea[çc]a|grupos armados|incidente armado|hordas|navio estrangeiro|cibern[eé]tico|opera[çc][aã]o|dossi[eê]|repress|indulto|anistia|queda|colapso|ajuste|plano econ|d[ií]vida em [89]\d|infla[çc][aã]o em [89]|envelhecendo|previd[eê]ncia|ocupa[çc][oõ]es de terra|armas de fogo|a[çc][oõ]es afirmativas|big techs|combust[ií]ve|judici[aá]rio|vaga no stf|linha dura|igreja se levanta|est[aá]tua, hino|bandoleiros|inc[eê]ndio|mortes por falta|stf intima|regente|bastardo|cobi[çc]a|cruzam os bra[çc]os|coaliz[aã]o em choque|pedem elei[çc][oõ]es|censura|pr[eé]-sal|vazamento|alinhamento do brasil|guerra no|plebe sobe|igreja se levanta|se rebela|vaza segredos|d[ií]zimo|tribuno|banqueiros cobram|condiciona o acordo|acordo de seguran[çc]a|brics|investimentos chineses|reconhece a investiga|vendeta|exilado|vende um segredo|derruba a moral|protesto estudantil|doa[çc][aã]o milion[aá]ria/i.test(txt);
+    var estrutural=/envelhecendo|previd[eê]ncia|reforma|arcabou[çc]o|constitui|vaga no stf|a[çc][oõ]es afirmativas|cotas|desmat|fuga de c[eé]rebros/i.test(txt);
+    var semVolta=/assassinad|tortura|autogolpe|fechar o congresso|guerra|nuclear|impeachment|privatiz|vender a|morat[oó]ria|ren[uú]ncia|indulto|anistiar|repress|demiss|prender os|fechar a fronteira/i.test(txt);
+    var base=/costumes|direitos civis|a[çc][oõ]es afirmativas|cotas|armas de fogo|lei or[çc]ament[aá]ria|emendas|coaliz|base aliada|bancada|mo[çc][aã]o/i.test(txt)
+      ?'Na base: um lado aplaude, o outro cobra na próxima votação.':null;
+    var comum;
+    if(historica)comum={nivel:3,rotulo:'Decisão histórica',tema:tema,base:base,
       mister:'Pesa na balança, '+trat()+': isso aqui o país lembra por anos. Quem sente primeiro: '+tema[3]+'.',
       dura:'o mandato inteiro — e depois dele',
       volta:semVolta?'depois de assinar, não tem volta':'dá para corrigir o rumo, mas o preço é alto'};
-    if(pesada)return{nivel:2,rotulo:'Decisão pesada',tema:tema,
+    else if(pesada)comum={nivel:2,rotulo:'Decisão pesada',tema:tema,base:base,
       mister:'Isso tem peso, '+trat()+'. Quem sente primeiro: '+tema[3]+' — e sente por meses.',
-      dura:'meses, talvez o ano todo',
-      volta:semVolta?'depois de assinar, não tem volta':'dá para corrigir o rumo depois, pagando o preço'};
-    return{nivel:1,rotulo:'Decisão leve',tema:tema,
+      dura:estrutural?'anos — atravessa o mandato':'meses, talvez o ano todo',
+      volta:/arcabou[çc]o/.test(txt)?'cortar tem volta; revogar a regra, quase não':
+            semVolta?'depois de assinar, não tem volta':'dá para corrigir o rumo depois, pagando o preço'};
+    else comum={nivel:1,rotulo:'Decisão leve',tema:tema,base:base,
       mister:'Leve na balança, '+trat()+': resolve agora e o país segue. Quem sente: '+tema[3]+'.',
-      dura:'semanas',
-      volta:'tem volta, se precisar'};
+      dura:base?'semanas na rua, meses na base':'semanas',
+      volta:base?'dá para recuar, mas a base lembra':'tem volta, se precisar'};
+    return comum;
   }
+  try{window.MandatoPeso=pesoDe}catch(e){}
   function pesoHtml(m){
     var p=pesoDe(m),t=trat();
     var pratos=p.nivel===3?'⚖️ <b>'+p.rotulo+'</b> — a balança pende forte':
@@ -9191,6 +9216,7 @@ body.onboarding #ms-stack{top:232px!important}
       '<div class="ze-peso-topo"><span class="ze-peso-tema">'+p.tema[2]+'</span><span>'+pratos+'</span></div>'+
       '<p class="ze-peso-mister">🎩 <b>Sr. Mister:</b> "'+esc(p.mister)+'"</p>'+
       '<p class="ze-peso-linha"><span>⏳ Dura: <b>'+esc(p.dura)+'</b></span><span>↩️ '+esc(p.volta)+'</span></p>'+
+      (p.base?'<p class="ze-peso-linha"><span>🏛️ '+esc(p.base)+'</span></p>':'')+
       '</div>';
   }
 
@@ -9231,5 +9257,125 @@ body.onboarding #ms-stack{top:232px!important}
       A[k]=function(){var r=f.apply(this,arguments);retomar();return r};
     }catch(e){}
   });
+  render();
+})();
+
+/* ===== Virada de ano sem pilha (2026-12-27, v19) =====
+   A virada empilhava decisao -> balanco -> jornal -> aviso, com
+   as ferramentas inacessiveis atras da fila. Agora, ao fechar o
+   ano: balanco, jornal e avisos NAO viram modal em fila — ficam
+   guardados sob demanda em Noticias e povo (com botao para abrir
+   o jornal quando quiser) e o resumo entra no diario/feed. So a
+   primeira decisao importante pausa; as outras decisoes da
+   virada sao reagendadas para dias espacados do ano novo, para
+   o jogador agir entre uma e outra. Eleicao/apuracao/regime/fim
+   seguem imediatos. Nada de card Agir primeiro/Proximo: depois
+   de escolher, o tempo retoma sozinho (camada do fluxo). */
+(function(){
+  function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  var adiadasPendentes=[]; /* fora do save: opcoes tem funcoes que o JSON apaga */
+  function decisao(m){return !!m&&(m.kind==='evento'&&m.ev&&m.ev.op&&m.ev.op.length)}
+  function imediato(m){return !!m&&(m.kind==='apuracao'||m.kind==='eleicao'||m.kind==='regime'||m.kind==='fim'||m.kind==='votacao')}
+  function desempilharVirada(){
+    if(!S||!S.modals||!S.modals.length)return;
+    var fica=[],adiadas=[],guardados=[];
+    S.modals.forEach(function(m){
+      if(imediato(m)||m.kind==='mesa'||m.kind==='glos'||m.tut){fica.push(m);return}
+      if(decisao(m)){
+        if(!fica.some(decisao)&&!fica.some(imediato))fica.push(m);
+        else adiadas.push(m);
+        return;
+      }
+      guardados.push(m);
+    });
+    if(!adiadas.length&&!guardados.length)return;
+    S.modals=fica;
+    /* balanco/jornal/avisos: sob demanda, sem bloquear */
+    var resumo=S._virada||(S._virada={});resumo.avisos=[];
+    guardados.forEach(function(m){
+      if(m.kind==='rel')resumo.rel=m;
+      else if(m.kind==='jornal')resumo.jornal=m;
+      else if(m.kind==='texto'||m.kind==='analise'){
+        resumo.avisos=resumo.avisos||[];
+        resumo.avisos.push({titulo:m.titulo||'Aviso',txt:String(m.txt||'').replace(/<[^>]*>/g,' ')});
+      }
+    });
+    resumo.ano=S.year-1;
+    try{
+      var partes=[];
+      if(resumo.rel)partes.push('balanço de '+resumo.ano);
+      if(resumo.jornal)partes.push('jornal: “'+resumo.jornal.h+'”');
+      if(resumo.avisos&&resumo.avisos.length)partes.push(resumo.avisos.length+' aviso(s)');
+      if(partes.length&&typeof addLog==='function')
+        addLog('Virada de ano sem pilha: '+partes.join(' · ')+' — tudo em Notícias e povo, quando quiser ver.','e');
+    }catch(e){}
+    /* decisoes extras da virada: dias espacados do ano novo */
+    if(adiadas.length){
+      var base=Math.max(20,(S.day||0)+20);
+      adiadas.forEach(function(m,i){
+        var d=Math.min(330,base+i*45);
+        adiadasPendentes.push(m);
+        (S.sched=S.sched||[]).push({d:d,t:'virada',i:adiadasPendentes.length-1});
+      });
+    }
+  }
+  /* entrega a decisao adiada no dia marcado, se a tela estiver livre;
+     se estiver ocupada, empurra alguns dias — nunca empilha */
+  function entregarAdiadas(){
+    try{
+      if(!S||S.over||!S.sched)return;
+      var hoje=S.sched.filter(function(e){return e.t==='virada'&&e.d<=S.day});
+      if(!hoje.length)return;
+      if(S.modals&&S.modals.length){
+        hoje.forEach(function(e){e.d=S.day+7});
+        return;
+      }
+      var e=hoje[0],m=adiadasPendentes[e.i];
+      S.sched=S.sched.filter(function(x){return x!==e});
+      if(m&&m.ev&&m.ev.op&&m.ev.op.every(function(o){return typeof o.f==='function'})){
+        S.modals.push(m);S.speed=0;render();
+      }else if(typeof addLog==='function'){
+        addLog('Uma decisão adiada da virada se perdeu ao recarregar o jogo; o país seguiu.','e');
+      }
+    }catch(err){}
+  }
+  try{
+    var _dsVirada=dayStep;
+    dayStep=function(){var r=_dsVirada.apply(this,arguments);entregarAdiadas();return r};
+  }catch(e){}
+  try{
+    var _cyVirada=closeYear;
+    closeYear=function(){var r=_cyVirada.apply(this,arguments);try{desempilharVirada()}catch(e){}return r};
+  }catch(e){}
+  /* abrir o jornal guardado, so quando o jogador pedir */
+  A.viradaJornal=function(){
+    try{
+      var j=S&&S._virada&&S._virada.jornal;
+      if(j&&!S.modals.some(function(m){return m.kind==='jornal'})){S.modals.push(j);render()}
+    }catch(e){}
+  };
+  /* balanco + jornal + avisos da virada, sob demanda em Noticias e povo */
+  try{
+    var _mhVirada=mesaHtml;
+    mesaHtml=function(){
+      var h=_mhVirada.apply(this,arguments);
+      try{
+        var v=S&&S._virada;
+        if(!v||!S.mesa||(S.mesa.p!=='tab:povo'&&S.mesa.p!=='povo'))return h;
+        if(h.indexOf('virada-card')>=0)return h;
+        var card='<div class="panel virada-card"><b>🗞️ Virada de ano — '+(v.ano||'')+'</b>';
+        if(v.jornal)card+='<p class="small" style="margin:4px 0 0"><b>'+esc(v.jornal.h)+'</b> '+esc(v.jornal.sub||'')+'</p>'+
+          '<p style="margin:6px 0 0"><button type="button" data-act="viradaJornal">Ler o jornal do ano ▸</button></p>';
+        if(v.rel&&v.rel.rows)card+='<p class="small" style="margin:6px 0 0"><b>'+esc(v.rel.titulo||'Balanço')+':</b> '+
+          v.rel.rows.map(function(r){return esc(r[0])+' '+esc(r[1])}).join(' · ')+'</p>';
+        (v.avisos||[]).forEach(function(a){
+          card+='<p class="small" style="margin:6px 0 0"><b>'+esc(a.titulo)+':</b> '+esc(a.txt)+'</p>';
+        });
+        card+='<p class="small mute" style="margin:6px 0 0">Nada disso trava o jogo: fica aqui, quando você quiser ver.</p></div>';
+        h=h.replace('<div class="b">','<div class="b">'+card);
+      }catch(e){}
+      return h;
+    };
+  }catch(e){}
   render();
 })();
