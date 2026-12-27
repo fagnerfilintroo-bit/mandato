@@ -243,20 +243,20 @@ python3 -m http.server 8000
   investigação contra o próprio padrinho não gera mais fala invertida.
   Nada disso adiciona botão nem leitura nova para o jogador.
 
-- **Ritmo das informações**: nada pula rápido demais na tela. Avisos,
-  efeito da decisão, reação do Sr. Mister e do vice, gancho de fim de
-  mês, conquista, boletim/Copom e alerta de estabilidade entram numa
-  fila e aparecem um de cada vez, só quando você aperta **Próximo**.
-  Enquanto há informação esperando leitura, o relógio fica segurado —
-  dá tempo de ler com calma e fazer as mudanças e medidas necessárias
-  (o card pode ser minimizado para agir; a pílula lembra da leitura).
-  A única informação que passa sozinha é a **rede social**, o
-  termômetro do povo: os posts nascem das suas decisões, do grupo
-  social afetado e do momento do governo (aprovação, crise, obra,
-  escândalo), com o humor do povo no card. Um post por vez, inteiro
-  e sem corte, cerca de 7 segundos na tela com respiro entre um e
-  outro, some ao tocar e não compete com a fila, modal ou painel.
-  Vale para o Modo História e o Modo Livre.
+- **Fluxo natural (2026-12-27)**: o tempo corre na velocidade
+  escolhida e aviso nenhum trava o jogo. Reação, efeito, conquista,
+  boletim e alerta aparecem um de cada vez, sem empilhar, e saem de
+  cena sozinhos (toque dispensa); o resto fica em Notícias/feed, sob
+  demanda. Painel aberto só desacelera o relógio. Quem pausa o país é
+  só a **decisão importante** — e ela agora é rara e espaçada (na
+  História, cerca de 4 por ano), porque decisão comum não pesa. Cada
+  cena de escolha é um momento produzido: Sr. Mister, vice e você no
+  palco, fundo pelo tema e a **balança do peso** antes de assinar —
+  decisão leve, pesada ou histórica, quem sente primeiro, quanto dura
+  e se tem volta, em linguagem simples (números em Ver detalhes). Ao
+  escolher, a consequência aparece e o tempo retoma sozinho. A rede
+  social segue como termômetro do povo, um post por vez, sem competir
+  com a decisão. Vale para História e Livre.
 
 ## Correções "o que cansa o Zé" (2026-12-27)
 

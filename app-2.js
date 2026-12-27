@@ -4494,7 +4494,7 @@ modal=function(m){
   try{
     if(INDAY&&m&&m.kind==='evento'&&m.ev&&!URG.test(m.ev.t||'')){
       const gap=S.lastEvAbs==null?999:absDay()-S.lastEvAbs;
-      if(gap<60||S.modals.some(x=>x.kind==='evento')){S.evq=S.evq||[];if(S.evq.length>=3)S.evq.shift();S.evq.push(m);return}
+      if(gap<80||S.modals.some(x=>x.kind==='evento')){S.evq=S.evq||[];if(S.evq.length>=1)S.evq.shift();S.evq.push(m);return}
     }
     if(m&&m.kind==='evento')S.lastEvAbs=absDay();
   }catch(e){}
@@ -4505,7 +4505,7 @@ dayStep=function(){
   INDAY=true;
   try{
     _ds69.apply(this,arguments);
-    if(S&&S.evq&&S.evq.length&&!S.modals.length&&(S.lastEvAbs==null||absDay()-S.lastEvAbs>=60)&&S.day>8&&S.day<350){
+    if(S&&S.evq&&S.evq.length&&!S.modals.length&&(S.lastEvAbs==null||absDay()-S.lastEvAbs>=80)&&S.day>8&&S.day<350){
       const m=S.evq.shift();S.lastEvAbs=absDay();_modal69.call(this,m);
     }
     cnqCheck();
@@ -6934,7 +6934,14 @@ body.onboarding #ms-stack{top:232px!important}
   }
   /* 1) relogio nao anda enquanto le; retoma ao fechar a leitura */
   var _advFx=advance, estavaLendo=false;
-  advance=function(n){if(lendo())return;return _advFx.apply(this,arguments)};
+  advance=function(n){
+    /* fluxo natural: so decisao/coach pausa de verdade; painel aberto
+       apenas desacelera (1 dia por vez) para dar tempo de agir sem travar */
+    try{
+      if(S&&(S.coach!=null||(S.modals&&S.modals.length)))return;
+      if(S&&((S.mesa&&S.mesa.p)||((S.mapZoom||0)===-1&&S.selC)))n=Math.min(n,1);
+    }catch(e){}
+    return _advFx.apply(this,arguments)};
   function checarLeitura(){
     try{
       var agora=lendo();
@@ -6944,7 +6951,7 @@ body.onboarding #ms-stack{top:232px!important}
         if(S&&!S.over&&!S.userPause&&!S.speed)S.speed=S.lastSp||1;
       }
       var tk=document.getElementById('ms-tk');
-      if(tk&&S)tk.textContent=agora?'⏸ Pausado para você ler — feche e o tempo volta a correr'
+      if(tk&&S)tk.textContent=(S.modals&&S.modals.length)?'⏸ O país espera sua decisão'
         :(S.speed?(S.tick||'O tempo está correndo…'):'Pausado · toque em ▶ para o tempo correr');
     }catch(e){}
   }
@@ -8681,6 +8688,7 @@ body.onboarding #ms-stack{top:232px!important}
   function painelAberto(){try{return !!(S&&((S.mesa&&S.mesa.p)||S.selC||S.lupa))}catch(e){return false}}
   function jogando(){try{return !!(S&&S.year&&!S.over)}catch(e){return false}}
 
+  var DUR={reacao:6500,efeito:5200,aviso:5500,alerta:7000,conquista:6000,boletim:5200};
   function enfileirar(tipo,titulo,html,chave){
     try{
       if(!html)return;
@@ -8698,13 +8706,20 @@ body.onboarding #ms-stack{top:232px!important}
         fila=fila.filter(function(x){return x.tipo!==tipo});
       }
       fila.push({tipo:tipo,titulo:titulo,html:html,txt:txt});
+      /* sem pilha: no maximo 2 esperando; aviso menor antigo sai de cena
+         (continua em Noticias/feed, sob demanda) */
+      while(fila.length>2){
+        var idx=fila.findIndex(function(x){return x.tipo==='aviso'||x.tipo==='boletim'||x.tipo==='efeito'});
+        fila.splice(idx>=0?idx:0,1);
+      }
       if(!atual)proximaInfo(true);
       pintar();
     }catch(e){}
   }
   function proximaInfo(primeira){
     atual=fila.shift()||null;
-    minimizado=!!(atual&&painelAberto());
+    minimizado=false;
+    if(atual)atual.ate=Date.now()+(DUR[atual.tipo]||5500);
     pintar();
   }
   A.ritmoProximo=function(){
@@ -8716,21 +8731,11 @@ body.onboarding #ms-stack{top:232px!important}
   A.ritmoMinimizar=function(){minimizado=true;pintar()};
   A.ritmoExpandir=function(){minimizado=false;pintar()};
 
-  /* ---------- relogio segurado enquanto ha leitura esperando ---------- */
-  try{
-    var _advRitmo=advance;
-    advance=function(n){
-      if(atual||fila.length)return;   /* tempo so corre depois do "Proximo" */
-      return _advRitmo.apply(this,arguments);
-    };
-    ['end','skipEv','stepDay'].forEach(function(k){
-      var f=A[k];if(!f)return;
-      A[k]=function(){
-        if(atual||fila.length){minimizado=false;pintar();return}
-        return f.apply(this,arguments);
-      };
-    });
-  }catch(e){}
+  /* fluxo natural (2026-12-27): aviso NUNCA segura o relogio.
+     O card aparece, o tempo segue na velocidade escolhida e o card
+     sai de cena sozinho; tocar nele dispensa na hora. Quem pausa o
+     pais e so a decisao importante (modal), e ao escolher o tempo
+     retoma sozinho. Nada de escolher entre pausar e decidir. */
 
   /* ---------- captura: toast (aviso) ---------- */
   function capturarToast(){
@@ -8869,6 +8874,10 @@ body.onboarding #ms-stack{top:232px!important}
   /* ---------- pintura: card da fila + pilula + card social ---------- */
   function pintar(){
     try{
+      if(atual&&Date.now()>=(atual.ate||0)&&!ocupadoModal()){
+        atual=null;
+        if(fila.length)setTimeout(function(){if(!atual)proximaInfo()},900);
+      }
       var modal=ocupadoModal();
       var card=document.getElementById('ritmo-info');
       var pilula=document.getElementById('ritmo-pilula');
@@ -8882,7 +8891,7 @@ body.onboarding #ms-stack{top:232px!important}
         document.body.classList.remove('ritmo-info-on');
         if(!pilula){pilula=document.createElement('button');pilula.id='ritmo-pilula';document.body.appendChild(pilula);
           pilula.onclick=function(){A.ritmoExpandir()}}
-        pilula.innerHTML='⏸ Informação esperando · tempo pausado · ler ▸';
+        pilula.innerHTML='Informação esperando · ler ▸';
         pilula.setAttribute('aria-label','Ler a informação que está esperando');
       }else{
         if(pilula)pilula.remove();
@@ -8894,32 +8903,26 @@ body.onboarding #ms-stack{top:232px!important}
           card=document.createElement('div');card.id='ritmo-info';card.dataset.chave=chave;
           card.setAttribute('role','status');
           card.innerHTML='<div class="ritmo-cab"><span>'+esc(atual.titulo)+'</span>'+
-            (restantes?'<span class="ritmo-fila-n">depois, mais '+restantes+'</span>':'')+'</div>'+
-            '<div class="ritmo-corpo">'+atual.html+'</div>'+
-            '<div class="ritmo-acoes"><button class="ritmo-agir" type="button">Agir primeiro</button>'+
-            '<button class="ritmo-proximo" type="button">Próximo ▸</button></div>'+
-            '<p class="ritmo-nota">⏸ Tempo pausado para você ler e agir.</p>';
+            '<span class="ritmo-fila-n">o tempo segue · toque para fechar</span></div>'+
+            '<div class="ritmo-corpo">'+atual.html+'</div>';
           document.body.appendChild(card);
-          card.querySelector('.ritmo-proximo').onclick=function(){A.ritmoProximo()};
-          card.querySelector('.ritmo-agir').onclick=function(){A.ritmoMinimizar()};
+          card.title='Toque para fechar';
+          card.onclick=function(){A.ritmoProximo()};
         }
       }
       pintarSocial(modal);
-      /* relogio: aviso claro de que o tempo esta segurado */
-      var tk=document.getElementById('ms-tk');
-      if(tk&&S&&(atual||fila.length)&&!modal)
-        tk.textContent='⏸ Pausado para você ler — aperte Próximo e o tempo volta a correr';
+      /* relogio segue correndo: nenhum aviso muda a linha do tempo */
     }catch(e){}
   }
   function pintarSocial(modal){
     var el=document.getElementById('ritmo-social');
     var agora=Date.now();
     /* nao compete com modal, painel, coach nem com a fila do Proximo */
-    var bloqueado=modal||painelAberto()||!!atual||!!fila.length||!jogando();
+    var bloqueado=modal||painelAberto()||!jogando();
     if(socialAtual&&agora>=socialAte){socialAtual=null;socialRespiroAte=agora+1200}
     if(!socialAtual&&!bloqueado&&agora>=socialRespiroAte&&socialFila.length){
       socialAtual=socialFila.shift();
-      socialAte=agora+7000; /* 7s: tempo de ler com calma */
+      socialAte=agora+6000; /* 6s: termometro passa, o jogo segue */
     }
     if(bloqueado){
       /* congela o relogio da noticia: volta com o tempo que faltava */
@@ -9094,5 +9097,139 @@ body.onboarding #ms-stack{top:232px!important}
       return h;
     };
   }catch(e){}
+  render();
+})();
+
+/* ===== Fluxo natural + decisao rara com peso (2026-12-27) =====
+   Pedido do Fagner: o jogo estava travado na escolha entre deixar
+   pausado para decidir; tornar natural, bom fluxo, sem excesso de
+   decisoes. Decisao comum demais nao pesa: agora ela e rara e
+   espacada, e cada cena de escolha e um momento produzido — o
+   jogador sabe o peso ANTES de assinar: o que esta em jogo, quem
+   sente, quanto dura e se tem volta, na voz do Sr. Mister e do
+   vice, com a balanca na cena (sem placa, sem planilha; numeros
+   seguem em Ver detalhes). Ao escolher, a consequencia aparece e
+   o tempo retoma sozinho na velocidade que estava. */
+(function(){
+  function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  function historia(){try{return !!(S&&S.cp&&!S.cp.fim)}catch(e){return false}}
+  function trat(){try{
+    var gen=(S&&S.prof&&S.prof.gen)||'o';
+    var n=String((S&&S.prof&&S.prof.nome)||'').trim().split(/\s+/)[0]||'';
+    return (gen==='a'?'Presidenta':'Presidente')+(n?' '+n:'');
+  }catch(e){return 'Presidente'}}
+  function viceNome(){try{
+    var k=S&&S.vice&&S.vice.k;
+    if(k&&typeof ELENCO!=='undefined'&&ELENCO[k])return ELENCO[k].nome;
+    if(S&&S.vice&&S.vice.nome)return S.vice.nome;
+  }catch(e){}return 'Seu vice'}
+
+  /* ---------- agenda espacada: decisao rara ---------- */
+  try{
+    var _bsFluxo=buildSched;
+    buildSched=function(){
+      var r=_bsFluxo.apply(this,arguments);
+      try{
+        if(S&&S.sched&&S.sched.length){
+          var max=historia()?3:4, gap=80, out=[], last=-999;
+          S.sched.slice().sort(function(a,b){return a.d-b.d}).forEach(function(e){
+            if(out.length>=max)return;
+            var d=Math.max(e.d,last+gap,55);
+            if(d>330)return;
+            e.d=d;out.push(e);last=d;
+          });
+          S.sched=out;
+        }
+      }catch(e){}
+      return r;
+    };
+  }catch(e){}
+
+  /* ---------- o peso da decisao ---------- */
+  var TEMAS=[
+    [/opera[çc][aã]o (mira|policial)|investiga[çc][aã]o|governador|corrup|dossi[eê]|esc[aâ]ndalo/i,'imprensa','📰','o governador, sua base e a confiança no governo'],
+    [/sa[uú]de|hospital|upa|m[eé]dic|vacina|dengue|epidemia|surto|doen[çc]a|rem[eé]dio/i,'saude','🏥','pacientes, hospitais e quem espera na fila'],
+    [/trabalhist|emprego|sal[aá]rio|clt|demiss[aã]o em massa|sindicato/i,'trabalho','🧑‍🏭','trabalhadores e quem emprega'],
+    [/pol[ií]cia|pm\b|greve|seguran|crime|fac[çc][aã]o|pres[ií]dio|militar|quartel|general|for[çc]as/i,'ordem','🛡️','a rua, os policiais e quem vive do bairro'],
+    [/seca|chuva|enchente|inc[eê]ndio|queimada|safra|agro|desmat|rio|tempestade|deslizamento|clima/i,'terra','🌧️','as famílias da região atingida'],
+    [/escola|professor|ensino|educa|universidade|aluno/i,'escola','🎓','alunos, professores e as famílias deles'],
+    [/congresso|senado|c[aâ]mara|deputad|senador|partido|emenda|voto|coaliz|base aliada|impeachment/i,'congresso','🏛️','sua base, a oposição e o próximo voto'],
+    [/mundo|alinhamento|c[uú]pula|export|com[eé]rcio exterior|d[oó]lar|c[aâ]mbio|fundo|morat[oó]ria|guerra|fronteira/i,'mundo','🌍','exportadores, o câmbio e o bolso de quem importa'],
+    [/mercado|selic|banco|juros|bolsa|infla[çc][aã]o|pib|fiscal|d[ií]vida|caixa|or[çc]amento|corte|ajuste|verba|gasto/i,'bolso','💰','o bolso de todo mundo — e o caixa do país'],
+    [/imprensa|jornal|dossi[eê]|esc[aâ]ndalo|corrup|investiga/i,'imprensa','📰','sua imagem e a confiança do país']
+  ];
+  function pesoDe(m){
+    var ev=m.ev||{}, txt=((ev.t||'')+' '+(ev.txt||'')+' '+(ev.op||[]).map(function(o){return o.t}).join(' '));
+    var temaTxt=(ev.t||'')+' '+String(ev.txt||'').replace(/<[^>]*>/g,' ').slice(0,160);
+    var tema=TEMAS.find(function(t){return t[0].test(temaTxt)})||TEMAS.find(function(t){return t[0].test(txt)})||[null,'pais','🇧🇷','o país inteiro, começando por quem tem menos'];
+    var historica=/impeachment|golpe|guerra|constitui|reforma estrutural|cl[ií]max|noite do planalto|morat[oó]ria|nuclear|s[ií]tio|ren[uú]ncia|interven[çc][aã]o/i.test(txt)||!!m.mrClimax;
+    var maxBi=0;((ev.op||[]).forEach(function(o){
+      var mm=/([\d]+(?:[.,][\d]+)?)\s*bi\b/g,x;
+      while((x=mm.exec(o.t||'')))maxBi=Math.max(maxBi,parseFloat(x[1].replace(',','.')));
+    }));
+    var pesada=historica||maxBi>=10||/greve|surto|epidemia|crise|esc[aâ]ndalo|seca|enchente|fuga de c[eé]rebros|demiss|dossi[eê]|repress|fechar|privatiz|vender|indulto|queda|colapso|ajuste|opera[çc][aã]o|tarifa|san[çc][aã]o|embargo|reforma|plano econ|d[ií]vida em [89]\d|infla[çc][aã]o em [89]|---/i.test(txt);
+    var semVolta=/demiss|indulto|repress|guerra|impeachment|privatiz|vender|morat[oó]ria|ren[uú]ncia|fechar (o|a|os|as)|prender/i.test(txt);
+    if(historica)return{nivel:3,rotulo:'Decisão histórica',tema:tema,
+      mister:'Pesa na balança, '+trat()+': isso aqui o país lembra por anos. Quem sente primeiro: '+tema[3]+'.',
+      dura:'o mandato inteiro — e depois dele',
+      volta:semVolta?'depois de assinar, não tem volta':'dá para corrigir o rumo, mas o preço é alto'};
+    if(pesada)return{nivel:2,rotulo:'Decisão pesada',tema:tema,
+      mister:'Isso tem peso, '+trat()+'. Quem sente primeiro: '+tema[3]+' — e sente por meses.',
+      dura:'meses, talvez o ano todo',
+      volta:semVolta?'depois de assinar, não tem volta':'dá para corrigir o rumo depois, pagando o preço'};
+    return{nivel:1,rotulo:'Decisão leve',tema:tema,
+      mister:'Leve na balança, '+trat()+': resolve agora e o país segue. Quem sente: '+tema[3]+'.',
+      dura:'semanas',
+      volta:'tem volta, se precisar'};
+  }
+  function pesoHtml(m){
+    var p=pesoDe(m),t=trat();
+    var pratos=p.nivel===3?'⚖️ <b>'+p.rotulo+'</b> — a balança pende forte':
+               p.nivel===2?'⚖️ <b>'+p.rotulo+'</b> — a balança pende':
+                           '⚖️ <b>'+p.rotulo+'</b> — a balança mal se mexe';
+    return '<div class="ze-peso ze-peso-'+p.nivel+'" role="status">'+
+      '<div class="ze-peso-topo"><span class="ze-peso-tema">'+p.tema[2]+'</span><span>'+pratos+'</span></div>'+
+      '<p class="ze-peso-mister">🎩 <b>Sr. Mister:</b> "'+esc(p.mister)+'"</p>'+
+      '<p class="ze-peso-linha"><span>⏳ Dura: <b>'+esc(p.dura)+'</b></span><span>↩️ '+esc(p.volta)+'</span></p>'+
+      '</div>';
+  }
+
+  /* ---------- cena produzida: peso na entrada, tema no fundo ---------- */
+  try{
+    var _vmFluxo=viewModal;
+    viewModal=function(){
+      var h=_vmFluxo.apply(this,arguments);
+      try{
+        var m=S&&S.modals&&S.modals[0];
+        if(!h||!m||m.kind!=='evento'||!m.ev||!m.ev.op||!m.ev.op.length)return h;
+        if(/^Escolha seu/.test(m.ev.t||''))return h;
+        if(h.indexOf('ze-peso')>=0)return h;
+        var p=pesoDe(m);
+        h=h.replace('<div class="modal','<div class="modal cena-produzida cena-'+p.tema[1]+' cena-peso'+p.nivel);
+        var bloco=pesoHtml(m);
+        if(h.indexOf('ze-palco')>=0)h=h.replace('<div class="ze-palco">',bloco+'<div class="ze-palco">');
+        else if(h.indexOf('mr-palco')>=0)h=h.replace('<div class="mr-palco">',bloco+'<div class="mr-palco">');
+        else if(/<h2[^>]*>[\s\S]*?<\/h2>/.test(h))h=h.replace(/(<h2[^>]*>[\s\S]*?<\/h2>)/,'$1'+bloco);
+        else h=h.replace('<div class="body">','<div class="body">'+bloco);
+      }catch(e){}
+      return h;
+    };
+  }catch(e){}
+
+  /* ---------- escolheu, o pais volta a andar sozinho ---------- */
+  function retomar(){
+    try{
+      if(S&&!S.over&&(!S.modals||!S.modals.length)&&S.coach==null){
+        S.userPause=false;
+        if(!S.speed)S.speed=S.lastSp||1;
+      }
+    }catch(e){}
+  }
+  ['evento','close'].forEach(function(k){
+    try{
+      var f=A[k];if(!f)return;
+      A[k]=function(){var r=f.apply(this,arguments);retomar();return r};
+    }catch(e){}
+  });
   render();
 })();
