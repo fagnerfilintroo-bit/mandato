@@ -8628,3 +8628,321 @@ body.onboarding #ms-stack{top:232px!important}
   };
   render();
 })();
+
+/* ===== Ritmo das informacoes: fila com "Proximo" (2026-12-26) =====
+   Pedido do Fagner: informacao nao passa rapido demais nem pula tudo
+   junto na tela. Avisos, efeito de decisao, reacao, gancho de mes,
+   conquista, boletim/Copom e alerta entram numa FILA e so aparecem
+   um de cada vez, quando o jogador aperta "Proximo". Enquanto ha
+   informacao esperando leitura, o relogio fica segurado para dar
+   tempo de ler e fazer as mudancas/medidas necessarias (o card pode
+   ser minimizado para agir; a pilula lembra que ha leitura esperando).
+   A UNICA informacao que passa sozinha e a rede social — termometro
+   do povo: posts nascem das decisoes, dos grupos afetados e do
+   momento do governo. Card discreto e elegante, inteiro (sem corte),
+   um por vez, 7s na tela + respiro entre um e outro, some ao tocar,
+   sem cobrir personagens nem competir com a fila/modal/painel.
+   Vale para Historia e Livre. Decisao/modal segue com prioridade. */
+(function(){
+  var fila=[];            /* informacoes esperando o "Proximo" */
+  var atual=null;         /* informacao na tela agora */
+  var minimizado=false;
+  var socialFila=[];      /* rede social: passa sozinha, um por vez */
+  var socialAtual=null,socialAte=0,socialRespiroAte=0,socialRestante=null;
+  var vistos={};          /* dedupe por chave+texto */
+  var suprimir={};        /* overlays antigos capturados (nao recriar) */
+  var ultimoTick='',ultimoFx='',riscoVisto='',ultimoSocialDia=-999,ultimoDiaVisto=null;
+
+  function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  function textoDe(html){var d=document.createElement('div');d.innerHTML=html||'';return (d.textContent||'').replace(/\s+/g,' ').trim()}
+  function ocupadoModal(){try{return !!(S&&((S.modals&&S.modals.length)||S.coach!=null))}catch(e){return false}}
+  function painelAberto(){try{return !!(S&&((S.mesa&&S.mesa.p)||S.selC||S.lupa))}catch(e){return false}}
+  function jogando(){try{return !!(S&&S.year&&!S.over)}catch(e){return false}}
+
+  function enfileirar(tipo,titulo,html,chave){
+    try{
+      if(!html)return;
+      html=String(html).replace(/Seu Pombo/g,'Sr. Mister').replace(/Relatório do Pombo/g,'Relatório do Sr. Mister');
+      var txt=textoDe(html);if(!txt)return;
+      var k=chave||(tipo+'|'+txt);
+      var agora=Date.now();
+      if(vistos[k]&&agora-vistos[k]<4000)return;
+      /* mesmo texto ja na fila/atual nao duplica (toast + gancho etc.) */
+      var dup=(atual&&atual.txt===txt)||fila.some(function(x){return x.txt===txt});
+      if(dup)return;
+      vistos[k]=agora;
+      /* efeito/boletim pendente e substituido pelo mais novo (sem flood) */
+      if(tipo==='efeito'||tipo==='boletim'){
+        fila=fila.filter(function(x){return x.tipo!==tipo});
+      }
+      fila.push({tipo:tipo,titulo:titulo,html:html,txt:txt});
+      if(!atual)proximaInfo(true);
+      pintar();
+    }catch(e){}
+  }
+  function proximaInfo(primeira){
+    atual=fila.shift()||null;
+    minimizado=!!(atual&&painelAberto());
+    pintar();
+  }
+  A.ritmoProximo=function(){
+    atual=null;
+    /* respiro visual entre uma informacao e outra */
+    setTimeout(function(){proximaInfo()},260);
+    pintar();
+  };
+  A.ritmoMinimizar=function(){minimizado=true;pintar()};
+  A.ritmoExpandir=function(){minimizado=false;pintar()};
+
+  /* ---------- relogio segurado enquanto ha leitura esperando ---------- */
+  try{
+    var _advRitmo=advance;
+    advance=function(n){
+      if(atual||fila.length)return;   /* tempo so corre depois do "Proximo" */
+      return _advRitmo.apply(this,arguments);
+    };
+    ['end','skipEv','stepDay'].forEach(function(k){
+      var f=A[k];if(!f)return;
+      A[k]=function(){
+        if(atual||fila.length){minimizado=false;pintar();return}
+        return f.apply(this,arguments);
+      };
+    });
+  }catch(e){}
+
+  /* ---------- captura: toast (aviso) ---------- */
+  function capturarToast(){
+    try{
+      if(S&&S.toast){
+        var t=S.toast;S.toast='';
+        enfileirar('aviso','Aviso',esc(t),'toast|'+t);
+      }
+    }catch(e){}
+  }
+  /* ---------- captura: efeito da decisao / conquista / overlays ---------- */
+  function capturarDom(){
+    try{
+      var fx=document.getElementById('ms-fx');
+      if(fx&&fx.textContent&&fx.innerHTML!==ultimoFx){
+        ultimoFx=fx.innerHTML;
+        /* ajuste dentro de painel ja mostra numero no painel: nao enfileira */
+        if(!painelAberto()&&!ocupadoModal())
+          enfileirar('efeito','Efeito da sua decisão',fx.innerHTML,'efeito|'+fx.textContent);
+      }
+      if(fx)fx.style.display='none';
+      var toast=document.getElementById('ms-toast');
+      if(toast)toast.style.display='none';
+      document.querySelectorAll('.ms-cq').forEach(function(el){
+        enfileirar('conquista','Conquista',el.innerHTML,'cq|'+el.textContent);
+        el.remove();
+      });
+      ['ze-overlay','mr-reacao'].forEach(function(id){
+        var el=document.getElementById(id);if(!el)return;
+        var chave=id+'|'+(el.dataset.txt||el.textContent);
+        if(!suprimir[chave]){
+          suprimir[chave]=Date.now();
+          var titulo=id==='ze-overlay'?(el.dataset.tipo==='gancho'?'Sr. Mister':'Reação'):'Reação';
+          enfileirar('reacao',titulo,'<div class="ritmo-reacao">'+el.innerHTML+'</div>',chave);
+        }
+        el.remove();
+        document.body.classList.remove('ze-overlay-on');
+      });
+      /* limpa supressoes velhas */
+      var agora=Date.now();
+      Object.keys(suprimir).forEach(function(k){if(agora-suprimir[k]>30000)delete suprimir[k]});
+    }catch(e){}
+  }
+  /* ---------- captura: boletim mensal / Copom (linha do relogio) ---------- */
+  function capturarTick(){
+    try{
+      if(!jogando())return;
+      var t=S.tick||'';
+      if(t&&t!==ultimoTick){
+        var primeiro=ultimoTick==='';
+        ultimoTick=t;
+        if(!primeiro&&/^(Boletim|Copom)/.test(t))
+          enfileirar('boletim',/^Copom/.test(t)?'Banco Central':'Boletim do mês',esc(t),'tick|'+S.year+'|'+t);
+      }
+    }catch(e){}
+  }
+  /* ---------- captura: alerta de estabilidade (uma vez por nivel/ano) ---------- */
+  function capturarRisco(){
+    try{
+      if(!jogando()||typeof riscoHtml!=='function')return;
+      var h=riscoHtml();if(!h){riscoVisto='';return}
+      var nivel=/Risco de golpe: (\d+)%/.exec(h),rev=/Revolta popular em (\d+)\/100/.exec(h);
+      var chave=S.year+'|'+(nivel?Math.floor(+nivel[1]/15):'-')+'|'+(rev?Math.floor(+rev[1]/25):'-');
+      if(chave!==riscoVisto){
+        riscoVisto=chave;
+        enfileirar('alerta','Alerta de estabilidade',h.replace(/^<div[^>]*>|<\/div>$/g,''),'risco|'+chave);
+      }
+    }catch(e){}
+  }
+
+  /* ---------- rede social: termometro do povo ---------- */
+  function contextoSocial(m){
+    var clima=null,grupo=null;
+    try{if(S&&S.grp&&typeof climaAtual==='function')clima=Math.round(climaAtual())}catch(e){}
+    try{if(S&&S.grp&&m&&m.g&&S.grp[m.g]!=null)grupo=Math.round(S.grp[m.g])}catch(e){}
+    return {pop:S?Math.round(S.pop):null,clima:clima,grupo:grupo};
+  }
+  function enfileirarSocial(m){
+    try{
+      if(!m||!m.txt)return;
+      m._ritmo=contextoSocial(m);
+      socialFila.push(m);
+      if(socialFila.length>6)socialFila.shift(); /* feed guarda o resto */
+      try{ultimoSocialDia=S.year*365+S.day}catch(e){}
+    }catch(e){}
+  }
+  try{
+    var _postRitmo=post,_postNewsRitmo=postNews;
+    post=function(){var m=_postRitmo.apply(this,arguments);try{if(m){if(S.live)S.live=S.live.filter(function(x){return x!==m});enfileirarSocial(m)}}catch(e){}return m};
+    postNews=function(){var antes=S&&S.live?S.live.length:0;var r=_postNewsRitmo.apply(this,arguments);
+      try{if(S&&S.live&&S.live.length){var m=S.live[S.live.length-1];S.live=S.live.filter(function(x){return x!==m});enfileirarSocial(m)}}catch(e){}
+      return r};
+  }catch(e){}
+  /* termometro periodico: se ninguem postou ha ~40 dias de jogo e o
+     tempo esta correndo, o povo fala do momento real do governo */
+  function termometroPeriodico(){
+    try{
+      if(!jogando()||!S.feed||!S.speed||ocupadoModal())return;
+      var hoje=S.year*365+S.day;
+      if(ultimoDiaVisto===null){ultimoDiaVisto=hoje;return}
+      if(hoje-ultimoSocialDia<40)return;
+      var m=null;
+      if(S.scandal>40)m={g:'jor',gn:'Imprensa',c:'#e9f0ec',who:'Portal Capital',reg:'Nacional',s:-1,tag:'Escândalo',
+        txt:'Escândalo atrás de escândalo e o governo finge que é normal. O povo está vendo.'};
+      else if(S.pop<35)m={g:'vuln',gn:'Famílias vulneráveis',c:'#e08a5a',who:'Dona Cida',reg:'Nacional',s:-1,tag:'Termômetro',
+        txt:'Aprovação em '+Math.round(S.pop)+'%. Na fila do mercado ninguém defende mais esse governo.'};
+      else if(S.treasury<0)m={g:'fin',gn:'Mercado financeiro',c:'#9fb6c9',who:'Analista de mercado',reg:'Nacional',s:-1,tag:'Termômetro',
+        txt:'Caixa no vermelho e a conta só cresce. Quem paga somos nós, com juros.'};
+      else if(S.infl>8)m={g:'trab',gn:'Trabalhadores',c:'#7fd6a6',who:'Seu Jorge',reg:'Nacional',s:-1,tag:'Termômetro',
+        txt:'Inflação de '+String(S.infl.toFixed(1)).replace('.',',')+'% comendo o salário. O mês acaba antes do dinheiro.'};
+      else if(S.pop>=55)m={g:'media',gn:'Classe média',c:'#c9b8e8',who:'Marina R.',reg:'Nacional',s:1,tag:'Termômetro',
+        txt:'Aprovação em '+Math.round(S.pop)+'%. Fazia tempo que o país não respirava assim.'};
+      else if(S.grp){
+        var ks=Object.keys(S.grp).sort(function(a,b){return S.grp[a]-S.grp[b]});
+        var pior=ks[0],melhor=ks[ks.length-1];
+        var nome=function(k){try{var g=GP.find(function(x){return x.k===k});return g?g.n:k}catch(e){return k}};
+        if(S.grp[pior]<42)m={g:pior,gn:nome(pior),c:'#e8c76a',who:'Voz da rua',reg:'Nacional',s:-1,tag:'Termômetro',
+          txt:nome(pior)+' são os mais insatisfeitos do país agora. O governo precisa ouvir esse lado.'};
+        else m={g:melhor,gn:nome(melhor),c:'#7fd6a6',who:'Voz da rua',reg:'Nacional',s:1,tag:'Termômetro',
+          txt:nome(melhor)+' estão contentes com o rumo do país. O clima na rua é de cautela boa.'};
+      }
+      if(m){m.y=S.year;m.likes=200+Math.round(Math.random()*900);m.re=20+Math.round(Math.random()*160);m.t=Date.now();
+        S.feed.unshift(m);if(S.feed.length>60)S.feed.pop();enfileirarSocial(m)}
+    }catch(e){}
+  }
+
+  /* ---------- pintura: card da fila + pilula + card social ---------- */
+  function pintar(){
+    try{
+      var modal=ocupadoModal();
+      var card=document.getElementById('ritmo-info');
+      var pilula=document.getElementById('ritmo-pilula');
+      document.body.classList.toggle('ritmo-esperando',!!(atual||fila.length));
+      if(!atual||modal){
+        if(card)card.remove();
+        if(pilula)pilula.remove();
+        document.body.classList.remove('ritmo-info-on');
+      }else if(minimizado){
+        if(card)card.remove();
+        document.body.classList.remove('ritmo-info-on');
+        if(!pilula){pilula=document.createElement('button');pilula.id='ritmo-pilula';document.body.appendChild(pilula);
+          pilula.onclick=function(){A.ritmoExpandir()}}
+        pilula.innerHTML='⏸ Informação esperando · tempo pausado · ler ▸';
+        pilula.setAttribute('aria-label','Ler a informação que está esperando');
+      }else{
+        if(pilula)pilula.remove();
+        document.body.classList.add('ritmo-info-on');
+        var restantes=fila.length;
+        var chave=atual.tipo+'|'+atual.txt+'|'+restantes;
+        if(!card||card.dataset.chave!==chave){
+          if(card)card.remove();
+          card=document.createElement('div');card.id='ritmo-info';card.dataset.chave=chave;
+          card.setAttribute('role','status');
+          card.innerHTML='<div class="ritmo-cab"><span>'+esc(atual.titulo)+'</span>'+
+            (restantes?'<span class="ritmo-fila-n">depois, mais '+restantes+'</span>':'')+'</div>'+
+            '<div class="ritmo-corpo">'+atual.html+'</div>'+
+            '<div class="ritmo-acoes"><button class="ritmo-agir" type="button">Agir primeiro</button>'+
+            '<button class="ritmo-proximo" type="button">Próximo ▸</button></div>'+
+            '<p class="ritmo-nota">⏸ Tempo pausado para você ler e agir.</p>';
+          document.body.appendChild(card);
+          card.querySelector('.ritmo-proximo').onclick=function(){A.ritmoProximo()};
+          card.querySelector('.ritmo-agir').onclick=function(){A.ritmoMinimizar()};
+        }
+      }
+      pintarSocial(modal);
+      /* relogio: aviso claro de que o tempo esta segurado */
+      var tk=document.getElementById('ms-tk');
+      if(tk&&S&&(atual||fila.length)&&!modal)
+        tk.textContent='⏸ Pausado para você ler — aperte Próximo e o tempo volta a correr';
+    }catch(e){}
+  }
+  function pintarSocial(modal){
+    var el=document.getElementById('ritmo-social');
+    var agora=Date.now();
+    /* nao compete com modal, painel, coach nem com a fila do Proximo */
+    var bloqueado=modal||painelAberto()||!!atual||!!fila.length||!jogando();
+    if(socialAtual&&agora>=socialAte){socialAtual=null;socialRespiroAte=agora+1200}
+    if(!socialAtual&&!bloqueado&&agora>=socialRespiroAte&&socialFila.length){
+      socialAtual=socialFila.shift();
+      socialAte=agora+7000; /* 7s: tempo de ler com calma */
+    }
+    if(bloqueado){
+      /* congela o relogio da noticia: volta com o tempo que faltava */
+      if(socialAtual&&socialRestante===null)socialRestante=Math.max(2500,socialAte-agora);
+      if(el)el.remove();
+      document.body.classList.remove('ritmo-social-on');
+      return;
+    }
+    if(socialAtual&&socialRestante!==null){socialAte=agora+socialRestante;socialRestante=null}
+    if(!socialAtual){
+      if(el)el.remove();
+      document.body.classList.remove('ritmo-social-on');
+      return;
+    }
+    document.body.classList.add('ritmo-social-on');
+    var m=socialAtual,ctx=m._ritmo||{};
+    var chave=(m.who||'')+'|'+m.txt;
+    if(el&&el.dataset.chave===chave)return;
+    if(el)el.remove();
+    el=document.createElement('div');el.id='ritmo-social';el.dataset.chave=chave;
+    el.setAttribute('role','status');el.title='Toque para dispensar';
+    var ini=String(m.who||'?').replace(/^AD · /,'').split(' ').slice(0,2).map(function(s){return s[0]||''}).join('').toUpperCase();
+    var humor=m.s>0?'▲ povo reagindo bem':m.s<0?'▼ povo reagindo mal':'● povo observando';
+    var termo='🌡️ '+humor+(ctx.pop!=null?' · aprovação '+ctx.pop+'%':'')+
+      (ctx.clima!=null?' · clima nas redes '+ctx.clima+'/100':'')+
+      (ctx.grupo!=null&&m.gn?' · '+esc(m.gn)+' '+ctx.grupo+'/100':'');
+    el.innerHTML='<div class="ritmo-social-cab"><span class="ritmo-av" style="background:'+esc(m.c||'#c9a24a')+'">'+esc(ini)+'</span>'+
+      '<span class="ritmo-quem"><b>'+esc(m.who||'Rede social')+'</b><small>'+esc((m.gn||'')+(m.reg?' · '+m.reg:''))+'</small></span>'+
+      (m.tag?'<span class="ritmo-tag">'+esc(m.tag)+'</span>':'')+'</div>'+
+      '<p class="ritmo-social-txt">'+esc(m.txt)+'</p>'+
+      '<div class="ritmo-termo">'+termo+'</div>'+
+      '<div class="ritmo-social-pe">♥ '+(m.likes||0)+' · ↺ '+(m.re||0)+'</div>';
+    el.onclick=function(){socialAtual=null;socialRestante=null;socialRespiroAte=Date.now()+1200;el.remove();
+      document.body.classList.remove('ritmo-social-on')};
+    document.body.appendChild(el);
+  }
+
+  /* render: captura toast antes de qualquer tela mostrar/sumir com ele */
+  try{
+    var _renderRitmo=render;
+    render=function(){
+      capturarToast();
+      var r=_renderRitmo.apply(this,arguments);
+      capturarDom();capturarTick();capturarRisco();pintar();
+      return r;
+    };
+  }catch(e){}
+  setInterval(function(){
+    capturarToast();capturarDom();capturarTick();capturarRisco();
+    termometroPeriodico();pintar();
+  },220);
+  /* drena rede social que ja estava esperando ao carregar */
+  try{
+    if(S&&S.live&&S.live.length){S.live.slice().forEach(enfileirarSocial);S.live=[]}
+  }catch(e){}
+  pintar();
+})();

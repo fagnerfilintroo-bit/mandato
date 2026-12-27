@@ -242,3 +242,18 @@ python3 -m http.server 8000
   telas. Sr. Mister e vice leem o sentido real da decisão: abrir
   investigação contra o próprio padrinho não gera mais fala invertida.
   Nada disso adiciona botão nem leitura nova para o jogador.
+
+- **Ritmo das informações**: nada pula rápido demais na tela. Avisos,
+  efeito da decisão, reação do Sr. Mister e do vice, gancho de fim de
+  mês, conquista, boletim/Copom e alerta de estabilidade entram numa
+  fila e aparecem um de cada vez, só quando você aperta **Próximo**.
+  Enquanto há informação esperando leitura, o relógio fica segurado —
+  dá tempo de ler com calma e fazer as mudanças e medidas necessárias
+  (o card pode ser minimizado para agir; a pílula lembra da leitura).
+  A única informação que passa sozinha é a **rede social**, o
+  termômetro do povo: os posts nascem das suas decisões, do grupo
+  social afetado e do momento do governo (aprovação, crise, obra,
+  escândalo), com o humor do povo no card. Um post por vez, inteiro
+  e sem corte, cerca de 7 segundos na tela com respiro entre um e
+  outro, some ao tocar e não compete com a fila, modal ou painel.
+  Vale para o Modo História e o Modo Livre.
