@@ -281,3 +281,19 @@ seguidas, as frases literais de "peso × coração" saíram (fica
 subentendido), criação e escolha de vice ficaram mais curtas e o
 jornal de fim de ano na História abre lúdico: manchete, foto e fala
 curta do Sr. Mister primeiro, colunas e números sob demanda.
+
+## O ciclo fecha (2026-12-27, v20)
+
+Teste jogando até o fim mostrou que nenhuma partida chegava a um dos
+4 finais: perder a eleição de 2030 virava oposição infinita, a
+História era quase impossível de vencer só decidindo e golpe
+encerrava sem a cena de Colapso. Correções, só na História (Livre
+intacto): derrota eleitoral fecha o enredo com final calculado pelo
+caminho (Queda honrosa, Vitória amarga ou Colapso — os atos 2 e 3
+são a recompensa de se reeleger); largada menos punida, plano do
+Heitor com efeito real na primeira decisão e dividendo anual de
+governar bem, para o leigo vencer decidindo bem sem dominar
+ferramentas; golpe, revolta, calote e demais fins internos caem na
+cena de Colapso com o legado registrado. Os beats roteirizados dos
+atos (Cerco, Congresso, Grande Crise, Noite do Planalto) nunca mais
+se perdem nas filas de ritmo/virada. Cache `mandato-v20`.

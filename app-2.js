@@ -4488,7 +4488,7 @@ render();
 // ===== V56: ritmo dos eventos (intervalo mínimo + fila), rostos nos eventos e nas redes, conquistas =====
 let INDAY=false;
 const absDay=()=>S.year*365+S.day;
-const URG=/impeachment|morre|coroa|golpe|tomou o poder|Orçamentária|STF abre|nuclear|armado/i;
+const URG=/impeachment|morre|coroa|golpe|tomou o poder|Orçamentária|STF abre|nuclear|armado|ATO \d|NOITE DO PLANALTO|cerco do Congresso|escreve do ex[íi]lio|Greve geral e o general|tempestade chega|Carta de Dona Neide|apresenta o plano|quer uma conversa a s[óo]s|CL[ÍI]MAX/i; /* beats da Historia nunca esperam na fila de eventos (v20: era assim que o final se perdia) */
 const _modal69=modal;
 modal=function(m){
   try{
@@ -9275,12 +9275,15 @@ body.onboarding #ms-stack{top:232px!important}
   function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
   var adiadasPendentes=[]; /* fora do save: opcoes tem funcoes que o JSON apaga */
   function decisao(m){return !!m&&(m.kind==='evento'&&m.ev&&m.ev.op&&m.ev.op.length)}
-  function imediato(m){return !!m&&(m.kind==='apuracao'||m.kind==='eleicao'||m.kind==='regime'||m.kind==='fim'||m.kind==='votacao')}
+  function imediato(m){return !!m&&(m.kind==='apuracao'||m.kind==='eleicao'||m.kind==='regime'||m.kind==='fim'||m.kind==='votacao'
+    /* beats roteirizados da Historia nunca sao adiados: adiar a Noite
+       do Planalto era perder o final da partida (v20) */
+    ||(m.ev&&/ATO \d|NOITE DO PLANALTO|O cerco do Congresso|escreve do ex[íi]lio|Greve geral e o general|A tempestade chega/.test(m.ev.t||'')))}
   function desempilharVirada(){
     if(!S||!S.modals||!S.modals.length)return;
     var fica=[],adiadas=[],guardados=[];
     S.modals.forEach(function(m){
-      if(imediato(m)||m.kind==='mesa'||m.kind==='glos'||m.tut){fica.push(m);return}
+      if(imediato(m)||m.kind==='mesa'||m.kind==='glos'||m.tut||m.mrFinal){fica.push(m);return} /* cena de final nunca vira aviso guardado (v20) */
       if(decisao(m)){
         if(!fica.some(decisao)&&!fica.some(imediato))fica.push(m);
         else adiadas.push(m);
@@ -9327,7 +9330,7 @@ body.onboarding #ms-stack{top:232px!important}
       var hoje=S.sched.filter(function(e){return e.t==='virada'&&e.d<=S.day});
       if(!hoje.length)return;
       if(S.modals&&S.modals.length){
-        hoje.forEach(function(e){e.d=S.day+7});
+        hoje.forEach(function(e){e.d=Math.min(340,S.day+7)}); /* teto: nao empurrar para alem do ano */
         return;
       }
       var e=hoje[0],m=adiadasPendentes[e.i];
@@ -9375,6 +9378,171 @@ body.onboarding #ms-stack{top:232px!important}
         h=h.replace('<div class="b">','<div class="b">'+card);
       }catch(e){}
       return h;
+    };
+  }catch(e){}
+  render();
+})();
+
+/* ===== V20: o ciclo fecha, a Historia e vencivel, Colapso nos fins internos (2026-12-27) =====
+   Teste ate o fim da v19: nenhuma partida chegou a um dos 4 finais.
+   Perder a eleicao de 2030 virava oposicao infinita (atos/final nunca
+   apareciam, campanha auto-resolvida nos bastidores), a Historia era
+   quase impossivel de vencer so decidindo e o golpe encerrava sem a
+   cena de Colapso. Correcoes, so na Historia (Livre intacto):
+   1) derrota em 2030 fecha o enredo com final calculado (Queda
+      honrosa/Vitoria amarga/Colapso conforme o caminho) - os atos
+      2/3 sao a recompensa de se reeleger, nao um limbo;
+   2) largada menos punida, plano do Heitor com dentes e dividendo
+      anual de governar bem, para o leigo vencer decidindo bem;
+   3) golpe/revolta/calote e demais game overs internos caem na
+      cena de Colapso com o legado registrado. */
+(function(){
+  function hist(){try{return !!(S&&S.cp&&!S.cp.fim)}catch(e){return false}}
+  function enr(){if(!S.enredo)S.enredo={meios:{construtor:0,negociador:0,pulso:0,visionario:0},climax:false,final:null,decisoes:0};return S.enredo}
+  var FINAIS20={
+    legado:{arte:'fim_legado',pose:'mr_comemora',tit:'FINAL · LEGADO',fala:'Olhe essa multidão. O seu nome ficou na História — e eu tive a honra de apresentar.',vice:'Eu sabia. Você ouviu o país — e ele respondeu.'},
+    amarga:{arte:'fim_amarga',pose:'mr_preocupa',tit:'FINAL · VITÓRIA AMARGA',fala:'Você venceu. Mas olhe o custo na mesa: a conta ficou, a divisão ficou. Vitória também tem preço.',vice:'Vencemos. Só não me peça para sorrir hoje.'},
+    honrosa:{arte:'fim_honrosa',pose:'mr_apresenta',tit:'FINAL · QUEDA HONROSA',fala:'Não foi a vitória. Mas desça essa rampa de cabeça erguida: o país que você entrega é melhor do que o que você pegou.',vice:'Perdemos a eleição. Não perdemos a dignidade.'},
+    colapso:{arte:'fim_colapso',pose:'mr_preocupa',tit:'FINAL · COLAPSO',fala:'Eu avisei em cada capítulo. A cortina fecha agora — toda escolha, um dia, cobra.',vice:'Eu tentei avisar. Não deu.'}
+  };
+  function cenaFinal(qual,extra){
+    var e=enr();if(e.final)return false;
+    var f=FINAIS20[qual]||FINAIS20.honrosa;
+    e.final=qual;if(S.cp)S.cp.fim=true;
+    var cena={kind:'texto',ic:'estrela',titulo:f.tit,mrFinal:f.arte,mrPose:f.pose,
+      mrFala:f.fala,mrVice:f.vice,mrMeio:'Sem final certo: só consequência.',
+      txt:'<b>'+f.tit+'</b><br>'+(extra?extra+'<br>':'')+
+        'Popularidade '+Math.round(S.pop)+'% · dívida '+Math.round(S.debt/S.pib*100)+'% do PIB · escândalo '+Math.round(S.scandal)+'.<br>'+
+        '<span class="mute">O Modo História se fecha aqui.</span>'};
+    /* antes do modal de fim: fechar o fim reinicia o jogo, a cena
+       do legado precisa ser vista primeiro */
+    /* governo caiu: nada de decidir evento pendente antes do legado.
+       Fila limpa - cena do Colapso, depois o modal de fim. */
+    S.modals=(S.modals||[]).filter(function(m){return m.kind==='fim'});
+    S.modals.unshift(cena);
+    try{addLog(f.tit+' — enredo concluído.','e')}catch(err){}
+    return true;
+  }
+  /* 1) derrota eleitoral na Historia fecha o enredo (nunca oposicao infinita) */
+  try{
+    var _ap20=applyPres;
+    applyPres=function(pr){
+      try{
+        if(hist()&&!S.opp&&pr&&pr.win&&pr.win.i!==0){
+          var w=pr.win,nome=w.nome,sig=(S.parties[w.i]||{}).sigla||'';
+          S.pop=Math.min(S.pop-2,46);clampAll();
+          addLog(nome+' ('+sig+') venceu a eleição presidencial. A História se fecha com a entrega da faixa.','bad');
+          /* cpFinal calcula o final pelo caminho (honrosa/amarga/colapso)
+             e a camada do enredo mostra a cena dos 4 finais */
+          cpFinal('const');
+          var e=enr();
+          if(!e.final)cenaFinal(S.pop<22||S.scandal>70||S.debt/S.pib>1.6?'colapso':(S.pop>=42?'amarga':'honrosa'),
+            nome+' ('+sig+') venceu a eleição. Você entrega a faixa.');
+          S.over=true;
+          render();return;
+        }
+      }catch(err){console.error(err)}
+      return _ap20.apply(this,arguments);
+    };
+  }catch(e){}
+  /* final da Historia encerra a partida: depois da cena final nao
+     segue governando como se nada tivesse acabado */
+  try{
+    var _cf20=cpFinal;
+    cpFinal=function(){var r=_cf20.apply(this,arguments);
+      try{if(S&&S.enredo&&S.enredo.final){
+        /* um final so: a cena dos 4 finais (FINAL \u00b7) substitui o
+           modal roteirizado antigo (FINAL:) e nenhum modal de eleicao
+           ja decidida sobra atras da cena */
+        var cena=(S.modals||[]).filter(function(m){return /^FINAL \u00b7/.test(m.titulo||'')})[0];
+        S.modals=(S.modals||[]).filter(function(m){
+          return m!==cena&&!(/^FINAL:/.test(m.titulo||'')||m.kind==='analise')});
+        /* cena por ultimo: o clique que disparou o final ainda vai
+           remover o modal da frente (eleicao/Noite) ao terminar */
+        if(cena)S.modals.push(cena);
+        S.over=true;render()}}catch(e){}
+      return r};
+  }catch(e){}
+  /* 3) game overs internos caem na cena de Colapso */
+  var RX_COLAPSO=/golpe|calote|revolta|popula[çc][ãa]o tomou|deposto|impeachment|guerra civil|extin[çc][ãa]o|destitu[íi]do|revolu[çc][ãa]o|desastre|queda/i;
+  try{
+    var _eg20=endGame;
+    endGame=function(t,x){
+      var r=_eg20.apply(this,arguments);
+      try{
+        if(hist()&&!(S.cp&&S.cp.fin)&&RX_COLAPSO.test(String(t||'')))
+          cenaFinal('colapso',String(t||''));
+      }catch(err){}
+      return r;
+    };
+  }catch(e){}
+  try{
+    var _cr20=crises;
+    crises=function(){
+      var antes=S&&S.over;
+      var r=_cr20.apply(this,arguments);
+      try{
+        if(!antes&&S&&S.over&&hist()&&!(S.cp&&S.cp.fin)){
+          var m=(S.modals||[]).filter(function(x){return x.kind==='fim'})[0];
+          cenaFinal('colapso',m?m.titulo:'O governo caiu.');
+        }
+      }catch(err){}
+      return r;
+    };
+  }catch(e){}
+  /* 2) Historia vencivel pelo leigo: largada e plano do Heitor */
+  try{
+    var _mv20=A.mrVice;
+    A.mrVice=function(chave){
+      var r=_mv20.apply(this,arguments);
+      try{
+        if(hist()&&S.year===2026&&!S._v20){
+          S._v20=1;
+          /* crise herdada, mas nao sentenca: da para governar */
+          S.pop=46;S.treasury=40;S.debt=820;S.infl=8.4;S.scandal=16;
+          S.elite=Math.max(S.elite,50);S.mil=Math.max(S.mil,54);
+          S.cred=Math.max(S.cred||70,76);
+          clampAll();try{S.cp.s0=cpSnap()}catch(err){}
+          (S.modals||[]).forEach(function(m){
+            if(m.kind==='evento'&&m.ev&&/apresenta o plano/.test(m.ev.t||'')){
+              m.ev.txt=m.ev.txt.replace('caixa quase vazio, inflação em 9,5% e dívida em 88% do PIB',
+                'caixa apertado, inflação em 8,4% e dívida em 82% do PIB');
+              /* o plano tem dentes: a primeira decisao move o pais de verdade */
+              m.ev.op=[
+                {t:'Ajuste duro: cortar já, o povo sofre agora e o mercado respira (caixa ++, inflação -, popularidade -)',f:function(){S.treasury+=35;S.infl-=1.6;S.pop-=3;S.elite+=5;S.cred=Math.min(100,(S.cred||70)+6);S.cp.fl.min='duro';cpLog('Você escolheu o ajuste duro.')}},
+                {t:'Gradualismo: cortar aos poucos e negociar (equilibrado)',f:function(){S.treasury+=18;S.infl-=.8;S.pop+=1;S.cred=Math.min(100,(S.cred||70)+3);S.cp.fl.min='grad';cpLog('Você escolheu o gradualismo.')}},
+                {t:'Gastar para crescer: aposta no crescimento (popularidade +, dívida e inflação +)',f:function(){S.treasury-=6;S.debt+=25;S.infl+=.8;S.pop+=5;S.cp.fl.min='gasto';cpLog('Você escolheu gastar para crescer.')}}];
+            }
+          });
+          render();
+        }
+      }catch(err){console.error(err)}
+      return r;
+    };
+  }catch(e){}
+  /* dividendo anual de governar bem (so Historia, fora da oposicao):
+     o plano do Heitor executado pelo ministerio e o povo sentindo a
+     melhora - decidir bem precisa aparecer no placar do leigo. */
+  try{
+    var _cy20=closeYear;
+    closeYear=function(){
+      var r=_cy20.apply(this,arguments);
+      try{
+        if(hist()&&!S.opp&&!S.over){
+          var plano=(S.cp.fl&&S.cp.fl.min)||'grad';
+          var alivio=plano==='duro'?36:plano==='grad'?32:10;
+          S.debt=Math.max(0,S.debt-alivio);
+          var d=0;
+          if(S.scandal<40)d+=0.7;
+          if(S.infl<8)d+=0.6;else if(S.infl>=9.5)d-=.5;
+          if(S.treasury>0){d+=.5;S.cred=Math.min(100,(S.cred||70)+2)}
+          if(S.unemp<8.5)d+=.4;
+          S.pop=clamp(S.pop+d,0,100);
+          if(d>0)addLog('O povo sentiu o ano: aprovação +' + d.toFixed(1).replace('.',',') + ' com o plano em execução.','good');
+          clampAll();render();
+        }
+      }catch(err){}
+      return r;
     };
   }catch(e){}
   render();
