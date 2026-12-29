@@ -1121,3 +1121,40 @@ body.aut-tour-on .aut-hl{position:relative;z-index:2}
 button:active,.card:active,.aut-card:active{transform:scale(.985);filter:brightness(1.18)}
 button,.card,.aut-card{transition:transform .08s ease,filter .08s ease,border-color .12s ease}
 @media (prefers-reduced-motion:reduce){button:active,.card:active,.aut-card:active{transform:none}}
+
+/* ===== Painéis em tela grande (29/12/2026) =====
+   Pedido do Fagner: "Abra em tela grande também". No celular o painel
+   ocupa quase toda a altura útil, sem espremer os controles nem ficar
+   atrás da barra inferior; em tela grande abre largo e confortável,
+   centrado, sem virar coluna estreita nem esticar até perder elegância.
+   O cabeçalho (com Fechar) fica fora da área rolável, sempre visível. */
+.ms-panel>.h{flex:none}
+.ms-panel>.b{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+@media(max-width:899px){
+  body.in-mesa .ms .ms-panel,body.in-mesa .ms .ms-panel.fis,
+  body.in-mesa .ms .ms-panel.cod,body.in-mesa .ms .ms-panel.big,
+  body.mr-historia .ms-panel,body.mr-historia .ms-panel.big{
+    top:calc(88px + env(safe-area-inset-top,0px))!important;
+    bottom:calc(64px + env(safe-area-inset-bottom,0px))!important;
+    left:6px!important;right:6px!important;width:auto!important;
+    height:calc(100dvh - 152px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;
+    max-height:none!important;transform:none!important;
+    border-radius:18px 18px 12px 12px}
+  .ms-panel .b{padding-bottom:18px}
+}
+@media(min-width:900px){
+  body.in-mesa .ms .ms-panel,body.in-mesa .ms .ms-panel.cod{
+    top:calc(64px + env(safe-area-inset-top,0px))!important;
+    bottom:calc(72px + env(safe-area-inset-bottom,0px))!important;
+    left:0!important;right:0!important;margin-inline:auto!important;
+    width:min(780px,calc(100vw - 120px))!important;
+    height:calc(100dvh - 136px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;
+    max-height:none!important;transform:none!important;
+    border-radius:16px}
+  body.in-mesa .ms .ms-panel.fis,body.in-mesa .ms .ms-panel.big{
+    width:min(1020px,calc(100vw - 120px))!important}
+  body.in-mesa .ms .ms-panel.cod{width:min(680px,calc(100vw - 120px))!important}
+  .ms-panel>.b{padding:14px 18px 20px}
+  .modal>div{max-width:min(760px,calc(100vw - 48px))}
+}

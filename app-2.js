@@ -4004,7 +4004,7 @@ function fisPanel(){
   const tax=FTX.map(([k,n])=>{const r=TXR[k];return `<div style="margin:6px 0"><div class="row small" style="justify-content:space-between"><span>${n}</span><b class="mono" data-out>${S.tx[k].toLocaleString('pt-BR',{maximumFractionDigits:2})}%</b></div><input type="range" min="${r[0]}" max="${r[1]}" step="${r[2]}" value="${S.tx[k]}" data-range="tx:${k}" data-suf="%" aria-label="${n}"></div>`}).join('');
   return `<div class="ms-panel fis"><div class="h"><h2>Política fiscal</h2><div class="row" style="gap:6px"><button data-act="undo" aria-label="Desfazer">↶ Desfazer</button><button data-act="mesa_p" data-arg="fis">Fechar</button></div></div><div class="b">
    <div class="ms-kps">${kp('Receita',f1(rec)+'%')}${kp('Despesa primária',f1(prim)+'%')}${kp('Resultado primário',(prima>=0?'+':'')+f2(prima)+'%',prima>=-.5?'up':'dn')}${kp('Resultado nominal',(res>=0?'+':'')+f2(res)+'%',res>=-3?'up':'dn')}${kp('Dívida/PIB',f0(div)+'%',div>90?'dn':'')}${kp('Crescimento',f1(S.growth)+'%',S.growth>=1?'up':'dn')}</div>
-   <div class="ms-cols"><div><h3>Gastos (% do PIB)</h3>${bud}</div><div><h3>Impostos</h3>${tax}<h3 style="margin-top:14px">Para onde vai o orçamento</h3>${fisDonut()}<h3 style="margin-top:14px">Histórico</h3>${fisSpark('Crescimento do PIB',sr.growth,'#58b88a','%')}${fisSpark('Dívida/PIB',sr.debt,'#d9534f','%')}${fisSpark('Receita',sr.rev,'#4f9bc9','%')}${fisSpark('Despesa primária',sr.spend,'#e3ab3c','%')}</div></div>
+   <div class="ms-cols"><div><h3>Gastos (% do PIB)</h3>${bud}</div><div><h3>Impostos</h3>${tax}<h3 style="margin-top:14px">Para onde vai o orçamento</h3><div class="fis-donut">${fisDonut()}</div><h3 style="margin-top:14px">Histórico</h3>${fisSpark('Crescimento do PIB',sr.growth,'#58b88a','%')}${fisSpark('Dívida/PIB',sr.debt,'#d9534f','%')}${fisSpark('Receita',sr.rev,'#4f9bc9','%')}${fisSpark('Despesa primária',sr.spend,'#e3ab3c','%')}</div></div>
    <p class="small mute" style="margin:8px 0 0">Tudo se liga: mais gasto social agrada o povo e pesa no caixa; imposto alto sobre o topo reduz a desigualdade e irrita a elite; corte de saúde e educação cobra a conta depois. Mudanças valem na hora e dá para desfazer.</p></div></div>`;
 }
 const fs56=document.createElement('style');
@@ -10906,6 +10906,43 @@ body.onboarding #ms-stack{top:232px!important}
     el.dispatchEvent(new Event('input',{bubbles:true}));
     el.dispatchEvent(new Event('change',{bubbles:true}));
   }
+  /* Ajuste no lugar (29/12/2026): Fagner relatou que tocar em +/−
+     apagava a tela e mudava — o change chamava render() e o painel
+     inteiro era reconstruído (com a animação de abertura de novo).
+     Agora o render desse ajuste é suprimido (ver camada de desempenho
+     no fim do arquivo) e só mostrador, trilha e totais mudam aqui. */
+  function atualizaFis(el){
+    var panel=el.closest&&el.closest('.ms-panel.fis');
+    if(!panel||typeof project!=='function'||!window.S&&typeof S==='undefined')return;
+    try{
+      /* valores pendentes dos sliders entram numa projeção temporária,
+         para os totais acompanharem também durante o arrasto */
+      var budBak=Object.assign({},S.budget), txBak=Object.assign({},S.tx);
+      var sliders=panel.querySelectorAll('input[data-range]');
+      for(var i=0;i<sliders.length;i++){
+        var rg=sliders[i].dataset.range||'';
+        if(rg.indexOf('bud:')===0)S.budget[rg.slice(4)]=+sliders[i].value;
+        else if(rg.indexOf('tx:')===0)S.tx[rg.slice(3)]=+sliders[i].value;
+      }
+      var p=project(), prim=primaryPct(), rec=p.rev/S.pib*100;
+      var prima=(p.rev-primBi())/S.pib*100, res=(p.rev-p.spend)/S.pib*100;
+      var donut=panel.querySelector('.fis-donut');
+      if(donut&&typeof fisDonut==='function')donut.innerHTML=fisDonut();
+      S.budget=budBak; S.tx=txBak;
+      var vals={'Receita':[f1(rec)+'%',''],
+        'Despesa primária':[f1(prim)+'%',''],
+        'Resultado primário':[(prima>=0?'+':'')+f2(prima)+'%',prima>=-.5?'up':'dn'],
+        'Resultado nominal':[(res>=0?'+':'')+f2(res)+'%',res>=-3?'up':'dn']};
+      var kps=panel.querySelectorAll('.ms-kp');
+      for(var j=0;j<kps.length;j++){
+        var rot=kps[j].querySelector('span'), val=kps[j].querySelector('b');
+        if(rot&&val&&vals[rot.textContent]){
+          val.textContent=vals[rot.textContent][0];
+          val.className=vals[rot.textContent][1];
+        }
+      }
+    }catch(e){try{S.budget=budBak;S.tx=txBak}catch(_){}}
+  }
   function enhance(el){
     if(el.dataset.ctl)return;
     el.dataset.ctl='1';
@@ -10957,27 +10994,40 @@ body.onboarding #ms-stack{top:232px!important}
         else if(/^(tx|tc|tp|cap|tgt):/.test(rg))out.textContent=(el.dataset.pre||'')+(+el.value).toLocaleString('pt-BR',{maximumFractionDigits:2})+(el.dataset.suf||'');
         else out.textContent=el.value+(rg==='setupIdeo'?'':'%');
       }
-      /* totais da tela fiscal reagem durante o arrasto de gastos */
-      if(rg.indexOf('bud:')===0){
-        var panel=el.closest('.ms-panel.fis');
-        if(panel){
-          var soma=0, sliders=panel.querySelectorAll('input[data-range^="bud:"]');
-          for(var i=0;i<sliders.length;i++)soma+=+sliders[i].value;
-          var kps=panel.querySelectorAll('.ms-kp'), rec=null;
-          for(var j=0;j<kps.length;j++){
-            var rot=kps[j].querySelector('span'), val=kps[j].querySelector('b');
-            if(!rot||!val)continue;
-            if(rot.textContent==='Receita')rec=parseFloat(val.textContent.replace(',','.'));
-            if(rot.textContent==='Despesa primária')val.textContent=soma.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';
-            if(rot.textContent==='Resultado primário'&&rec!==null){
-              var rp=rec-soma;
-              val.textContent=(rp>=0?'+':'')+rp.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';
-              val.className=rp>=-.5?'up':'dn';
+      /* totais da tela fiscal reagem no lugar, sem reconstruir o painel */
+      atualizaFis(el);
+    });
+    /* depois que o handler do jogo grava o valor: se o teto de gastos
+       barrou, o controle volta ao valor real; totais conferem no lugar.
+       Nenhum render aqui — o painel, a rolagem e o dedo ficam onde estão. */
+    el.addEventListener('change',function(){
+      /* espera o handler do jogo (no document) gravar o valor primeiro */
+      setTimeout(function(){confereAjuste(el,wrap)},0);
+    });
+    function confereAjuste(el,wrap){
+      var rg=el.dataset.range||'';
+      try{
+        if(rg.indexOf('bud:')===0&&typeof S!=='undefined'&&S&&S.budget){
+          var real=S.budget[rg.slice(4)];
+          if(Math.abs(real-(+el.value))>.001){
+            el.value=real; fill(el);
+            var box=wrap.parentElement, out=box?box.querySelector('[data-out]'):null;
+            if(out)out.textContent=(+real).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'% do PIB';
+          }
+          /* barra de composição do orçamento acompanha sem reconstruir */
+          var seats=document.querySelectorAll('.seats>div[title]');
+          for(var i=0;i<seats.length;i++){
+            var m=/^(.*): ([\d.,]+)%$/.exec(seats[i].title);
+            if(m&&typeof CATS!=='undefined'){
+              var c=CATS.filter(function(x){return x.nome===m[1]})[0];
+              if(c){seats[i].style.width=S.budget[c.k]+'%';
+                seats[i].title=c.nome+': '+f2(S.budget[c.k])+'%';}
             }
           }
         }
-      }
-    });
+      }catch(e){}
+      atualizaFis(el);
+    }
     fill(el);
   }
   function scan(root){
@@ -11012,8 +11062,21 @@ body.onboarding #ms-stack{top:232px!important}
      está aberto (classe no body) e retomam ao fechar.
    As artes embutidas ficam intactas, por decisão do Fagner. */
 (function(){
-  var renderOrig=render, agendado=false;
+  var renderOrig=render, agendado=false, ajusteSlider=false;
+  /* ajustar slider (+/− ou arrasto) não reconstrói a tela: o handler do
+     jogo chama render() no fim do change e o painel piscava/apagava a
+     cada toque (relato do Fagner). Mostrador e totais já mudam no lugar
+     na camada dos controles; aqui só o render desse ajuste é segurado.
+     Qualquer outro render (fechar, desfazer, decisão, virada) segue normal. */
+  document.addEventListener('change',function(ev){
+    var t=ev.target;
+    if(t&&t.matches&&t.matches('input[type=range][data-range]')){
+      ajusteSlider=true;
+      setTimeout(function(){ajusteSlider=false},0);
+    }
+  },true);
   render=function(){
+    if(ajusteSlider)return;
     if(agendado)return;
     agendado=true;
     /* rAF: o navegador pinta o feedback do toque antes da reconstrução */
