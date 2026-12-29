@@ -9809,8 +9809,8 @@ body.onboarding #ms-stack{top:232px!important}
    {zoom:0,abre:'sala',olha:'Você entrou na sala: tempo pausado e todas as ferramentas para arrumar a casa.',hl:'#sala-btn',t:'Sala de Planejamento',d:'Precisa pensar? Toque em Planejamento: o tempo pausa pelo tempo que você quiser, você arruma orçamento, Congresso, agenda e cidade com calma, e sai pelo botão. Sem custo — e nenhuma decisão salta lá dentro.'},
    {zoom:-1,abre:'fim',olha:'',hl:'#aut-tour .aut-btn-pri',t:'Eleição e final',d:'Em 2030 o povo vota no que você fez: promessa cumprida vira voto, quebrada vira munição do adversário. Não há final certo — só consequência. Pronto, {T}: o mandato começa.'}
   ];
-  function tourVisto(){try{return !!localStorage.getItem('mandato_tour_v21')}catch(e){return false}}
-  function marcaTour(){try{localStorage.setItem('mandato_tour_v21','1')}catch(e){}}
+  function tourVisto(){try{return !!localStorage.getItem('mandato_tour_v25')}catch(e){return false}}
+  function marcaTour(){try{localStorage.setItem('mandato_tour_v25','1')}catch(e){}}
   function depoisDaPosse(){
     if(!S)return;
     S.mapZoom=-1;S.selC='';S.mesaOpen=true;
