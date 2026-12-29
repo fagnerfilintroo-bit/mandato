@@ -8616,7 +8616,7 @@ body.onboarding #ms-stack{top:232px!important}
     var _mpZe=A.mesa_p;
     A.mesa_p=function(k){
       try{
-        var LIB={'tab:poder':2028,'tab:graf':2030,'tab:cong':2027,'tab:partido':2027,pol:2027,cong:2027,mun:2029};
+        var LIB={'tab:poder':2026,'tab:graf':2026,'tab:cong':2026,'tab:partido':2026,pol:2026,cong:2026,mun:2026}; /* v25: nenhum sistema travado */
         var NOMES={'tab:poder':'Poder','tab:graf':'Gráficos','tab:cong':'Congresso','tab:partido':'Partido',pol:'Política',cong:'Congresso',mun:'Mundo'};
         if(historia()&&LIB[k]!=null&&S.year<LIB[k]){
           S.toast='Sr. Mister: "'+NOMES[k]+' entra em cena em '+LIB[k]+'. Um ato de cada vez, '+trat()+'."';
@@ -9796,18 +9796,18 @@ body.onboarding #ms-stack{top:232px!important}
 
   /* ---------- tour do Sr. Mister por todos os sistemas ---------- */
   var TOUR=[
-   {zoom:-1,t:'O globo é o mundo',d:'Este é o planeta. Toque num país para negociar comércio e acordos. Toque no Brasil para descer ao mapa. Nada aqui está travado, {T}.'},
-   {zoom:0,t:'O mapa é a federação',d:'27 estados, 27 governadores. Toque num estado para ver o povo, os problemas e as obras de lá. Governador aliado amortece crise; governador esquecido cobra depois.'},
-   {zoom:0,t:'A cidade é onde o povo mora',d:'Descendo mais um zoom você entra na cidade: constrói hospital, escola, moradia. Obra com seu nome muda a vida de quem mora ali — e a eleição.'},
-   {zoom:0,hl:'[data-act="mesa_p"][data-arg="fis"],[data-act="mesa_p"][data-arg="orc"]',t:'Orçamento e caixa',d:'Aqui você decide onde o dinheiro vai. Caixa vazio e dívida alta cobram juros de cada decisão. O plano do Heitor, da Fazenda, chega já já.'},
-   {zoom:0,hl:'[data-act="mesa_p"][data-arg="cong"],[data-act="mesa_p"][data-arg="pol"]',t:'Congresso e coalizão',d:'Lei e PEC passam pelo Congresso. Base fechada aprova; base rachada derruba — e cobra emenda, ministério, silêncio.'},
-   {zoom:0,hl:'[data-act="mesa_p"][data-arg="orc"]',t:'Gabinete e ministérios',d:'Ministro bom faz a pasta andar; ministro fraco trava e vaza. Você pode trocar — a conta vem em relação com o partido dele.'},
-   {zoom:0,hl:'#aut-barra',t:'Sua agenda fica aqui',d:'Os três selos são suas promessas da posse. Verde andando, vermelho travada. O jornal e o povo vão citar cada uma pelo nome.'},
-   {zoom:0,hl:'#aut-iniciativa-btn',t:'Tomar iniciativa',d:'Você não só responde: chama o universo. Capital político é escasso — começa com 3, ganha 1 por semestre. Iniciativa boa também cria problema novo.'},
-   {zoom:0,t:'Decisões têm peso',d:'Problema grave pausa o tempo e mostra o peso antes de assinar: leve, pesada ou histórica, quem sente primeiro e se tem volta. São raras — o resto do tempo, o país anda sozinho.'},
-   {zoom:0,hl:'[data-act="mesa_p"][data-arg="not"],[data-act="noticias"]',t:'Jornal e rede social',d:'O termômetro do povo passa sozinho, sem travar você. Na virada do ano, o Jornal da República faz a conta das suas promessas.'},
-   {zoom:0,hl:'#sala-btn',t:'Sala de Planejamento',d:'Precisa pensar? Toque em Planejamento: o tempo pausa pelo tempo que você quiser, você arruma orçamento, Congresso, agenda e cidade com calma, e sai pelo botão. Sem custo — e nenhuma decisão salta lá dentro.'},
-   {zoom:-1,t:'Eleição e final',d:'Em 2030 o povo vota no que você fez: promessa cumprida vira voto, quebrada vira munição do adversário. Não há final certo — só consequência. Pronto, {T}: o mandato começa.'}
+   {zoom:-1,abre:'globo',olha:'Olhe o planeta: Brasil em destaque, rotas e países para negociar.',hl:'.ms-lay [data-act="mapZoom"][data-arg="-1"]',t:'O globo é o mundo',d:'Este é o planeta. Toque num país para negociar comércio e acordos. Toque no Brasil para descer ao mapa. Nada aqui está travado, {T}.'},
+   {zoom:0,abre:'mapa',olha:'Olhe os 27 estados: cada um tem governador, humor e problema próprio.',hl:'.ms-lay [data-act="mapZoom"][data-arg="0"]',t:'O mapa é a federação',d:'27 estados, 27 governadores. Toque num estado para ver o povo, os problemas e as obras de lá. Governador aliado amortece crise; governador esquecido cobra depois.'},
+   {zoom:0,abre:'cidade',olha:'Olhe a cidade viva: gente, escola, hospital e os lotes onde você constrói.',hl:'.ms-lay [data-act="mapZoom"][data-arg="2"]',t:'A cidade é onde o povo mora',d:'É neste botão, Cidade. Descendo mais um zoom você entra na cidade: constrói hospital, escola, moradia. Obra com seu nome muda a vida de quem mora ali — e a eleição.'},
+   {zoom:0,abre:'orcamento',olha:'Olhe caixa, dívida e para onde o dinheiro vai. Pode rolar para ver tudo.',hl:'.ms-bar [data-act="mesa_p"][data-arg="fis"]',t:'Orçamento e caixa',d:'É neste botão, Orçam. Aqui você decide onde o dinheiro vai. Caixa vazio e dívida alta cobram juros de cada decisão. O plano do Heitor, da Fazenda, chega já já.'},
+   {zoom:0,abre:'congresso',olha:'Olhe a base e os partidos: é aqui que lei e PEC passam ou caem.',hl:'.ms-bar [data-act="mesa_p"][data-arg="tab:cong"]',t:'Congresso e coalizão',d:'É neste botão, Congr. Lei e PEC passam pelo Congresso. Base fechada aprova; base rachada derruba — e cobra emenda, ministério, silêncio.'},
+   {zoom:0,abre:'gabinete',olha:'Olhe seus ministros: quem segura a pasta e quem é o elo fraco.',hl:'.ms-bar [data-act="mesa_p"][data-arg="tab:orc"]',t:'Gabinete e ministérios',d:'É neste botão, Gabin. Ministro bom faz a pasta andar; ministro fraco trava e vaza. Você pode trocar — a conta vem em relação com o partido dele.'},
+   {zoom:0,abre:'agenda',olha:'Estas são as suas três promessas da posse. O país vai cobrar cada uma.',hl:'.aut-selos',t:'Sua agenda fica aqui',d:'Os três selos são suas promessas da posse. Verde andando, vermelho travada. O jornal e o povo vão citar cada uma pelo nome.'},
+   {zoom:0,abre:'iniciativa',olha:'Olhe o catálogo e seu capital político. No tutorial é só olhar — gastar fica para o mandato.',hl:'#aut-iniciativa-btn',t:'Tomar iniciativa',d:'Você não só responde: chama o universo. Capital político é escasso — começa com 3, ganha 1 por semestre. Iniciativa boa também cria problema novo.'},
+   {zoom:0,abre:'decisoes',olha:'Olhe os indicadores no topo: decisão pesada mexe neles, e a cena mostra o peso antes.',hl:'.ms-top',t:'Decisões têm peso',d:'Problema grave pausa o tempo e mostra o peso antes de assinar: leve, pesada ou histórica, quem sente primeiro e se tem volta. São raras — o resto do tempo, o país anda sozinho.'},
+   {zoom:0,abre:'jornal',olha:'Olhe o termômetro do povo: notícias, humor e o que falam do governo.',hl:'.ms-bar [data-act="mesa_p"][data-arg="menu"]',t:'Jornal e rede social',d:'Fica dentro deste botão, Mais, em Notícias e povo. O termômetro do povo passa sozinho, sem travar você. Na virada do ano, o Jornal da República faz a conta das suas promessas.'},
+   {zoom:0,abre:'sala',olha:'Você entrou na sala: tempo pausado e todas as ferramentas para arrumar a casa.',hl:'#sala-btn',t:'Sala de Planejamento',d:'Precisa pensar? Toque em Planejamento: o tempo pausa pelo tempo que você quiser, você arruma orçamento, Congresso, agenda e cidade com calma, e sai pelo botão. Sem custo — e nenhuma decisão salta lá dentro.'},
+   {zoom:-1,abre:'fim',olha:'',hl:'#aut-tour .aut-btn-pri',t:'Eleição e final',d:'Em 2030 o povo vota no que você fez: promessa cumprida vira voto, quebrada vira munição do adversário. Não há final certo — só consequência. Pronto, {T}: o mandato começa.'}
   ];
   function tourVisto(){try{return !!localStorage.getItem('mandato_tour_v21')}catch(e){return false}}
   function marcaTour(){try{localStorage.setItem('mandato_tour_v21','1')}catch(e){}}
@@ -9819,10 +9819,127 @@ body.onboarding #ms-stack{top:232px!important}
     if(!tourVisto()){S.tour={i:0};S.speed=0;S.userPause=true;render();pintaTour()}
     else comecaMandato();
   }
+  function limpaSpot(){
+    var sp=document.getElementById('aut-spot');if(sp)sp.remove();
+    document.querySelectorAll('.aut-hl').forEach(function(e){e.classList.remove('aut-hl')});
+    document.body.style.removeProperty('--aut-tour-h');
+  }
+  function posicionaSpot(){
+    if(!S||!S.tour||S.tour.imerso)return;
+    var st=TOUR[S.tour.i];if(!st||!st.hl)return;
+    var d=document.getElementById('aut-tour');
+    if(d)document.body.style.setProperty('--aut-tour-h',(d.offsetHeight+14)+'px');
+    var el=document.querySelector(st.hl);
+    var sp=document.getElementById('aut-spot');
+    if(!el){if(sp)sp.remove();return}
+    try{el.scrollIntoView({block:'nearest',inline:'nearest'})}catch(e){}
+    var r=el.getBoundingClientRect();
+    if(!r.width||!r.height){if(sp)sp.remove();return}
+    if(!sp){sp=document.createElement('div');sp.id='aut-spot';
+      sp.innerHTML='<div class="aut-spot-anel"></div><div class="aut-spot-seta" aria-hidden="true">👆</div><div class="aut-spot-rotulo">Toque para abrir</div>';
+      /* tocar no brilho FAZ ACONTECER: abre o sistema de verdade
+         numa sessao de imersao guiada, tempo parado */
+      sp.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();entraImersao()});
+      document.body.appendChild(sp);}
+    var pad=6,x=Math.max(4,r.left-pad),y=Math.max(4,r.top-pad);
+    var w=Math.min(window.innerWidth-8,r.width+pad*2),h=r.height+pad*2;
+    var anel=sp.querySelector('.aut-spot-anel');
+    anel.style.left=x+'px';anel.style.top=y+'px';anel.style.width=w+'px';anel.style.height=h+'px';
+    anel.style.borderRadius=(h>90?18:999)+'px';
+    var seta=sp.querySelector('.aut-spot-seta'),rot=sp.querySelector('.aut-spot-rotulo');
+    var cx=Math.max(28,Math.min(window.innerWidth-28,x+w/2));
+    var abaixo=y+h+34<window.innerHeight-(d?d.offsetHeight+20:180);
+    seta.style.left=cx+'px';
+    seta.style.top=(abaixo?y+h+2:Math.max(2,y-38))+'px';
+    seta.style.transform=abaixo?'translateX(-50%) rotate(180deg)':'translateX(-50%)';
+    rot.style.left=cx+'px';
+    rot.style.top=(abaixo?y+h+40:Math.max(2,y-66))+'px';
+    rot.style.display=(y<76&&!abaixo)?'none':'';
+  }
+  var _spotResize=false;
+  /* ---------- imersao: tocar no brilho abre o sistema ---------- */
+  var _imersaoGuard=false;
+  function guardaImersao(){
+    if(_imersaoGuard)return;_imersaoGuard=true;
+    /* dentro da imersao pode olhar e rolar; acao que muda o estado
+       fica inerte, sem mensagem de erro */
+    document.addEventListener('click',function(ev){
+      if(!S||!S.tour||!S.tour.imerso)return;
+      if(ev.target.closest&&ev.target.closest('#aut-imersao'))return;
+      if(ev.target.closest&&ev.target.closest('button,a,input,select,textarea,[data-act]')){
+        ev.preventDefault();ev.stopPropagation();
+      }
+    },true);
+  }
+  function bannerImersao(st){
+    var b=document.getElementById('aut-imersao');
+    if(!b){b=document.createElement('div');b.id='aut-imersao';document.body.appendChild(b)}
+    b.innerHTML=imgM('aut-imersao-img')+
+      '<div class="aut-imersao-corpo"><b>Sr. Mister</b><p>'+esc(st.olha||st.t)+'</p></div>'+
+      '<div class="aut-imersao-btns">'+
+      '<button class="aut-btn aut-btn-ghost" data-act="aut_tour_pular">Pular tutorial</button>'+
+      '<button class="aut-btn aut-btn-pri" data-act="aut_imersao_continuar">Continuar tutorial ▶</button></div>';
+  }
+  function folhaAgenda(){
+    fechaOverlay('aut-imersao-agenda');
+    var d=document.createElement('div');d.id='aut-imersao-agenda';d.className='aut-tela';
+    d.setAttribute('role','dialog');d.setAttribute('aria-label','Sua agenda');
+    var linhas=(S.agenda||[]).map(function(pr){var p=promDe(pr),e=estadoProm(pr);
+      return '<div class="aut-inic"><span class="aut-inic-ic">'+p.ic+'</span>'+
+        '<span class="aut-inic-corpo"><b>'+esc(p.frase)+'</b>'+
+        '<span>Quem sente primeiro: '+esc(p.sente)+' · meta: '+esc(p.fmt(pr.meta))+'</span></span>'+
+        '<span class="aut-selo aut-'+e+'">'+EST_TXT[e]+'</span></div>';}).join('');
+    d.innerHTML='<div class="aut-tela-in"><div class="aut-kicker">SUA AGENDA</div>'+
+      '<h2>As três promessas</h2><p class="aut-sub">Assinadas na posse, cobradas pelo jornal, pelo povo e pela eleição.</p>'+
+      '<div class="aut-inics">'+(linhas||'<p class="aut-nota">Sem agenda definida.</p>')+'</div></div>';
+    document.body.appendChild(d);
+  }
+  function entraImersao(){
+    if(!S||!S.tour||S.tour.imerso)return;
+    var st=TOUR[S.tour.i];if(!st)return;
+    if(st.abre==='fim'){A.aut_tour_next();return}
+    guardaImersao();
+    S.tour.imerso=true;
+    limpaSpot();
+    var d=document.getElementById('aut-tour');if(d)d.style.display='none';
+    S.speed=0;S.userPause=true;
+    try{
+      if(st.abre==='globo'){S.mapZoom=-1;if(S.mesa)S.mesa.p=null;render()}
+      else if(st.abre==='mapa'){S.mapZoom=0;if(S.mesa)S.mesa.p=null;render()}
+      else if(st.abre==='cidade'){if(!S.uf)S.uf='SP';S.mapZoom=2;if(S.mesa)S.mesa.p=null;render()}
+      else if(st.abre==='orcamento'){S.mesa=S.mesa||{};S.mesa.p='fis';render()}
+      else if(st.abre==='congresso'){S.mesa=S.mesa||{};S.mesa.p='tab:cong';render()}
+      else if(st.abre==='gabinete'){S.mesa=S.mesa||{};S.mesa.p='tab:orc';render()}
+      else if(st.abre==='agenda'){folhaAgenda()}
+      else if(st.abre==='iniciativa'){A.aut_iniciativa()}
+      else if(st.abre==='decisoes'){S.mapZoom=0;if(S.mesa)S.mesa.p=null;render()}
+      else if(st.abre==='jornal'){S.mesa=S.mesa||{};S.mesa.p='tab:povo';render()}
+      else if(st.abre==='sala'){if(A.sala_entrar)A.sala_entrar()}
+    }catch(e){}
+    S.speed=0;S.userPause=true;
+    bannerImersao(st);
+  }
+  function fechaImersao(){
+    var b=document.getElementById('aut-imersao');if(b)b.remove();
+    fechaOverlay('aut-imersao-agenda');
+    fechaOverlay('aut-iniciativa');
+    if(S&&S.sala&&A.sala_sair){try{A.sala_sair()}catch(e){}}
+    if(S){if(S.mesa)S.mesa.p=null;S.speed=0;S.userPause=true;
+      if(S.tour)S.tour.imerso=false}
+    var d=document.getElementById('aut-tour');if(d)d.style.display='';
+  }
+  A.aut_imersao_continuar=function(){
+    if(!S||!S.tour)return;
+    fechaImersao();
+    A.aut_tour_next();
+  };
   function comecaMandato(){
     if(!S)return;
-    S.tour=null;fechaOverlay('aut-tour');
-    document.querySelectorAll('.aut-hl').forEach(function(e){e.classList.remove('aut-hl')});
+    var prev=S.tour&&S.tour.prev;
+    fechaImersao();
+    S.tour=null;fechaOverlay('aut-tour');limpaSpot();
+    document.body.classList.remove('aut-tour-on');
+    if(prev){S.mapZoom=prev.zoom;if(S.mesa)S.mesa.p=prev.p}
     S.userPause=false;S.speed=(S.modals&&S.modals.length)?0:1;S.lastSp=1;
     render();
   }
@@ -9838,23 +9955,32 @@ body.onboarding #ms-stack{top:232px!important}
     d.innerHTML=imgM('aut-tour-img')+
       '<div class="aut-tour-corpo"><div class="aut-kicker">SR. MISTER · '+(i+1)+' DE '+TOUR.length+'</div>'+
       '<b>'+esc(st.t)+'</b><p>'+esc(st.d.replace('{T}',trat()))+'</p>'+
+      '<div class="aut-tour-toque">👆 Toque no que brilha para abrir e olhar</div>'+
       '<div class="aut-tour-dots">'+dots+'</div></div>'+
       '<div class="aut-tour-btns">'+
-      (i<TOUR.length-1?'<button class="aut-btn aut-btn-ghost" data-act="aut_tour_pular">Pular tour</button>':'')+
+      '<button class="aut-btn aut-btn-ghost" data-act="aut_tour_pular">Pular tutorial</button>'+
       '<button class="aut-btn aut-btn-pri" data-act="aut_tour_next">'+(i===TOUR.length-1?'Começar o mandato ▶':'Entendi, próximo')+'</button></div>';
+    d.onclick=function(ev){
+      if(ev.target.closest&&ev.target.closest('[data-act="aut_tour_pular"],[data-act="aut_tour_next"]'))return;
+      entraImersao();
+    };
     document.querySelectorAll('.aut-hl').forEach(function(e){e.classList.remove('aut-hl')});
-    var barra=document.getElementById('aut-barra');
-    if(barra)barra.style.bottom=(st.hl&&st.hl.indexOf('aut-')>=0)?((d.offsetHeight||200)+26)+'px':'';
     if(st.hl){var el=document.querySelector(st.hl);if(el)el.classList.add('aut-hl')}
+    if(!_spotResize){_spotResize=true;window.addEventListener('resize',posicionaSpot)}
+    requestAnimationFrame(posicionaSpot);
+    setTimeout(posicionaSpot,120);setTimeout(posicionaSpot,420);
   }
   A.aut_tour_next=function(){
     if(!S||!S.tour)return;
+    if(S.tour.imerso)fechaImersao();
     S.tour.i++;
     if(S.tour.i>=TOUR.length){marcaTour();document.body.classList.remove('aut-tour-on');comecaMandato();return}
     render();pintaTour();
   };
-  A.aut_tour_pular=function(){marcaTour();document.body.classList.remove('aut-tour-on');comecaMandato()};
-  A.aut_tour_rever=function(){if(!S||S.over)return;S.tour={i:0};S.speed=0;S.userPause=true;
+  A.aut_tour_pular=function(){marcaTour();comecaMandato()};
+  A.aut_tour_rever=function(){if(!S||S.over)return;
+    S.tour={i:0,prev:{zoom:S.mapZoom||0,p:(S.mesa&&S.mesa.p)||null}};
+    S.speed=0;S.userPause=true;
     fechaOverlay('aut-iniciativa');render();pintaTour()};
 
   /* ---------- barra da mesa: selos + capital + iniciativa ---------- */

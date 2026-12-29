@@ -24,7 +24,10 @@ crises e eleições — em regimes que vão do presidencialismo e parlamentarism
   PEC da agenda; preparar o terreno muda a decisão pesada futura, e toda
   iniciativa boa cria um problema novo. Os problemas **não vêm sempre na
   mesma ordem**: nascem das suas atitudes (promessa, descuido, preparo).
-  O Sr. Mister faz um **tour por todos os sistemas** (pulável e revisível),
+  O Sr. Mister faz um **tour por todos os sistemas** (pulável e revisível):
+  ele fala do sistema, o botão certo **brilha na tela** e tocar no brilho
+  **abre o sistema de verdade** numa sessão de imersão guiada (tempo parado,
+  só olhar — gastar e decidir fica para o mandato),
   nenhum sistema fica travado esperando ano passar, e entre cenas de
   decisão há **respiro mínimo de 90 segundos reais**, em qualquer
   velocidade — o tempo do jogo continua correndo. A **Sala de Planejamento**
