@@ -314,3 +314,13 @@ ferramentas; golpe, revolta, calote e demais fins internos caem na
 cena de Colapso com o legado registrado. Os beats roteirizados dos
 atos (Cerco, Congresso, Grande Crise, Noite do Planalto) nunca mais
 se perdem nas filas de ritmo/virada. Cache `mandato-v20`.
+
+## Direitos autorais
+
+© 2026 Fagner Filintro Marinho da Silva / C.B Book Studio. Todos os
+direitos reservados. O Mandato é uma obra de Fagner Filintro, publicada
+pelo C.B Book Studio. Jogar pelo link oficial e compartilhar esse link
+é permitido; copiar, redistribuir, modificar ou usar comercialmente o
+código, os textos, os personagens ou as artes exige autorização escrita
+do autor. O código estar visível neste repositório não concede nenhuma
+licença de uso. Veja o arquivo [LICENSE](LICENSE).

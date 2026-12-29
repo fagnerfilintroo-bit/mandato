@@ -9731,6 +9731,7 @@ body.onboarding #ms-stack{top:232px!important}
       (salvo?'<button class="aut-btn aut-btn-salvo" data-act="loadGame">▶ Continuar mandato salvo · ano '+salvo.y+'</button>':'')+
       '<button class="aut-btn aut-btn-pri" data-act="modo" data-arg="historia">🎬 Modo História<span>posse, promessas e enredo</span></button>'+
       '<button class="aut-btn" data-act="modo" data-arg="livre">🏛️ Modo Livre<span>simulador completo, tudo aberto</span></button>'+
+      '<div class="aut-direitos">© 2026 C.B Book Studio · Mandato é obra de Fagner Filintro</div>'+
       '</div></div>';
   }
   try{
@@ -10634,4 +10635,102 @@ body.onboarding #ms-stack{top:232px!important}
     };
   }catch(e){}
   render();
+})();
+
+/* ===== Analytics (GoatCounter) — contagem anonima de visitas e marcos =====
+   Para ligar: criar conta gratuita em goatcounter.com, escolher o "site
+   code" (subdominio) e colar entre as aspas abaixo. Vazio = desligado:
+   nenhum script carrega, nenhum dado sai, jogo identico e offline.
+   Nenhum dado pessoal, nenhum nome escolhido pelo jogador, sem cookies
+   proprios. Eventos sao contados como paginas nomeadas no painel. */
+(function(){
+  var ANALYTICS_CODE = ''; /* <-- colar aqui o site code do GoatCounter */
+  var fila=[],carregado=false,primeiraDecisao=false,modaisVistos=(typeof WeakSet!=='undefined')?new WeakSet():null;
+  function ativo(){return /^[a-z0-9][a-z0-9-]*$/i.test(ANALYTICS_CODE)}
+  function envia(nome){
+    try{
+      if(window.goatcounter&&window.goatcounter.count){
+        window.goatcounter.count({path:nome,title:nome,event:true,no_session:true});
+        return true;
+      }
+    }catch(e){}
+    return false;
+  }
+  function track(nome){
+    if(!ativo()||!nome)return;
+    if(carregado&&envia(nome))return;
+    fila.push(nome);
+  }
+  window.__mandatoAnalytics={track:track,enabled:ativo};
+  if(!ativo())return;
+  try{
+    var s=document.createElement('script');
+    s.async=true;
+    s.src='https://gc.zgo.at/count.js';
+    s.setAttribute('data-goatcounter','https://'+ANALYTICS_CODE+'.goatcounter.com/count');
+    s.onerror=function(){fila=[]}; /* rede falhou: jogo segue sem analytics */
+    document.head.appendChild(s);
+    var tentativas=0;
+    var t=setInterval(function(){
+      tentativas++;
+      if(window.goatcounter&&window.goatcounter.count){
+        clearInterval(t);carregado=true;
+        fila.splice(0).forEach(envia);
+      }else if(tentativas>100){clearInterval(t);fila=[]}
+    },100);
+  }catch(e){return}
+  /* marcos do funil: comecou, prometeu, decidiu, eleicao, final, sala */
+  try{
+    var _modoAn=A.modo;
+    A.modo=function(k){
+      var r=_modoAn.apply(this,arguments);
+      if(k==='historia')track('inicio-historia');
+      else if(k==='livre')track('inicio-livre');
+      return r;
+    };
+  }catch(e){}
+  try{
+    var _assinaAn=A.aut_assina;
+    if(_assinaAn)A.aut_assina=function(){
+      var r=_assinaAn.apply(this,arguments);
+      try{if(S&&S.agenda&&S.agenda.length===3)track('promessas-escolhidas')}catch(e){}
+      return r;
+    };
+  }catch(e){}
+  try{
+    var _eventoAn=A.evento;
+    A.evento=function(i){
+      var r=_eventoAn.apply(this,arguments);
+      if(!primeiraDecisao){primeiraDecisao=true;track('primeira-decisao')}
+      return r;
+    };
+  }catch(e){}
+  try{
+    var _salaAn=A.sala_entrar;
+    if(_salaAn)A.sala_entrar=function(){
+      var antes=!!(S&&S.sala);
+      var r=_salaAn.apply(this,arguments);
+      if(!antes&&S&&S.sala)track('sala-planejamento');
+      return r;
+    };
+  }catch(e){}
+  try{
+    var _modalAn=modal;
+    modal=function(m){
+      try{
+        if(m&&!(modaisVistos&&modaisVistos.has(m))){
+          if(modaisVistos)modaisVistos.add(m);
+          if(m.kind==='apuracao'||m.kind==='eleicao')track('eleicao');
+          if(m.mrFinal){
+            var tit=String(m.titulo||'');
+            if(/LEGADO/.test(tit))track('final-legado');
+            else if(/VIT[ÓO]RIA AMARGA/.test(tit))track('final-vitoria-amarga');
+            else if(/QUEDA HONROSA/.test(tit))track('final-queda-honrosa');
+            else if(/COLAPSO/.test(tit))track('final-colapso');
+          }
+        }
+      }catch(e){}
+      return _modalAn.apply(this,arguments);
+    };
+  }catch(e){}
 })();
