@@ -9805,6 +9805,7 @@ body.onboarding #ms-stack{top:232px!important}
    {zoom:0,hl:'#aut-iniciativa-btn',t:'Tomar iniciativa',d:'Você não só responde: chama o universo. Capital político é escasso — começa com 3, ganha 1 por semestre. Iniciativa boa também cria problema novo.'},
    {zoom:0,t:'Decisões têm peso',d:'Problema grave pausa o tempo e mostra o peso antes de assinar: leve, pesada ou histórica, quem sente primeiro e se tem volta. São raras — o resto do tempo, o país anda sozinho.'},
    {zoom:0,hl:'[data-act="mesa_p"][data-arg="not"],[data-act="noticias"]',t:'Jornal e rede social',d:'O termômetro do povo passa sozinho, sem travar você. Na virada do ano, o Jornal da República faz a conta das suas promessas.'},
+   {zoom:0,hl:'#sala-btn',t:'Sala de Planejamento',d:'Precisa pensar? Toque em Planejamento: o tempo pausa pelo tempo que você quiser, você arruma orçamento, Congresso, agenda e cidade com calma, e sai pelo botão. Sem custo — e nenhuma decisão salta lá dentro.'},
    {zoom:-1,t:'Eleição e final',d:'Em 2030 o povo vota no que você fez: promessa cumprida vira voto, quebrada vira munição do adversário. Não há final certo — só consequência. Pronto, {T}: o mandato começa.'}
   ];
   function tourVisto(){try{return !!localStorage.getItem('mandato_tour_v21')}catch(e){return false}}
@@ -10491,5 +10492,146 @@ body.onboarding #ms-stack{top:232px!important}
       return r;
     };
   }catch(e){}
-  window.__respiro={ultima:function(){return ultimaFecha},segurada:function(){return seguradas.length>0},ms:respiraMs};
+  window.__respiro={ultima:function(){return ultimaFecha},segurada:function(){return seguradas.length>0},ms:respiraMs,desloca:function(ms){if(ultimaFecha)ultimaFecha+=ms}};
+})();
+
+/* ===== v22 Sala de Planejamento: pausa do jogador, sem custo =====
+   Ideia do Fagner (29/12/2026): clicar em Planejamento, tempo pausado
+   pelo tempo que quiser para arrumar a casa; sair pelo botao e o jogo
+   segue com decisoes de 90 em 90 segundos. Tempo na sala nao conta
+   como respiro nem dispara decisao na saida. */
+(function(){
+  function arte(k){try{return (window.ARTE&&ARTE[k])||''}catch(e){return ''}}
+  function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+  var salaDesde=0;
+  function naSala(){return !!(S&&S.sala)}
+  function banner(){
+    var b=document.getElementById('sala-banner');
+    if(!naSala()||S.over){if(b)b.remove();document.body.classList.remove('na-sala');return}
+    document.body.classList.add('na-sala');
+    if(!b){b=document.createElement('div');b.id='sala-banner';document.body.appendChild(b)}
+    var h='<span>🧭 <b>Sala de Planejamento</b> · tempo pausado</span>'+
+      '<button data-act="sala_home">Ferramentas</button>'+
+      '<button class="sala-sair" data-act="sala_sair">Sair da sala de planejamento ▶</button>';
+    if(b._h!==h){b.innerHTML=h;b._h=h}
+  }
+  function home(){
+    fechaHome();
+    var d=document.createElement('div');d.id='sala-home';d.className='aut-tela';
+    d.setAttribute('role','dialog');d.setAttribute('aria-label','Sala de Planejamento');
+    var a=arte('mr_apresenta');
+    var selos=(S.agenda||[]).map(function(pr){
+      return '<span class="aut-selo">'+esc(pr.k)+'</span>'}).join('');
+    d.innerHTML='<div class="aut-tela-in">'+
+      '<div class="aut-kicker">TEMPO PAUSADO · SEM PRESSA</div>'+
+      '<h2>Sala de Planejamento</h2>'+
+      '<div class="aut-mister-linha">'+(a?'<img class="aut-mister-img" src="'+a+'" alt="Sr. Mister" onerror="this.remove()">':'')+
+      '<div class="aut-balao"><b>Sr. Mister</b><p>"A casa é sua, Presidente. Arruma com calma — lá fora, o relógio espera. Nada salta enquanto você estiver aqui."</p></div></div>'+
+      '<div class="sala-grid">'+
+      '<button class="sala-ferr" data-act="sala_ferr" data-arg="iniciativa">✦<b>Tomar iniciativa</b><span>capital político: '+(S.capital!=null?S.capital:0)+' de 4</span></button>'+
+      '<button class="sala-ferr" data-act="sala_ferr" data-arg="agenda">📜<b>Agenda e promessas</b><span>'+((S.agenda&&S.agenda.length)?S.agenda.length+' promessas na mesa':'definir as 3 promessas')+'</span></button>'+
+      '<button class="sala-ferr" data-act="sala_ferr" data-arg="orc">🧾<b>Orçamento e caixa</b><span>onde o dinheiro vai</span></button>'+
+      '<button class="sala-ferr" data-act="sala_ferr" data-arg="cong">🏛️<b>Congresso e coalizão</b><span>base, leis e PEC</span></button>'+
+      '<button class="sala-ferr" data-act="sala_ferr" data-arg="pol">🤝<b>Política e gabinete</b><span>partidos e ministros</span></button>'+
+      '<button class="sala-ferr" data-act="sala_ferr" data-arg="fis">📊<b>Fiscal e números</b><span>dívida, juros, arcabouço</span></button>'+
+      '<button class="sala-ferr" data-act="sala_ferr" data-arg="cidade">🏙️<b>Cidade e mapa</b><span>obras onde o povo mora</span></button>'+
+      '<button class="sala-ferr" data-act="sala_ferr" data-arg="globo">🌍<b>Globo e mundo</b><span>países e comércio</span></button>'+
+      '</div>'+
+      '<button class="aut-btn aut-btn-pri sala-sair-grande" data-act="sala_sair">Sair da sala de planejamento ▶</button>'+
+      '<p class="aut-nota">Entrar e sair quantas vezes quiser. Sem custo, sem punição. Ao sair, o tempo retoma e as decisões seguem de 90 em 90 segundos.</p>'+
+      '</div>';
+    document.body.appendChild(d);
+  }
+  function fechaHome(){var d=document.getElementById('sala-home');if(d)d.remove()}
+  A.sala_entrar=function(){
+    if(!S||S.over||naSala())return;
+    S.sala=true;salaDesde=Date.now();
+    S.speed=0;S.userPause=true;
+    render();banner();home();
+  };
+  A.sala_home=function(){if(naSala()){render();banner();home()}};
+  A.sala_sair=function(){
+    if(!S)return;
+    /* tempo na sala nao conta como respiro */
+    try{
+      if(window.__respiro&&salaDesde){
+        var ult=window.__respiro.ultima();
+        if(ult)window.__respiro.desloca(Date.now()-salaDesde);
+      }
+    }catch(e){}
+    S.sala=false;salaDesde=0;fechaHome();
+    document.body.classList.remove('na-sala');
+    var b=document.getElementById('sala-banner');if(b)b.remove();
+    S.userPause=false;
+    S.speed=(S.modals&&S.modals.length)?0:(S.lastSp||1);
+    render();
+  };
+  A.sala_ferr=function(k){
+    if(!naSala())return;
+    fechaHome();S.speed=0;S.userPause=true;
+    try{
+      if(k==='iniciativa'){A.aut_iniciativa();banner();return}
+      if(k==='agenda'){
+        if(S.agenda&&S.agenda.length){A.aut_iniciativa()}
+        else A.aut_abrir_agenda();
+        banner();return;
+      }
+      if(k==='orc')A.mesa_go('orc');
+      else if(k==='cong')A.mesa_go('cong');
+      else if(k==='pol')A.mesa_p('pol');
+      else if(k==='fis')A.mesa_p('fis');
+      else if(k==='cidade'){S.mapZoom=2;if(S.mesa)S.mesa.p=null}
+      else if(k==='globo'){S.mapZoom=-1;if(S.mesa)S.mesa.p=null}
+    }catch(e){}
+    S.speed=0;S.userPause=true;
+    render();banner();
+  };
+  /* botao Planejamento na barra da mesa, sem poluir */
+  try{
+    var _mhSala=mesaHtml;
+    mesaHtml=function(){
+      var h=_mhSala.apply(this,arguments);
+      try{
+        if(S&&!S.over&&h.indexOf('aut-iniciativa-btn')>=0&&h.indexOf('sala-btn')<0)
+          h=h.replace('<button id="aut-iniciativa-btn"',
+            '<button id="sala-btn" data-act="sala_entrar" title="Pausar e arrumar a casa com calma">🧭 Planejamento</button><button id="aut-iniciativa-btn"');
+      }catch(e){}
+      return h;
+    };
+  }catch(e){}
+  /* nada salta dentro da sala; o que vencer espera sem empilhar */
+  try{
+    var _modalSala=modal;
+    modal=function(m){
+      try{
+        if(naSala()&&m&&m.kind==='evento'){
+          S._salaSegura=S._salaSegura||[];
+          if(S._salaSegura.indexOf(m)<0)S._salaSegura.push(m);
+          return;
+        }
+      }catch(e){}
+      return _modalSala.apply(this,arguments);
+    };
+    /* ao sair, devolve o que esperava (respiro de 90s segue valendo) */
+    var _sair=A.sala_sair;
+    A.sala_sair=function(){
+      var esperando=(S&&S._salaSegura)||[];
+      if(S)S._salaSegura=[];
+      var r=_sair.apply(this,arguments);
+      esperando.forEach(function(m){modal(m)});
+      render();return r;
+    };
+  }catch(e){}
+  /* tempo pausado de verdade enquanto estiver na sala */
+  try{
+    var _renderSala=render;
+    render=function(){
+      _renderSala.apply(this,arguments);
+      try{
+        if(naSala()){S.speed=0;S.userPause=true}
+        banner();
+      }catch(e){}
+    };
+  }catch(e){}
+  render();
 })();

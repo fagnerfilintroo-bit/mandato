@@ -27,7 +27,11 @@ crises e eleições — em regimes que vão do presidencialismo e parlamentarism
   O Sr. Mister faz um **tour por todos os sistemas** (pulável e revisível),
   nenhum sistema fica travado esperando ano passar, e entre cenas de
   decisão há **respiro mínimo de 90 segundos reais**, em qualquer
-  velocidade — o tempo do jogo continua correndo.
+  velocidade — o tempo do jogo continua correndo. A **Sala de Planejamento**
+  (botão na mesa) pausa o tempo pelo tempo que o jogador quiser para
+  arrumar a casa — agenda, iniciativa, orçamento, Congresso, gabinete,
+  cidade e globo — sem custo e sem decisão saltando lá dentro; ao sair
+  pelo botão, o jogo retoma e o respiro de 90s segue valendo.
 - **Federação de verdade**: 27 estados com governadores, eleições por estado
   e distribuição de cadeiras.
 - **Economia calibrada no Brasil**: orçamento em % do PIB, tributos,

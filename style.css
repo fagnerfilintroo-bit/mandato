@@ -994,3 +994,23 @@ body.aut-tour-on #ms-stack,body.aut-overlay #ms-stack{display:none!important}
 body.mr-historia .mr-caminho{display:none!important}
 body.mr-historia .globo-dica{display:none!important}
 body.aut-tour-on .mr-objetivo{visibility:hidden}
+/* ===== v22 Sala de Planejamento ===== */
+#sala-btn{flex:none;background:#14222e;color:#cfe3ee;border:1px solid #4f9bc988;border-radius:999px;
+  padding:8px 11px;font:700 12px Georgia,serif;cursor:pointer;white-space:nowrap}
+#sala-banner{position:fixed;top:max(8px,env(safe-area-inset-top));left:8px;right:8px;z-index:160;
+  display:flex;gap:7px;align-items:center;background:#0d1a24f5;border:1.5px solid #4f9bc9;border-radius:14px;
+  padding:8px 10px;color:#eef3e8;font:13px Georgia,serif;box-shadow:0 10px 30px #000a;max-width:640px;margin:0 auto}
+#sala-banner span{flex:1}
+#sala-banner button{background:#14222e;color:#cfe3ee;border:1px solid #4f9bc988;border-radius:999px;
+  padding:7px 11px;font:700 12px Georgia,serif;cursor:pointer;white-space:nowrap}
+#sala-banner .sala-sair{background:linear-gradient(180deg,#e8c766,#c9a24a);color:#241a05;border-color:#ffe49a}
+body.na-sala #ms-stack{display:none!important}
+.sala-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:6px 0 16px}
+.sala-ferr{text-align:left;background:#12232bee;border:1px solid #33505f;border-radius:14px;padding:13px;
+  color:#eef3e8;font-family:Georgia,serif;cursor:pointer;font-size:20px}
+.sala-ferr b{display:block;font-size:15px;margin:5px 0 2px}
+.sala-ferr span{display:block;font-size:11.5px;color:#a9bfcc}
+.sala-sair-grande{width:100%}
+@media(max-width:420px){#sala-banner{flex-wrap:wrap}#sala-banner span{flex:1 1 100%}}
+#sala-home .aut-tela-in{padding-top:118px}
+@media(max-width:420px){#sala-home .aut-tela-in{padding-top:150px}}
