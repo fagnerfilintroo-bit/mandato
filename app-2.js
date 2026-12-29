@@ -11110,3 +11110,187 @@ body.onboarding #ms-stack{top:232px!important}
     setTimeout(function(){delete b.dataset.tocado},400);
   },true);
 })();
+
+/* ===== Seleção sem piscar em TODAS as telas (29/12/2026) =====
+   Relato do Fagner depois da v28 (sliders fiscais corrigidos):
+   "Solucione isso em todos as telas de seleção que apresentou o mesmo
+   defeito de escolher e ela piscar".
+   Causa raiz: render() fazia $app.innerHTML = tela inteira a cada
+   escolha — presidente, vice, decisão, abas, painéis, velocidade,
+   listas. Recriar tudo reinicia animação de abertura, zera rolagem,
+   perde foco e apaga a tela por um instante: o piscar.
+   Correção: o HTML novo é fundido (morph) na árvore existente.
+   Nó que continua na tela é o MESMO elemento: só mudam classe,
+   atributos e texto do que mudou. Cartão tocado acende no lugar,
+   painel não reabre, rolagem e foco ficam onde estão, canvas do
+   globo/mapa e controles deslizantes montados sobrevivem.
+   Troca legítima de etapa continua trocando de tela — sem apagar
+   no meio, porque a fusão é síncrona, antes da pintura. */
+(function(){
+  var desc=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');
+  if(!desc||!desc.set)return;
+
+  function chave(el){
+    if(el.id)return 'id:'+el.id;
+    var a=el.getAttribute&&el.getAttribute('data-act');
+    if(a)return 'act:'+a+'|'+(el.getAttribute('data-arg')||'')+'|'+(el.getAttribute('data-arg2')||'');
+    var r=el.getAttribute&&el.getAttribute('data-range');
+    if(r)return 'range:'+r;
+    var n=el.getAttribute&&el.getAttribute('name');
+    if(n&&(el.tagName==='INPUT'||el.tagName==='TEXTAREA'||el.tagName==='SELECT'))return 'name:'+n;
+    if(el.tagName==='CANVAS')return 'canvas:'+(el.className||'');
+    /* contêiner estrutural (barra, painel, palco, cartão): a primeira
+       classe é a identidade dele entre renders — sem isso, mudar de
+       camada/painel embaralhava o casamento por ordem e a barra era
+       recriada (piscava) mesmo sem ter mudado */
+    var cls=(el.getAttribute&&el.getAttribute('class')||'').trim().split(/\s+/)[0];
+    if(cls)return 'cls:'+el.tagName+':'+cls;
+    return null;
+  }
+  function compativel(velho,novo){
+    if(velho.nodeType!==novo.nodeType)return false;
+    if(velho.nodeType!==1)return true;
+    /* controle deslizante montado (invólucro com −/+) casa com o
+       input pelado que o HTML novo traz */
+    if(velho.classList&&velho.classList.contains('ctl-slider')&&novo.tagName==='INPUT')return true;
+    return velho.tagName===novo.tagName;
+  }
+  function sincronizaAttrs(velho,novo){
+    var i,nome;
+    for(i=velho.attributes.length-1;i>=0;i--){
+      nome=velho.attributes[i].name;
+      if(nome==='data-ctl')continue; /* marca do controle montado */
+      if(velho.tagName==='CANVAS'&&(nome==='width'||nome==='height'))continue;
+      if(!novo.hasAttribute(nome))velho.removeAttribute(nome);
+    }
+    for(i=0;i<novo.attributes.length;i++){
+      nome=novo.attributes[i].name;
+      if(velho.tagName==='CANVAS'&&(nome==='width'||nome==='height'))continue;
+      if(velho.getAttribute(nome)!==novo.attributes[i].value)
+        velho.setAttribute(nome,novo.attributes[i].value);
+    }
+    /* estado vivo dos campos: quem está digitando/arrastando não é
+       atropelado; os demais acompanham o HTML novo */
+    var focado=document.activeElement===velho;
+    if(velho.tagName==='INPUT'){
+      var tipo=(velho.getAttribute('type')||'text').toLowerCase();
+      if(tipo==='checkbox'||tipo==='radio'){if(!focado)velho.checked=novo.checked}
+      else if(!focado&&velho.value!==novo.value)velho.value=novo.value;
+    }else if((velho.tagName==='TEXTAREA'||velho.tagName==='SELECT')&&!focado){
+      if(velho.value!==novo.value)velho.value=novo.value;
+    }
+  }
+  function funde(velho,novo){
+    if(velho.nodeType===3||velho.nodeType===8){
+      if(velho.nodeValue!==novo.nodeValue)velho.nodeValue=novo.nodeValue;
+      return velho;
+    }
+    if(velho.classList&&velho.classList.contains('ctl-slider')&&novo.tagName==='INPUT'){
+      var inp=velho.querySelector('input[type=range]');
+      if(inp){sincronizaAttrs(inp,novo);pintaTrilha(inp)}
+      return velho;
+    }
+    sincronizaAttrs(velho,novo);
+    /* campo de texto focado: não mexe nos filhos (cursor/seleção) */
+    if((velho.tagName==='TEXTAREA')&&document.activeElement===velho)return velho;
+    fundeFilhos(velho,novo);
+    return velho;
+  }
+  function pintaTrilha(el){
+    var mn=+el.min||0,mx=+el.max||100,v=+el.value;
+    var p=mx>mn?((v-mn)/(mx-mn)*100):0;
+    el.style.setProperty('--fill',Math.max(0,Math.min(100,p))+'%');
+  }
+  function fundeFilhos(paiVelho,paiNovo){
+    var velhos=Array.prototype.slice.call(paiVelho.childNodes);
+    var novos=Array.prototype.slice.call(paiNovo.childNodes);
+    var usados=new Set(),porChave={};
+    velhos.forEach(function(v){
+      if(v.nodeType!==1)return;
+      var k=chave(v);if(!k)return;
+      (porChave[k]=porChave[k]||[]).push(v);
+    });
+    var cursor=paiVelho.firstChild;
+    novos.forEach(function(novo){
+      var achado=null;
+      if(novo.nodeType===1){
+        var k=chave(novo),fila=k&&porChave[k];
+        if(fila)for(var i=0;i<fila.length;i++)
+          if(!usados.has(fila[i])&&compativel(fila[i],novo)){achado=fila[i];break}
+      }
+      if(!achado){
+        /* sem chave: casa por ordem com o próximo compatível ainda
+           livre, sem atravessar um irmão com chave (evita embaralhar
+           listas que mudaram de ordem) */
+        var v=cursor;
+        while(v){
+          if(!usados.has(v)&&compativel(v,novo)&&!(v.nodeType===1&&chave(v))){achado=v;break}
+          v=v.nextSibling;
+        }
+      }
+      var no;
+      if(achado){usados.add(achado);no=funde(achado,novo)}
+      else no=document.importNode(novo,true);
+      if(no===cursor)cursor=cursor.nextSibling;
+      else paiVelho.insertBefore(no,cursor);
+    });
+    /* o que sobrou sai — menos canvas vivo injetado (globo/mapa/lupa),
+       que a camada dona recoloca no mesmo lugar de qualquer forma */
+    velhos.forEach(function(v){
+      if(usados.has(v)||v.parentNode!==paiVelho)return;
+      if(v.nodeType===1&&v.tagName==='CANVAS'&&(v.classList.contains('m3cv')||v.classList.contains('lpcv')))return;
+      paiVelho.removeChild(v);
+    });
+  }
+  function instala(alvo){
+    if(!alvo||alvo.__morph)return;
+    alvo.__morph=true;
+    var ultimo=null;
+    Object.defineProperty(alvo,'innerHTML',{
+      configurable:true,enumerable:true,
+      get:function(){return desc.get.call(alvo)},
+      set:function(html){
+        html=String(html==null?'':html);
+        if(html===ultimo)return;
+        ultimo=html;
+        if(!alvo.firstChild){desc.set.call(alvo,html);return}
+        var foco=document.activeElement,selIni=null,selFim=null;
+        if(foco&&alvo.contains(foco)&&('selectionStart' in foco)){
+          try{selIni=foco.selectionStart;selFim=foco.selectionEnd}catch(e){}
+        }
+        var tpl=document.createElement('template');
+        tpl.innerHTML=html;
+        fundeFilhos(alvo,tpl.content);
+        /* se o foco caiu numa movimentação, devolve para o mesmo campo */
+        if(foco&&foco.isConnected&&document.activeElement!==foco){
+          try{foco.focus({preventScroll:true});
+            if(selIni!=null&&foco.setSelectionRange)foco.setSelectionRange(selIni,selFim);
+          }catch(e){}
+        }
+      }
+    });
+  }
+  instala(document.getElementById('app'));
+  /* overlays de seleção fora do #app (promessas, iniciativa, tour,
+     sala): quando nascem, ganham a mesma fusão — repintar o passo
+     do tour ou a agenda não apaga a tela */
+  var OVERLAYS={ 'aut-agenda':1,'aut-iniciativa':1,'aut-tour':1,'sala-home':1,'aut-imersao-agenda':1 };
+  function varre(no){
+    if(no.nodeType!==1)return;
+    if(OVERLAYS[no.id])instala(no);
+    if(no.querySelectorAll)no.querySelectorAll('#aut-agenda,#aut-iniciativa,#aut-tour,#sala-home,#aut-imersao-agenda')
+      .forEach(instala);
+  }
+  new MutationObserver(function(muts){
+    muts.forEach(function(m){m.addedNodes.forEach(varre)});
+  }).observe(document.body,{childList:true,subtree:false});
+  /* Sala de Planejamento: pedir as ferramentas já estando nelas não
+     recria a sala (era apagar e remontar a mesma tela) */
+  try{
+    var _salaHome=A.sala_home;
+    if(_salaHome)A.sala_home=function(){
+      if(document.getElementById('sala-home'))return;
+      return _salaHome.apply(this,arguments);
+    };
+  }catch(e){}
+})();
