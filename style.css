@@ -1053,3 +1053,71 @@ body.aut-tour-on .aut-hl{position:relative;z-index:2}
   .aut-imersao-btns{flex-direction:row;width:100%}
   .aut-imersao-btns .aut-btn{flex:1}
 }
+
+/* ===== Painel tecnológico elegante: controles de precisão (29/12/2026) =====
+   Identidade do Mandato: fundo escuro institucional, dourado contido,
+   mostradores mono. Brilho só onde a mão age. */
+.ctl-slider{display:flex;align-items:center;gap:8px;margin:2px 0 8px}
+.ctl-step{flex:none;width:40px;height:40px;min-height:40px;padding:0;border-radius:10px;
+  background:linear-gradient(180deg,#1b2c34,#101e25);border:1px solid #3a5560;color:var(--gold);
+  font:600 19px/1 var(--mono);box-shadow:inset 0 1px 0 #ffffff14,0 2px 6px #0007;touch-action:manipulation}
+.ctl-step:active{border-color:var(--gold);box-shadow:inset 0 0 0 1px #e3ab3c55,0 0 10px #e3ab3c33}
+.ctl-slider input[type=range]{flex:1;min-width:0;width:auto;height:44px;min-height:44px;margin:0;
+  -webkit-appearance:none;appearance:none;background:transparent;cursor:pointer;
+  touch-action:pan-y; /* gesto vertical rola o painel, nunca muda o valor */
+  --fill:50%}
+.ctl-slider input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:99px;
+  background:linear-gradient(90deg,#f0c05a,#c98f2e var(--fill),#2b3f47 var(--fill),#22333b);
+  box-shadow:0 0 6px #e3ab3c2e,inset 0 1px 1px #000a}
+.ctl-slider input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;
+  width:26px;height:26px;margin-top:-11px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#ffe9b0,#e3ab3c 55%,#9a6d1d);
+  border:1px solid #6a4d14;box-shadow:0 0 0 4px #e3ab3c1f,0 0 12px #e3ab3c55,0 3px 7px #000a}
+.ctl-slider input[type=range]::-moz-range-track{height:4px;border-radius:99px;background:#22333b}
+.ctl-slider input[type=range]::-moz-range-progress{height:4px;border-radius:99px;background:linear-gradient(90deg,#f0c05a,#c98f2e)}
+.ctl-slider input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#ffe9b0,#e3ab3c 55%,#9a6d1d);
+  border:1px solid #6a4d14;box-shadow:0 0 0 4px #e3ab3c1f,0 0 12px #e3ab3c55}
+/* mostradores da tela fiscal */
+.ms-panel.fis .ms-kp{background:linear-gradient(180deg,#16282f,#0f1e24);border:1px solid #33505b;
+  border-radius:10px;padding:7px 9px;box-shadow:inset 0 1px 0 #ffffff10,inset 0 -8px 14px #00000033}
+.ms-panel.fis .ms-kp span{color:#8fb0ac;letter-spacing:.09em}
+.ms-panel.fis .ms-kp b{font-family:var(--mono);font-variant-numeric:tabular-nums;color:#f4e3b2;
+  text-shadow:0 0 10px #e3ab3c2b}
+.ms-panel.fis .ms-kp b.up{color:#7fd6a8}.ms-panel.fis .ms-kp b.dn{color:#ff9d86}
+.ms-panel.fis [data-out]{font-family:var(--mono);font-variant-numeric:tabular-nums;color:#f4e3b2}
+@media(max-width:420px){.ctl-step{width:38px;height:40px}.ctl-slider{gap:6px}}
+
+/* ===== Painéis tecnológicos elegantes (prévia 29/12/2026) =====
+   Todos os painéis: escuro institucional, dourado contido, mostradores,
+   microdetalhes de luz. Sem neon genérico, sem perder a identidade. */
+.ms-panel,.panel,.modal>div{
+  background:linear-gradient(180deg,#14242c,#0d1a20);
+  border:1px solid #33505b;border-radius:14px;
+  box-shadow:inset 0 1px 0 #ffffff12,inset 0 0 0 1px #00000055,0 16px 38px #000b}
+.ms-panel>.h{border-bottom:1px solid #2c454f;
+  background:linear-gradient(180deg,#1a2e36,#122229)}
+.ms-panel>.h h2{letter-spacing:.14em;text-shadow:0 0 14px #e3ab3c33}
+.ms-panel h3{letter-spacing:.1em}
+.ms-panel .pills button,.ms-panel button{border-radius:10px}
+.ms-panel .pills button.on{box-shadow:0 0 12px #e3ab3c44,inset 0 1px 0 #ffffff55}
+.ms-panel .panel{background:linear-gradient(180deg,#16282f,#101f26);border-color:#2c454f}
+/* abertura suave do painel */
+@keyframes painelEntra{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.ms-panel{animation:painelEntra .32s ease-out}
+/* brilho varrendo a trilha ao ajustar */
+@keyframes trilhaBrilha{0%{filter:brightness(1)}35%{filter:brightness(1.55)}100%{filter:brightness(1)}}
+.ctl-slider input[type=range]:active::-webkit-slider-runnable-track{animation:trilhaBrilha .5s ease-out}
+.ctl-slider input[type=range]:active::-webkit-slider-thumb{box-shadow:0 0 0 6px #e3ab3c2b,0 0 18px #e3ab3c88,0 3px 7px #000a}
+/* mostrador pulsa de leve quando o valor muda */
+@keyframes mostradorPulsa{0%{text-shadow:0 0 16px #e3ab3c99}100%{text-shadow:0 0 10px #e3ab3c2b}}
+.ms-panel.fis [data-out]{animation:mostradorPulsa .45s ease-out}
+@media (prefers-reduced-motion:reduce){
+  .ms-panel{animation:none}
+  .ctl-slider input[type=range]:active::-webkit-slider-runnable-track{animation:none}
+  .ms-panel.fis [data-out]{animation:none}
+}
+/* feedback imediato ao toque: a opção responde no dedo, antes do processamento */
+button:active,.card:active,.aut-card:active{transform:scale(.985);filter:brightness(1.18)}
+button,.card,.aut-card{transition:transform .08s ease,filter .08s ease,border-color .12s ease}
+@media (prefers-reduced-motion:reduce){button:active,.card:active,.aut-card:active{transform:none}}

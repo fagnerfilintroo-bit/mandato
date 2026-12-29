@@ -2540,7 +2540,7 @@ function m3Pick(x,y){
 }
 function m3Frame(t){
   const cv=M3.cv;if(!cv||!cv.isConnected||!S||!S.map3d){M3.on=false;return}
-  requestAnimationFrame(m3Frame);if(document.hidden)return;
+  requestAnimationFrame(m3Frame);if(document.hidden||document.body.classList.contains('painel-aberto'))return;
   const dpr=Math.min(2,window.devicePixelRatio||1),W=cv.clientWidth,H=cv.clientHeight;if(!W)return;
   if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
   const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -3868,7 +3868,7 @@ function lpBox(ctx,P,x,y,w,h,col,yaw){
 const lpSh=(c,k)=>`rgb(${Math.min(255,c[0]*k|0)},${Math.min(255,c[1]*k|0)},${Math.min(255,c[2]*k|0)})`;
 function lpFrame(t){
   const cv=LP.cv;if(!cv||!cv.isConnected||!S||!S.lupa){LP.on=false;return}
-  requestAnimationFrame(lpFrame);if(document.hidden)return;
+  requestAnimationFrame(lpFrame);if(document.hidden||document.body.classList.contains('painel-aberto'))return;
   const dpr=Math.min(2,devicePixelRatio||1),W=cv.clientWidth,H=cv.clientHeight;if(!W)return;
   if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
   const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -6588,7 +6588,7 @@ body.onboarding #ms-stack{top:232px!important}
   }
   function loopGlobo(t){
     requestAnimationFrame(loopGlobo);
-    if(document.hidden||t-GL.ultimo<33)return;
+    if(document.hidden||document.body.classList.contains('painel-aberto')||t-GL.ultimo<33)return;
     GL.ultimo=t;
     var cvs=document.querySelectorAll('.globo-cv'),cv=null;
     for(var i=0;i<cvs.length;i++){
@@ -9781,7 +9781,22 @@ body.onboarding #ms-stack{top:232px!important}
     var i=selAgenda.indexOf(k);
     if(i>=0)selAgenda.splice(i,1);
     else if(selAgenda.length<3)selAgenda.push(k);
-    pintaAgenda();
+    else return;
+    /* desempenho (29/12/2026): só o cartão tocado muda de estado,
+       sem reconstruir a tela inteira das promessas a cada toque */
+    var d=document.getElementById('aut-agenda');
+    var card=d&&d.querySelector('[data-act="aut_prom"][data-arg="'+k+'"]');
+    if(!card){pintaAgenda();return}
+    var on=selAgenda.indexOf(k)>=0;
+    card.classList.toggle('on',on);
+    card.setAttribute('aria-pressed',on);
+    var chk=card.querySelector('.aut-card-check');
+    if(on&&!chk){chk=document.createElement('span');chk.className='aut-card-check';chk.textContent='✓';card.appendChild(chk)}
+    else if(!on&&chk)chk.remove();
+    var conta=d.querySelector('.aut-conta');
+    if(conta)conta.textContent='ESCOLHA 3 PROMESSAS · '+selAgenda.length+' DE 3';
+    var assina=d.querySelector('.aut-assina');
+    if(assina)assina.disabled=selAgenda.length!==3;
   };
   A.aut_assina=function(){
     if(selAgenda.length!==3)return;
@@ -10859,4 +10874,176 @@ body.onboarding #ms-stack{top:232px!important}
       return _modalAn.apply(this,arguments);
     };
   }catch(e){}
+})();
+
+/* ===== Controles deslizantes de precisão (29/12/2026) =====
+   Pedido do Fagner com print da Política Fiscal: rolar o painel com o dedo
+   não pode mudar valor sem querer. Regras para TODOS os sliders do jogo:
+   - gesto vertical rola a tela (touch-action:pan-y no CSS);
+   - tocar na trilha longe do polegar não salta o valor: só arrastar o
+     polegar (área de toque generosa) ou usar os botões − / +;
+   - botões de passo nas pontas para ajuste fino sem arrastar. */
+(function(){
+  var THUMB=26, GRAB=30; /* polegar visual / raio de pegada em px */
+  function fill(el){
+    var mn=+el.min||0, mx=+el.max||100, v=+el.value;
+    var p=mx>mn?((v-mn)/(mx-mn)*100):0;
+    el.style.setProperty('--fill',Math.max(0,Math.min(100,p))+'%');
+  }
+  function thumbX(el){
+    var r=el.getBoundingClientRect(), mn=+el.min||0, mx=+el.max||100;
+    var ratio=mx>mn?((+el.value-mn)/(mx-mn)):0;
+    return r.left+THUMB/2+ratio*Math.max(0,r.width-THUMB);
+  }
+  function passo(el,dir){
+    var st=parseFloat(el.step);
+    if(!isFinite(st)||st<=0)st=1;
+    var mn=+el.min||0, mx=+el.max||100;
+    var v=Math.round(((+el.value)+dir*st)/st)*st;
+    v=Math.max(mn,Math.min(mx,+v.toFixed(6)));
+    if(v===+el.value)return;
+    el.value=v; fill(el);
+    el.dispatchEvent(new Event('input',{bubbles:true}));
+    el.dispatchEvent(new Event('change',{bubbles:true}));
+  }
+  function enhance(el){
+    if(el.dataset.ctl)return;
+    el.dataset.ctl='1';
+    var grabbed=false, blockedUntil=0, valorAntes=null;
+    var wrap=document.createElement('div');
+    wrap.className='ctl-slider';
+    el.parentNode.insertBefore(wrap,el);
+    var menos=document.createElement('button');
+    menos.type='button'; menos.className='ctl-step'; menos.textContent='−';
+    menos.setAttribute('aria-label','Diminuir '+(el.getAttribute('aria-label')||'valor'));
+    var mais=document.createElement('button');
+    mais.type='button'; mais.className='ctl-step'; mais.textContent='+';
+    mais.setAttribute('aria-label','Aumentar '+(el.getAttribute('aria-label')||'valor'));
+    wrap.appendChild(menos); wrap.appendChild(el); wrap.appendChild(mais);
+    menos.addEventListener('click',function(){grabbed=true;blockedUntil=0;passo(el,-1)});
+    mais.addEventListener('click',function(){grabbed=true;blockedUntil=0;passo(el,1)});
+    /* só o polegar arrasta: toque na trilha não muda nada (e o gesto
+       vertical segue rolando o painel graças ao touch-action:pan-y) */
+    el.addEventListener('pointerdown',function(ev){
+      grabbed=Math.abs(ev.clientX-thumbX(el))<=GRAB;
+      if(!grabbed){valorAntes=el.value;blockedUntil=Date.now()+1200;ev.preventDefault();ev.stopPropagation()}
+    },true);
+    /* no toque, o navegador pode mudar o valor já no touchstart, antes de
+       reconhecer a rolagem: se não pegou o polegar, restaura e engole o
+       input/change — rolar continua rolando, valor não muda */
+    el.addEventListener('touchstart',function(ev){
+      var t=ev.touches&&ev.touches[0];
+      if(t&&Math.abs(t.clientX-thumbX(el))>GRAB){grabbed=false;valorAntes=el.value;blockedUntil=Date.now()+1200}
+      else grabbed=true;
+    },{passive:true,capture:true});
+    function engole(ev){
+      if(!grabbed&&Date.now()<blockedUntil){
+        if(valorAntes!==null)el.value=valorAntes;
+        fill(el);ev.stopImmediatePropagation();ev.preventDefault();
+      }
+    }
+    el.addEventListener('input',engole,true);
+    el.addEventListener('change',engole,true);
+    el.addEventListener('pointerup',function(){setTimeout(function(){grabbed=false},50)},true);
+    el.addEventListener('touchend',function(){setTimeout(function(){grabbed=false},50)},{passive:true,capture:true});
+    el.addEventListener('input',function(){
+      fill(el);
+      /* o mostrador ao lado acompanha na hora (o handler antigo procurava
+         no pai direto, que agora é o invólucro do controle) */
+      var box=wrap.parentElement, out=box?box.querySelector('[data-out]'):null;
+      var rg=el.dataset.range||'';
+      if(out){
+        if(rg.indexOf('bud:')===0)out.textContent=(+el.value).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'% do PIB';
+        else if(/^(tx|tc|tp|cap|tgt):/.test(rg))out.textContent=(el.dataset.pre||'')+(+el.value).toLocaleString('pt-BR',{maximumFractionDigits:2})+(el.dataset.suf||'');
+        else out.textContent=el.value+(rg==='setupIdeo'?'':'%');
+      }
+      /* totais da tela fiscal reagem durante o arrasto de gastos */
+      if(rg.indexOf('bud:')===0){
+        var panel=el.closest('.ms-panel.fis');
+        if(panel){
+          var soma=0, sliders=panel.querySelectorAll('input[data-range^="bud:"]');
+          for(var i=0;i<sliders.length;i++)soma+=+sliders[i].value;
+          var kps=panel.querySelectorAll('.ms-kp'), rec=null;
+          for(var j=0;j<kps.length;j++){
+            var rot=kps[j].querySelector('span'), val=kps[j].querySelector('b');
+            if(!rot||!val)continue;
+            if(rot.textContent==='Receita')rec=parseFloat(val.textContent.replace(',','.'));
+            if(rot.textContent==='Despesa primária')val.textContent=soma.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';
+            if(rot.textContent==='Resultado primário'&&rec!==null){
+              var rp=rec-soma;
+              val.textContent=(rp>=0?'+':'')+rp.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';
+              val.className=rp>=-.5?'up':'dn';
+            }
+          }
+        }
+      }
+    });
+    fill(el);
+  }
+  function scan(root){
+    var list=(root||document).querySelectorAll('input[type=range]');
+    for(var i=0;i<list.length;i++)enhance(list[i]);
+  }
+  scan(document);
+  var obs=new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var added=muts[i].addedNodes;
+      for(var j=0;j<added.length;j++){
+        var n=added[j];
+        if(n.nodeType!==1)continue;
+        if(n.matches&&n.matches('input[type=range]'))enhance(n);
+        else if(n.querySelectorAll)scan(n);
+      }
+    }
+  });
+  obs.observe(document.body,{childList:true,subtree:true});
+})();
+
+/* ===== Desempenho: seleção sem reconstruir tudo (29/12/2026) =====
+   Auditoria com CPU a 1/4: vice ~1,0-1,2s, promessas 70-150ms e
+   decisão ~170ms por toque, porque cada seleção chamava render()
+   várias vezes e cada render reconstrói a tela inteira. Correções:
+   - renders pedidos no mesmo instante são agrupados num só, executado
+     logo em seguida (microtask): o estado final é o mesmo, sem pagar
+     3-5 reconstruções por toque;
+   - com a tela de promessas aberta, a mesa atrás dela não é
+     reconstruída (nada mudou lá);
+   - globo/mapa/cidade animados pausam enquanto painel ou decisão
+     está aberto (classe no body) e retomam ao fechar.
+   As artes embutidas ficam intactas, por decisão do Fagner. */
+(function(){
+  var renderOrig=render, agendado=false;
+  render=function(){
+    if(agendado)return;
+    agendado=true;
+    /* rAF: o navegador pinta o feedback do toque antes da reconstrução */
+    (window.requestAnimationFrame||function(f){setTimeout(f,16)})(function(){
+      agendado=false;
+      if(document.getElementById('aut-agenda')){
+        /* mesa atrás das promessas renderiza no tempo ocioso, para a
+           assinatura não herdar o custo da primeira reconstrução */
+        if(!render._ocioso){render._ocioso=true;
+          setTimeout(function(){render._ocioso=false;
+            if(document.getElementById('aut-agenda'))renderOrig()},1200);}
+        return;
+      }
+      renderOrig();
+    });
+  };
+  function marcaPainel(){
+    var aberto=!!document.querySelector('.ms-panel,.modal,#aut-agenda,#aut-tour');
+    document.body.classList.toggle('painel-aberto',aberto);
+  }
+  marcaPainel();
+  new MutationObserver(marcaPainel).observe(document.body,{childList:true,subtree:true});
+  /* toque repetido no mesmo botão antes da próxima pintura não dispara
+     a ação duas vezes (a tela nova chega no frame seguinte) */
+  document.addEventListener('click',function(ev){
+    var b=ev.target.closest&&ev.target.closest('[data-act]');
+    if(!b)return;
+    if(b.dataset.tocado){ev.stopPropagation();ev.preventDefault();return}
+    if(!/^(evento|mrVice|modo|aut_assina|close|end)$/.test(b.dataset.act))return;
+    b.dataset.tocado='1';
+    setTimeout(function(){delete b.dataset.tocado},400);
+  },true);
 })();
