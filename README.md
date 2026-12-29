@@ -15,6 +15,19 @@ crises e eleições — em regimes que vão do presidencialismo e parlamentarism
   empurra um dos **4 meios** (Construtor, Negociador, Pulso Firme,
   Visionário); o clímax do 3º ano cobra do caminho e há **4 finais** sem
   final certo: Legado, Vitória amarga, Queda honrosa e Colapso.
+- **Autonomia (v21)**: a primeira tela é o **globo**. Na posse você assina
+  uma **agenda de 3 promessas** em frase do povo, cobradas pelo jornal, pela
+  rede social, pelo clímax, pela eleição e pelo final — com selos visíveis
+  na mesa. O botão **Tomar iniciativa** gasta **capital político** escasso
+  (começa com 3, +1 por semestre, teto 4) em obra da agenda, governadores,
+  coalizão, troca de ministro, pronunciamento, visita, acordo com país e
+  PEC da agenda; preparar o terreno muda a decisão pesada futura, e toda
+  iniciativa boa cria um problema novo. Os problemas **não vêm sempre na
+  mesma ordem**: nascem das suas atitudes (promessa, descuido, preparo).
+  O Sr. Mister faz um **tour por todos os sistemas** (pulável e revisível),
+  nenhum sistema fica travado esperando ano passar, e entre cenas de
+  decisão há **respiro mínimo de 90 segundos reais**, em qualquer
+  velocidade — o tempo do jogo continua correndo.
 - **Federação de verdade**: 27 estados com governadores, eleições por estado
   e distribuição de cadeiras.
 - **Economia calibrada no Brasil**: orçamento em % do PIB, tributos,

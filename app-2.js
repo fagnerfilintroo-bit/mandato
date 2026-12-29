@@ -7282,7 +7282,7 @@ body.onboarding #ms-stack{top:232px!important}
   /* ---------- Historia: ferramentas aos poucos, objetivo curto ---------- */
   function historiaOn(){try{return !!(S&&S.cp&&!S.cp.fim)}catch(e){return false}}
   /* ano em que cada ferramenta da barra abre na Historia */
-  var LIBERA={fis:2026,orc:2026,'tab:orc':2026,pol:2027,cong:2027,'tab:cong':2027,'tab:partido':2027,mun:2029,menu:2026};
+  var LIBERA={fis:2026,orc:2026,'tab:orc':2026,pol:2026,cong:2026,'tab:cong':2026,'tab:partido':2026,mun:2026,menu:2026}; /* v21: tour ensina, nada trava */
   var NOME_FERR={pol:'Política',cong:'Congresso','tab:cong':'Congresso','tab:partido':'Partido',mun:'Mundo',fis:'Orçamento',orc:'Gabinete','tab:orc':'Gabinete'};
   function ferrLiberada(k){
     if(!historiaOn())return true;
@@ -9546,4 +9546,950 @@ body.onboarding #ms-stack{top:232px!important}
     };
   }catch(e){}
   render();
+})();
+
+/* ===== v21: AUTONOMIA — Agenda + Tomar iniciativa + globo primeiro +
+   tutorial do Sr. Mister por todos os sistemas, sem travar nada =====
+   Direcao do Fagner (27-29/12/2026): o jogador nao so responde ao
+   universo: ele promete na posse, toma iniciativa com capital politico
+   escasso, prepara o terreno e o universo cobra (jornal, povo, climax,
+   eleicao, final). Os problemas nao vem sempre na mesma ordem: nascem
+   das atitudes (promessas, descuido, preparo). Primeira tela = globo,
+   poucas telas saltando, tour guiado curto e pulavel, nenhum sistema
+   travado esperando ano passar. */
+(function(){
+  function arte(k){try{return (window.ARTE&&ARTE[k])||''}catch(e){return ''}}
+  function imgM(cls){var a=arte('mr_apresenta');return a?'<img class="'+cls+'" src="'+a+'" alt="Sr. Mister" onerror="this.remove()">':''}
+  function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  function hist(){try{return !!(S&&S.cp&&!S.cp.fim)}catch(e){return false}}
+  function nomeCurto(){try{var n=(S&&S.prof&&S.prof.nome)||(typeof setup!=='undefined'&&setup.pnome)||'';
+    return String(n).trim().split(/\s+/)[0]||''}catch(e){return ''}}
+  function trat(){try{var g=(S&&S.prof&&S.prof.gen)||(typeof setup!=='undefined'&&setup.gen)||'o';
+    var n=nomeCurto();return (g==='a'?'Presidenta':'Presidente')+(n?' '+n:'')}catch(e){return 'Presidente'}}
+  function absD(){return S.year*365+S.day}
+  function meio(k,p){try{if(!S.enredo)S.enredo={meios:{construtor:0,negociador:0,pulso:0,visionario:0},climax:false,final:null,decisoes:0};
+    S.enredo.meios[k]=(S.enredo.meios[k]||0)+(p||1)}catch(e){}}
+  function diario(t){try{if(S.cp)cpLog(t);else addLog(t,'e')}catch(e){try{addLog(t,'e')}catch(_){}}}
+  function fala(txt){ /* aviso discreto do Sr. Mister, passa sozinho */
+    try{var old=document.getElementById('aut-fala');if(old)old.remove();
+      var d=document.createElement('div');d.id='aut-fala';d.setAttribute('role','status');
+      d.innerHTML=imgM('aut-fala-img')+'<div><b>Sr. Mister</b><p>'+esc(txt)+'</p></div>';
+      d.onclick=function(){d.remove()};document.body.appendChild(d);
+      setTimeout(function(){if(d.isConnected)d.remove()},8000);
+    }catch(e){}
+  }
+
+  /* ---------- catalogo de promessas (frase do povo, indicador real) ---------- */
+  var PROM=[
+   {k:'hospital',ic:'🏥',frase:'Acabar com a fila do hospital',curta:'Fila do hospital',sente:'quem espera atendimento',meio:'construtor',obra:'hospital',obraNome:'Hospital',
+    valor:function(){return S.idx.saude},meta:function(b){return b+5},dir:1,fmt:function(v){return 'saúde '+Math.round(v)},
+    tema:/sa[úu]de|hospital|upa|m[ée]dic|vacina|dengue|epidemia|rem[ée]dio|fila/i},
+   {k:'comida',ic:'🍽️',frase:'Comida no prato de todo mundo',curta:'Comida no prato',sente:'quem faz a feira contando moeda',meio:'construtor',obra:'mercado',obraNome:'Mercado do Povo',
+    valor:function(){return S.idx.assist},meta:function(b){return b+5},dir:1,fmt:function(v){return 'assistência '+Math.round(v)},
+    tema:/fome|comida|aux[íi]lio|pobreza|feira|alimento|cesta/i},
+   {k:'escola',ic:'🎓',frase:'Escola que ensina de verdade',curta:'Escola de verdade',sente:'aluno, professor e família',meio:'construtor',obra:'escola',obraNome:'Escola',
+    valor:function(){return S.idx.educ},meta:function(b){return b+3},dir:1,fmt:function(v){return 'educação '+Math.round(v)},
+    tema:/escola|professor|ensino|educa|universidade|aluno/i},
+   {k:'casa',ic:'🏠',frase:'Casa para quem não tem',curta:'Casa para quem não tem',sente:'família sem teto',meio:'construtor',obra:'moradia',obraNome:'Conjunto Habitacional',
+    valor:function(){return S.idx.infra},meta:function(b){return b+5},dir:1,fmt:function(v){return 'moradia e bairro '+Math.round(v)},
+    tema:/moradia|casa|habita|teto|aluguel|sem-terra|ocupa/i},
+   {k:'emprego',ic:'💼',frase:'Emprego para o povo',curta:'Emprego para o povo',sente:'quem procura vaga',meio:'visionario',obra:'industria',obraNome:'Distrito Industrial',
+    valor:function(){return S.unemp},meta:function(b){return Math.max(4,b-1.2)},dir:-1,fmt:function(v){return 'desemprego '+v.toFixed(1).replace('.',',')+'%'},
+    tema:/emprego|desemprego|vaga|trabalh|greve|sindicato|jovem/i},
+   {k:'preco',ic:'🛒',frase:'Preço sob controle',curta:'Preço sob controle',sente:'o bolso de todo mês',meio:'pulso',obra:null,
+    valor:function(){return S.infl},meta:function(){return 5},dir:-1,fmt:function(v){return 'inflação '+v.toFixed(1).replace('.',',')+'%'},
+    tema:/infla|pre[çc]o|d[óo]lar|selic|juros|mercado|diesel|combust/i},
+   {k:'conta',ic:'🧾',frase:'Conta do país no azul',curta:'Conta no azul',sente:'o caixa e quem paga imposto',meio:'pulso',obra:null,
+    valor:function(){return S.cred},meta:function(b){return Math.min(92,b+9)},dir:1,fmt:function(v){return 'credibilidade '+Math.round(v)},
+    tema:/fiscal|d[íi]vida|arcabou|or[çc]amento|caixa|ajuste|credor|rating|nota do pa/i},
+   {k:'limpo',ic:'🧹',frase:'Governo limpo',curta:'Governo limpo',sente:'quem cansou de escândalo',meio:'negociador',obra:null,
+    valor:function(){return S.scandal},meta:function(){return 8},dir:-1,fmt:function(v){return 'escândalo '+Math.round(v)},
+    tema:/esc[âa]ndalo|corrup|cpi|impeachment|ministro.*dinheiro|vaza/i},
+   {k:'rua',ic:'🛡️',frase:'Rua segura',curta:'Rua segura',sente:'quem volta do trabalho à noite',meio:'pulso',obra:null,
+    valor:function(){return S.idx.seg},meta:function(b){return b+5},dir:1,fmt:function(v){return 'segurança '+Math.round(v)},
+    tema:/seguran|pol[íi]cia|crime|fac[çc][ãa]o|pres[íi]dio|motim|viol[êe]ncia/i},
+   {k:'mundo',ic:'🌍',frase:'Brasil respeitado lá fora',curta:'Respeito lá fora',sente:'quem produz e exporta',meio:'visionario',obra:null,
+    valor:function(){return S.exp||244},meta:function(b){return b*1.15},dir:1,fmt:function(v){return 'exportações '+Math.round(v)+' bi'},
+    tema:/com[ée]rcio|export|tarifa|estrangeir|diplom|acordo.*pa[íi]s|mundo/i}
+  ];
+  var PROMK={};PROM.forEach(function(p){PROMK[p.k]=p});
+  function promDe(pr){return PROMK[pr.k]}
+  function progresso(pr){
+    var p=promDe(pr);if(!p)return 0;
+    var v;try{v=p.valor()}catch(e){return 0}
+    var den=(pr.meta-pr.base);if(!den)return 0;
+    return (v-pr.base)/den;
+  }
+  function estadoProm(pr){
+    if(pr.estado==='cumprida'||pr.estado==='quebrada')return pr.estado;
+    var g=progresso(pr);
+    if(g>=1)return 'cumprida';
+    if(g<=-0.35)return 'travada';
+    return 'andando';
+  }
+  var EST_TXT={andando:'ANDANDO',travada:'TRAVADA',cumprida:'CUMPRIDA ✓',quebrada:'QUEBRADA ✗'};
+  function capital(){return (S&&S.capital!=null)?S.capital:0}
+  function ganhaCapital(n,porque){
+    if(!S||S.capital==null)return;
+    var antes=S.capital;S.capital=Math.max(0,Math.min(4,S.capital+n));
+    if(S.capital!==antes)diario((n>0?'Capital político +':'Capital político ')+n+(porque?' — '+porque:'')+'. Agora: '+S.capital+'.');
+  }
+  function assinaAgenda(ks){
+    S.agenda=ks.map(function(k){var p=PROMK[k],b=p.valor();
+      return {k:k,base:Math.round(b*10)/10,meta:Math.round(p.meta(b)*10)/10,estado:'andando',obra:null,avisos:0}});
+    if(S.capital==null)S.capital=3;
+    S.agenda.forEach(function(pr){meio(promDe(pr).meio,1)});
+    diario(trat()+' assinou a agenda na posse: '+S.agenda.map(function(pr){return '"'+promDe(pr).frase+'"'}).join(', ')+'. O país vai cobrar.');
+    try{postNews('Na posse, '+trat()+' prometeu: '+S.agenda.map(function(pr){return promDe(pr).curta.toLowerCase()}).join(', ')+'. Anotado. A gente cobra.',0,'Agenda')}catch(e){}
+  }
+
+  /* ---------- primeira tela: o globo ---------- */
+  var GLA={lon:-52,lat:-14,terra:null};
+  function terraA(){
+    if(GLA.terra)return GLA.terra;var out=[];
+    try{Object.keys(WMAP).forEach(function(iso){
+      WMAP[iso].split('M').filter(Boolean).forEach(function(anel){
+        var pts=[],nums=anel.match(/-?\d+\.?\d*/g)||[];
+        for(var i=0;i+1<nums.length;i+=2)pts.push([(+nums[i])/2-180,79.2-(+nums[i+1])*.456]);
+        if(pts.length>2)out.push({iso:iso,pts:pts});
+      });});}catch(e){}
+    GLA.terra=out;return out;
+  }
+  function desenhaAbertura(cv,t){
+    var dpr=Math.min(2,window.devicePixelRatio||1),W=cv.clientWidth,H=cv.clientHeight;
+    if(!W||!H)return;
+    if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+    var ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+    var bg=ctx.createRadialGradient(W/2,H*.4,40,W/2,H/2,Math.max(W,H)*.9);
+    bg.addColorStop(0,'#10283c');bg.addColorStop(.6,'#071523');bg.addColorStop(1,'#02070e');
+    ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+    for(var st=0;st<90;st++){var sx=(st*97.3)%W,sy=(st*57.7)%H;
+      ctx.fillStyle='rgba(255,255,255,'+(.25+.5*Math.abs(Math.sin(st*3.1+t/1400)))+')';
+      ctx.fillRect(sx,sy,st%9===0?2:1.2,st%9===0?2:1.2)}
+    var R=Math.min(W,H)*.40,cx=W/2,cy=H*.42;
+    var atm=ctx.createRadialGradient(cx,cy,R*.92,cx,cy,R*1.25);
+    atm.addColorStop(0,'rgba(90,180,255,0)');atm.addColorStop(.72,'rgba(90,180,255,.30)');atm.addColorStop(1,'rgba(90,180,255,0)');
+    ctx.fillStyle=atm;ctx.beginPath();ctx.arc(cx,cy,R*1.25,0,6.3);ctx.fill();
+    var oc=ctx.createRadialGradient(cx-R*.45,cy-R*.5,R*.1,cx,cy,R*1.05);
+    oc.addColorStop(0,'#2a7aa8');oc.addColorStop(.45,'#17557e');oc.addColorStop(.8,'#0c3355');oc.addColorStop(1,'#06203a');
+    ctx.fillStyle=oc;ctx.beginPath();ctx.arc(cx,cy,R,0,6.3);ctx.fill();
+    ctx.save();ctx.beginPath();ctx.arc(cx,cy,R,0,6.3);ctx.clip();
+    function proj(lon,lat){
+      var lo=(lon-GLA.lon)*Math.PI/180,la=lat*Math.PI/180,la0=GLA.lat*Math.PI/180;
+      var x=Math.cos(la)*Math.sin(lo);
+      var y=Math.sin(la)*Math.cos(la0)-Math.cos(la)*Math.cos(lo)*Math.sin(la0);
+      var z=Math.sin(la)*Math.sin(la0)+Math.cos(la)*Math.cos(lo)*Math.cos(la0);
+      return [cx+x*R,cy-y*R,z];
+    }
+    ctx.strokeStyle='rgba(170,220,255,.13)';ctx.lineWidth=1;
+    for(var gl=-180;gl<180;gl+=30){ctx.beginPath();var ini=true;
+      for(var la2=-84;la2<=84;la2+=4){var p=proj(gl,la2);
+        if(p[2]<=0){ini=true;continue} ini?ctx.moveTo(p[0],p[1]):ctx.lineTo(p[0],p[1]);ini=false}
+      ctx.stroke()}
+    terraA().forEach(function(pol){
+      var frente=0,pr=[];pol.pts.forEach(function(q){var p=proj(q[0],q[1]);pr.push(p);if(p[2]>0)frente++});
+      if(!frente)return;ctx.beginPath();var com=false;
+      pr.forEach(function(p){if(p[2]<=-.02){com=false;return}
+        if(!com){ctx.moveTo(p[0],p[1]);com=true}else ctx.lineTo(p[0],p[1])});
+      ctx.closePath();
+      if(pol.iso==='BRA'){var gg=ctx.createLinearGradient(cx-R,cy-R,cx+R,cy+R);
+        gg.addColorStop(0,'#57c878');gg.addColorStop(.6,'#35a356');gg.addColorStop(1,'#c9a83e');
+        ctx.fillStyle=gg;ctx.fill();ctx.save();ctx.shadowColor='rgba(255,214,110,.95)';ctx.shadowBlur=12;
+        ctx.strokeStyle='#ffd97a';ctx.lineWidth=1.8;ctx.stroke();ctx.restore();
+      }else{ctx.fillStyle='rgba(66,138,88,.95)';ctx.fill();
+        ctx.strokeStyle='rgba(160,220,180,.22)';ctx.lineWidth=.6;ctx.stroke()}
+    });
+    var noite=ctx.createRadialGradient(cx-R*.55,cy-R*.55,R*.35,cx+R*.25,cy+R*.25,R*1.25);
+    noite.addColorStop(0,'rgba(0,0,10,0)');noite.addColorStop(.62,'rgba(0,0,12,.08)');noite.addColorStop(1,'rgba(0,0,16,.45)');
+    ctx.fillStyle=noite;ctx.fillRect(cx-R,cy-R,R*2,R*2);
+    ctx.restore();
+    ctx.beginPath();ctx.arc(cx,cy,R,0,6.3);
+    ctx.strokeStyle='rgba(140,210,255,.75)';ctx.lineWidth=1.6;ctx.stroke();
+    var pb=proj(-52,-14);
+    if(pb[2]>.06){var pulso=.65+.35*Math.sin(t/380);
+      ctx.beginPath();ctx.arc(pb[0],pb[1],15*pulso,0,6.3);
+      ctx.strokeStyle='rgba(255,224,140,.9)';ctx.lineWidth=2;ctx.stroke();
+      ctx.beginPath();ctx.arc(pb[0],pb[1],8,0,6.3);ctx.fillStyle='#2f9e5f';ctx.fill();
+      ctx.strokeStyle='#fff3c4';ctx.lineWidth=1.4;ctx.stroke();
+      ctx.font='700 10px Georgia,serif';ctx.textAlign='center';
+      ctx.fillStyle='#fff';ctx.strokeStyle='rgba(2,10,18,.85)';ctx.lineWidth=3;
+      ctx.strokeText('BRASIL',pb[0],pb[1]-12);ctx.fillText('BRASIL',pb[0],pb[1]-12)}
+  }
+  (function loopA(t){requestAnimationFrame(loopA);
+    var cv=document.getElementById('aut-globo');if(!cv||document.hidden)return;
+    GLA.lon+=.05;try{desenhaAbertura(cv,t||0)}catch(e){}})(0);
+
+  function telaGlobo(){
+    var salvo=null;try{salvo=(typeof saveMeta==='function')?saveMeta():null}catch(e){}
+    return '<div class="aut-abertura">'+
+      '<canvas id="aut-globo" aria-label="Globo girando, Brasil em destaque"></canvas>'+
+      '<div class="aut-ab-top"><div class="aut-kicker">SIMULADOR POLÍTICO</div><h1>MANDATO</h1>'+
+      '<p>Quatro anos. Um país. O que você fizer aqui, fica.</p></div>'+
+      '<div class="aut-ab-mister">'+imgM('aut-ab-img')+
+      '<div class="aut-balao"><b>Sr. Mister</b><p>"Eu apresento, o vice aconselha, você decide — e promete. O país cobra."</p></div></div>'+
+      '<div class="aut-ab-botoes">'+
+      (salvo?'<button class="aut-btn aut-btn-salvo" data-act="loadGame">▶ Continuar mandato salvo · ano '+salvo.y+'</button>':'')+
+      '<button class="aut-btn aut-btn-pri" data-act="modo" data-arg="historia">🎬 Modo História<span>posse, promessas e enredo</span></button>'+
+      '<button class="aut-btn" data-act="modo" data-arg="livre">🏛️ Modo Livre<span>simulador completo, tudo aberto</span></button>'+
+      '</div></div>';
+  }
+  try{
+    var _vsAut=viewSetup;
+    viewSetup=function(){
+      try{if(!S&&typeof modoSel!=='undefined'&&modoSel==null)return telaGlobo()}catch(e){}
+      return _vsAut.apply(this,arguments);
+    };
+  }catch(e){}
+
+  /* ---------- escolha das promessas (uma tela, na posse) ---------- */
+  var selAgenda=[],agendaOpcional=false;
+  function fechaOverlay(id){var el=document.getElementById(id);if(el)el.remove();
+    document.body.classList.remove('aut-overlay')}
+  function mostraAgenda(opcional){
+    agendaOpcional=!!opcional;selAgenda=[];
+    fechaOverlay('aut-agenda');
+    document.body.classList.add('aut-overlay');
+    var d=document.createElement('div');d.id='aut-agenda';d.className='aut-tela';
+    d.setAttribute('role','dialog');d.setAttribute('aria-label','Sua agenda, '+trat());
+    document.body.appendChild(d);pintaAgenda();
+  }
+  function pintaAgenda(){
+    var d=document.getElementById('aut-agenda');if(!d)return;
+    var cards=PROM.map(function(p){
+      var on=selAgenda.indexOf(p.k)>=0;
+      var peso=(p.k==='conta'||p.k==='preco')?'pesada':'média';
+      return '<button class="aut-card'+(on?' on':'')+'" data-act="aut_prom" data-arg="'+p.k+'" aria-pressed="'+on+'">'+
+        '<span class="aut-card-ic">'+p.ic+'</span><b>'+esc(p.frase)+'</b>'+
+        '<span class="aut-card-sente">Quem sente primeiro: '+esc(p.sente)+'</span>'+
+        '<span class="aut-card-peso">compromisso '+peso+'</span>'+
+        (on?'<span class="aut-card-check">✓</span>':'')+'</button>';
+    }).join('');
+    d.innerHTML='<div class="aut-tela-in">'+
+      '<div class="aut-kicker">POSSE · 1º DE JANEIRO</div>'+
+      '<h2>Sua agenda, '+esc(trat())+'</h2>'+
+      '<p class="aut-sub">O país vai te cobrar pelo que você prometer.</p>'+
+      '<div class="aut-mister-linha">'+imgM('aut-mister-img')+
+      '<div class="aut-balao"><b>Sr. Mister</b><p>"Escolhe três, '+esc(trat())+'. Promessa boa é a que você pretende pagar. Jornal, povo e eleição vão lembrar."</p></div></div>'+
+      '<div class="aut-cards">'+cards+'</div>'+
+      '<div class="aut-conta">ESCOLHA 3 PROMESSAS · '+selAgenda.length+' DE 3</div>'+
+      '<button class="aut-btn aut-btn-pri aut-assina" data-act="aut_assina" '+(selAgenda.length===3?'':'disabled')+'>Assinar a agenda</button>'+
+      (agendaOpcional?'<button class="aut-btn aut-btn-ghost" data-act="aut_sem_agenda">Agora não — governar sem agenda</button>':'')+
+      '</div>';
+  }
+  A.aut_prom=function(k){
+    var i=selAgenda.indexOf(k);
+    if(i>=0)selAgenda.splice(i,1);
+    else if(selAgenda.length<3)selAgenda.push(k);
+    pintaAgenda();
+  };
+  A.aut_assina=function(){
+    if(selAgenda.length!==3)return;
+    assinaAgenda(selAgenda.slice());
+    fechaOverlay('aut-agenda');
+    depoisDaPosse();
+  };
+  A.aut_sem_agenda=function(){
+    S.agenda=[];if(S.capital==null)S.capital=3;
+    fechaOverlay('aut-agenda');depoisDaPosse();
+  };
+
+  /* ---------- tour do Sr. Mister por todos os sistemas ---------- */
+  var TOUR=[
+   {zoom:-1,t:'O globo é o mundo',d:'Este é o planeta. Toque num país para negociar comércio e acordos. Toque no Brasil para descer ao mapa. Nada aqui está travado, {T}.'},
+   {zoom:0,t:'O mapa é a federação',d:'27 estados, 27 governadores. Toque num estado para ver o povo, os problemas e as obras de lá. Governador aliado amortece crise; governador esquecido cobra depois.'},
+   {zoom:0,t:'A cidade é onde o povo mora',d:'Descendo mais um zoom você entra na cidade: constrói hospital, escola, moradia. Obra com seu nome muda a vida de quem mora ali — e a eleição.'},
+   {zoom:0,hl:'[data-act="mesa_p"][data-arg="fis"],[data-act="mesa_p"][data-arg="orc"]',t:'Orçamento e caixa',d:'Aqui você decide onde o dinheiro vai. Caixa vazio e dívida alta cobram juros de cada decisão. O plano do Heitor, da Fazenda, chega já já.'},
+   {zoom:0,hl:'[data-act="mesa_p"][data-arg="cong"],[data-act="mesa_p"][data-arg="pol"]',t:'Congresso e coalizão',d:'Lei e PEC passam pelo Congresso. Base fechada aprova; base rachada derruba — e cobra emenda, ministério, silêncio.'},
+   {zoom:0,hl:'[data-act="mesa_p"][data-arg="orc"]',t:'Gabinete e ministérios',d:'Ministro bom faz a pasta andar; ministro fraco trava e vaza. Você pode trocar — a conta vem em relação com o partido dele.'},
+   {zoom:0,hl:'#aut-barra',t:'Sua agenda fica aqui',d:'Os três selos são suas promessas da posse. Verde andando, vermelho travada. O jornal e o povo vão citar cada uma pelo nome.'},
+   {zoom:0,hl:'#aut-iniciativa-btn',t:'Tomar iniciativa',d:'Você não só responde: chama o universo. Capital político é escasso — começa com 3, ganha 1 por semestre. Iniciativa boa também cria problema novo.'},
+   {zoom:0,t:'Decisões têm peso',d:'Problema grave pausa o tempo e mostra o peso antes de assinar: leve, pesada ou histórica, quem sente primeiro e se tem volta. São raras — o resto do tempo, o país anda sozinho.'},
+   {zoom:0,hl:'[data-act="mesa_p"][data-arg="not"],[data-act="noticias"]',t:'Jornal e rede social',d:'O termômetro do povo passa sozinho, sem travar você. Na virada do ano, o Jornal da República faz a conta das suas promessas.'},
+   {zoom:-1,t:'Eleição e final',d:'Em 2030 o povo vota no que você fez: promessa cumprida vira voto, quebrada vira munição do adversário. Não há final certo — só consequência. Pronto, {T}: o mandato começa.'}
+  ];
+  function tourVisto(){try{return !!localStorage.getItem('mandato_tour_v21')}catch(e){return false}}
+  function marcaTour(){try{localStorage.setItem('mandato_tour_v21','1')}catch(e){}}
+  function depoisDaPosse(){
+    if(!S)return;
+    S.mapZoom=-1;S.selC='';S.mesaOpen=true;
+    if(S.coach!=null)S.coach=null;
+    document.body.classList.remove('coaching');
+    if(!tourVisto()){S.tour={i:0};S.speed=0;S.userPause=true;render();pintaTour()}
+    else comecaMandato();
+  }
+  function comecaMandato(){
+    if(!S)return;
+    S.tour=null;fechaOverlay('aut-tour');
+    document.querySelectorAll('.aut-hl').forEach(function(e){e.classList.remove('aut-hl')});
+    S.userPause=false;S.speed=(S.modals&&S.modals.length)?0:1;S.lastSp=1;
+    render();
+  }
+  function pintaTour(){
+    if(!S||!S.tour){fechaOverlay('aut-tour');return}
+    var i=S.tour.i,st=TOUR[i];if(!st){comecaMandato();return}
+    S.speed=0;S.userPause=true;
+    if(st.zoom!=null)S.mapZoom=st.zoom;
+    var d=document.getElementById('aut-tour');
+    if(!d){d=document.createElement('div');d.id='aut-tour';document.body.appendChild(d)}
+    document.body.classList.add('aut-tour-on');
+    var dots=TOUR.map(function(_,k){return '<i class="'+(k===i?'on':'')+'"></i>'}).join('');
+    d.innerHTML=imgM('aut-tour-img')+
+      '<div class="aut-tour-corpo"><div class="aut-kicker">SR. MISTER · '+(i+1)+' DE '+TOUR.length+'</div>'+
+      '<b>'+esc(st.t)+'</b><p>'+esc(st.d.replace('{T}',trat()))+'</p>'+
+      '<div class="aut-tour-dots">'+dots+'</div></div>'+
+      '<div class="aut-tour-btns">'+
+      (i<TOUR.length-1?'<button class="aut-btn aut-btn-ghost" data-act="aut_tour_pular">Pular tour</button>':'')+
+      '<button class="aut-btn aut-btn-pri" data-act="aut_tour_next">'+(i===TOUR.length-1?'Começar o mandato ▶':'Entendi, próximo')+'</button></div>';
+    document.querySelectorAll('.aut-hl').forEach(function(e){e.classList.remove('aut-hl')});
+    var barra=document.getElementById('aut-barra');
+    if(barra)barra.style.bottom=(st.hl&&st.hl.indexOf('aut-')>=0)?((d.offsetHeight||200)+26)+'px':'';
+    if(st.hl){var el=document.querySelector(st.hl);if(el)el.classList.add('aut-hl')}
+  }
+  A.aut_tour_next=function(){
+    if(!S||!S.tour)return;
+    S.tour.i++;
+    if(S.tour.i>=TOUR.length){marcaTour();document.body.classList.remove('aut-tour-on');comecaMandato();return}
+    render();pintaTour();
+  };
+  A.aut_tour_pular=function(){marcaTour();document.body.classList.remove('aut-tour-on');comecaMandato()};
+  A.aut_tour_rever=function(){if(!S||S.over)return;S.tour={i:0};S.speed=0;S.userPause=true;
+    fechaOverlay('aut-iniciativa');render();pintaTour()};
+
+  /* ---------- barra da mesa: selos + capital + iniciativa ---------- */
+  function barraHtml(){
+    if(!S||S.over)return '';
+    var selos='';
+    if(S.agenda&&S.agenda.length){
+      selos=S.agenda.map(function(pr){var p=promDe(pr),e=estadoProm(pr);
+        return '<span class="aut-selo aut-'+e+'" title="'+esc(p.frase)+' — '+EST_TXT[e]+'">'+p.ic+' '+esc(p.curta)+'</span>';
+      }).join('');
+    }else if(S.agenda){
+      selos='<button class="aut-selo aut-sem" data-act="aut_abrir_agenda">📜 Definir agenda</button>';
+    }
+    var dots='';for(var i=0;i<4;i++)dots+='<i class="'+(i<capital()?'on':'')+'"></i>';
+    return '<div id="aut-barra" role="status">'+
+      '<div class="aut-selos">'+selos+'</div>'+
+      '<button id="aut-iniciativa-btn" data-act="aut_iniciativa">✦ Tomar iniciativa<span class="aut-cap" title="Capital político: '+capital()+' de 4">'+dots+'</span></button>'+
+      '</div>';
+  }
+  A.aut_abrir_agenda=function(){if(S&&!S.over)mostraAgenda(true)};
+  try{
+    var _mhAut=mesaHtml;
+    mesaHtml=function(){
+      var h=_mhAut.apply(this,arguments);
+      try{
+        if(S&&S.agenda!=null&&h.indexOf('aut-barra')<0&&!(S.mesa&&S.mesa.p))
+          h=h.replace('<div class="ms-bar">',barraHtml()+'<div class="ms-bar">');
+      }catch(e){}
+      return h;
+    };
+  }catch(e){}
+
+  /* ---------- Tomar iniciativa ---------- */
+  function agendaTravada(){return (S.agenda||[]).find(function(pr){return estadoProm(pr)==='travada'})}
+  function agendaComObra(){return (S.agenda||[]).find(function(pr){var p=promDe(pr);return p.obra&&!pr.obra&&estadoProm(pr)!=='cumprida'})}
+  function piorUF(){return (S.ufs||[]).slice().sort(function(a,b){return (a.hum||50)-(b.hum||50)})[0]}
+  function piorMinistro(){return (S.mins||[]).filter(function(m){return m.k!=='faz'}).sort(function(a,b){return a.comp-b.comp})[0]}
+  var INIC=[
+   {k:'obra',ic:'🏗️',t:'Obra da agenda',custo:2,meio:'construtor',
+    linha:function(){var pr=agendaComObra();return pr?('Levanta "'+promDe(pr).obraNome+' '+nomeCurto()+'" e empurra a promessa: '+promDe(pr).curta.toLowerCase()+'. Custa 25 bi de caixa.'):'Suas promessas não têm obra — ou já têm.'},
+    pode:function(){return !!agendaComObra()&&S.treasury>=-20},
+    faz:function(){
+      var pr=agendaComObra(),p=promDe(pr);
+      S.treasury-=25;pr.obra=p.obraNome+' '+(nomeCurto()||'do Presidente');
+      var u=piorUF();if(u){u.hum=clamp((u.hum||50)+4,0,100);u.dev=clamp((u.dev||50)+1,0,100)}
+      diario('Obra da agenda lançada: '+pr.obra+(u?' em '+u.nome:'')+' (-25 bi). A placa já tem o nome de '+trat()+'.');
+      try{postNews('Começou a obra do '+pr.obra+'. Promessa de posse virando concreto — a gente acompanha.',1,'Obra')}catch(e){}
+      agendaPend(90,'inaugura',{prom:pr.k});
+      agendaPend(365,'manutencao',{prom:pr.k});
+      return 'Obra lançada com seu nome na placa. Inauguração em uns 3 meses — se não atrasar.';
+    }},
+   {k:'governadores',ic:'🗺️',t:'Chamar os governadores',custo:1,meio:'negociador',
+    linha:function(){return 'Alinha a federação no tema fiscal. Crise com estado fica mais barata por um ano — e governador cobra depois.'},
+    pode:function(){return true},
+    faz:function(){
+      (S.ufs||[]).forEach(function(u){u.hum=clamp((u.hum||50)+2,0,100);if(u.gov)u.gov.rel=clamp((u.gov.rel||50)+6,0,100)});
+      S.preparo=S.preparo||{};S.preparo.gov={ate:absD()+365,tema:'fiscal'};
+      diario(trat()+' chamou os governadores e fechou pacto fiscal com a federação.');
+      agendaPend(200,'cobra_gov',{});
+      return 'Pacto fechado. Se o Congresso apertar no fiscal, os governadores seguram contigo — você pagou esse preço hoje.';
+    }},
+   {k:'coalizao',ic:'🤝',t:'Negociar com a coalizão',custo:1,meio:'negociador',
+    linha:function(){return 'A base vota junta na próxima decisão pesada. O preço detalhado aparece depois: emenda, ministério, pauta.'},
+    pode:function(){return true},
+    faz:function(){
+      (S.parties||[]).forEach(function(p){if(!p.player&&typeof inCoal==='function'&&inCoal(p))p.rel=clamp(p.rel+6,0,100)});
+      S.preparo=S.preparo||{};S.preparo.coal={ate:absD()+365};
+      diario(trat()+' negociou com a coalizão: base fechada por um ano.');
+      agendaPend(160,'cobra_coal',{});
+      return 'Base fechada. Na próxima crise no Congresso, aparece uma saída que só existe porque você preparou o terreno.';
+    }},
+   {k:'ministro',ic:'🔁',t:'Trocar ministro',custo:1,meio:'pulso',
+    linha:function(){var m=piorMinistro();var PASTA={saude:'Saúde',educ:'Educação',assist:'Assistência Social',seg:'Segurança',infra:'Infraestrutura',ind:'Indústria',amb:'Meio Ambiente',def:'Defesa',maq:'Gestão',faz:'Fazenda'};return m?('Tira '+m.nome+' ('+(PASTA[m.k]||m.k)+'), o elo mais fraco do gabinete. A pasta muda de rumo; o partido dele sente.'):'Gabinete sem elo fraco.'},
+    pode:function(){var m=piorMinistro();return !!m&&m.comp<82},
+    faz:function(){
+      var m=piorMinistro(),velho=m.nome,pasta=m.k;
+      var partido=(S.parties||[]).filter(function(p){return !p.player&&typeof inCoal==='function'&&inCoal(p)})
+        .sort(function(a,b){return b.rel-a.rel})[0];
+      if(partido&&typeof swapMinister==='function')swapMinister(pasta,partido.id);
+      if(S.idx[pasta]!=null)S.idx[pasta]=clamp(S.idx[pasta]+2,0,100);
+      diario(trat()+' trocou o comando de '+pasta+': sai '+velho+'. O jornal leu o sinal.');
+      try{postNews('Troca no gabinete: '+velho+' sai. Sinal de rumo novo ou de crise? O tempo diz.',0,'Gabinete')}catch(e){}
+      agendaPend(120,'vaza_ministro',{nome:velho});
+      return 'Troca feita. A pasta respira — e o ex-ministro sabe onde os corpos estão enterrados.';
+    }},
+   {k:'pronunciamento',ic:'🎙️',t:'Pronunciamento ao povo',custo:1,meio:'negociador',
+    linha:function(){var pr=agendaTravada()||(S.agenda||[])[0];
+      return pr?('Você escolhe o tema: "'+promDe(pr).frase+'". O termômetro reage agora; não entregar depois dobra a cobrança.'):'Fala à nação e segura a popularidade.'},
+    pode:function(){return true},
+    faz:function(){
+      var pr=agendaTravada()||(S.agenda||[])[0];
+      if(pr&&progresso(pr)>=0){S.pop=clamp(S.pop+2,0,100);
+        diario(trat()+' fez pronunciamento sobre "'+promDe(pr).frase+'" e o povo comprou.');
+        agendaPend(240,'cobra_fala',{prom:pr.k});
+        return 'O povo ouviu e acreditou — por enquanto. A promessa foi repetida em rede nacional.';
+      }
+      S.pop=clamp(S.pop+0.8,0,100);
+      diario(trat()+' fez pronunciamento à nação.');
+      if(pr)agendaPend(240,'cobra_fala',{prom:pr.k});
+      return 'Fala firme, efeito curto. Sem entrega, a próxima cobrança vem dobrada.';
+    }},
+   {k:'visitar',ic:'🚁',t:'Visitar uma região',custo:1,meio:'construtor',
+    linha:function(){var u=piorUF();return u?('Desce em '+u.nome+', onde o humor está pior. O povo se sente visto — e o problema local aparece na sua frente.'):'Visita o país.'},
+    pode:function(){return !!(S.ufs&&S.ufs.length)},
+    faz:function(){
+      var u=piorUF();u.hum=clamp((u.hum||50)+8,0,100);u.dev=clamp((u.dev||50)+1,0,100);
+      if(u.gov)u.gov.rel=clamp((u.gov.rel||50)+8,0,100);
+      S.pop=clamp(S.pop+0.8,0,100);
+      diario(trat()+' visitou '+u.nome+' e ouviu o povo de perto.');
+      try{postNews(trat()+' desceu em '+u.nome+'. Foto bonita. Queremos a obra depois da foto.',1,'Visita')}catch(e){}
+      agendaPend(150,'cobra_visita',{sig:u.sig,nome:u.nome});
+      return u.nome+' se sentiu vista. Agora espera a entrega — visita sem obra vira piada.';
+    }},
+   {k:'pais',ic:'🌍',t:'Negociar com um país',custo:2,meio:'visionario',
+    linha:function(){return 'Acordo comercial com parceiro grande: exportação e prestígio sobem. Dependência e papo de soberania vêm junto.'},
+    pode:function(){return true},
+    faz:function(){
+      S.exp=(S.exp||244)*1.04;S.cred=clamp(S.cred+2,0,100);S.elite=clamp(S.elite+2,0,100);
+      diario(trat()+' fechou acordo comercial lá fora: exportações e prestígio em alta.');
+      try{postNews('Acordo fechado lá fora. O Brasil de '+nomeCurto()+' vende mais — e deve favor a parceiro grande.',1,'Mundo')}catch(e){}
+      agendaPend(300,'cobra_pais',{});
+      return 'Acordo assinado. O mundo respeita — e parceiro grande sempre cobra depois.';
+    }},
+   {k:'pec',ic:'📜',t:'Mandar PEC da agenda',custo:2,meio:'visionario',
+    linha:function(){var pr=(S.agenda||[])[0];
+      return 'Põe o Congresso para votar a sua pauta'+(pr?' ("'+promDe(pr).frase+'")':'')+', não a da crise. Se perder, vira manchete de fraqueza.'},
+    pode:function(){return true},
+    faz:function(){
+      var pr=(S.agenda||[])[0],base=(typeof coalSeats==='function')?coalSeats():50;
+      var prep=S.preparo&&S.preparo.coal&&S.preparo.coal.ate>=absD();
+      var chance=0.35+base/200+(prep?0.2:0);
+      if(Math.random()<chance){
+        if(pr){var p=promDe(pr);empurraIndicador(p,3)}
+        S.cred=clamp(S.cred+3,0,100);S.pop=clamp(S.pop+1.5,0,100);
+        diario('PEC da agenda aprovada'+(prep?' com a base que você preparou':'')+': o Congresso votou a pauta de '+trat()+'.');
+        try{postNews('PEC de '+trat()+' aprovada. Hoje quem pautou o Congresso foi o Planalto.',1,'Congresso')}catch(e){}
+        return 'Aprovada. O Congresso andou na sua pauta — isso é autonomia com consequência.';
+      }
+      S.pop=clamp(S.pop-2,0,100);S.elite=clamp(S.elite-2,0,100);
+      diario('PEC da agenda derrubada no Congresso: capital queimado e manchete de fraqueza.');
+      try{postNews('PEC de '+trat()+' caiu no Congresso. Força se mede também na derrota.',-1,'Congresso')}catch(e){}
+      return 'Caiu. Capital queimado e o adversário ganhou a manchete. Preparar a coalizão antes muda essa conta.';
+    }}
+  ];
+  function empurraIndicador(p,n){
+    try{
+      if(p.k==='hospital')S.idx.saude=clamp(S.idx.saude+n,0,100);
+      else if(p.k==='comida')S.idx.assist=clamp(S.idx.assist+n,0,100);
+      else if(p.k==='escola')S.idx.educ=clamp(S.idx.educ+n,0,100);
+      else if(p.k==='casa'){S.idx.infra=clamp(S.idx.infra+n,0,100);if(S.grp)S.grp.vuln=clamp(S.grp.vuln+n,0,100)}
+      else if(p.k==='emprego')S.unemp=Math.max(3,S.unemp-n*0.2);
+      else if(p.k==='preco')S.infl=Math.max(2,S.infl-n*0.25);
+      else if(p.k==='conta')S.cred=clamp(S.cred+n,0,100);
+      else if(p.k==='limpo')S.scandal=Math.max(0,S.scandal-n*1.5);
+      else if(p.k==='rua')S.idx.seg=clamp(S.idx.seg+n,0,100);
+      else if(p.k==='mundo')S.exp=(S.exp||244)*(1+n*0.012);
+    }catch(e){}
+  }
+  function agendaPend(dias,tipo,dados){
+    S.autPend=S.autPend||[];
+    S.autPend.push({quando:absD()+dias,tipo:tipo,dados:dados||{}});
+  }
+  A.aut_iniciativa=function(){
+    if(!S||S.over)return;
+    fechaOverlay('aut-iniciativa');
+    document.body.classList.add('aut-overlay');
+    var d=document.createElement('div');d.id='aut-iniciativa';d.className='aut-tela';
+    d.setAttribute('role','dialog');d.setAttribute('aria-label','Tomar iniciativa');
+    var dots='';for(var i=0;i<4;i++)dots+='<i class="'+(i<capital()?'on':'')+'"></i>';
+    var chips=(S.agenda||[]).map(function(pr){var p=promDe(pr),e=estadoProm(pr);
+      return '<span class="aut-selo aut-'+e+'">'+p.ic+' '+esc(p.curta)+' · '+EST_TXT[e]+'</span>'}).join('');
+    var linhas=INIC.map(function(it){
+      var pode=false;try{pode=it.pode()}catch(e){}
+      var semCap=capital()<it.custo;
+      var custoDots='';for(var i=0;i<it.custo;i++)custoDots+='<i class="on"></i>';
+      return '<button class="aut-inic" data-act="aut_faz" data-arg="'+it.k+'" '+((!pode||semCap)?'disabled':'')+'>'+
+        '<span class="aut-inic-ic">'+it.ic+'</span><span class="aut-inic-corpo"><b>'+esc(it.t)+'</b>'+
+        '<span>'+esc(it.linha())+'</span></span>'+
+        '<span class="aut-inic-custo"><span class="aut-cap">'+custoDots+'</span><small>'+(semCap?'sem capital':'capital')+(it.k==='obra'?' + caixa':'')+'</small></span></button>';
+    }).join('');
+    d.innerHTML='<div class="aut-tela-in">'+
+      '<div class="aut-kicker">VOCÊ CHAMA O UNIVERSO</div><h2>Tomar iniciativa</h2>'+
+      '<div class="aut-mister-linha">'+imgM('aut-mister-img')+
+      '<div class="aut-balao"><b>Sr. Mister</b><p>"Você tem força para '+(capital()>=2?'um movimento grande':capital()===1?'um movimento':'nenhum movimento agora')+', '+esc(trat())+'. Usa onde?"</p>'+
+      '<div class="aut-cap aut-cap-big">'+dots+'<small>capital político '+capital()+' de 4 · +1 por semestre</small></div></div></div>'+
+      (chips?'<div class="aut-selos aut-selos-painel">'+chips+'</div>':'')+
+      '<div class="aut-inics">'+linhas+'</div>'+
+      '<p class="aut-nota">Iniciativa boa também cria problema novo. É o universo reagindo.</p>'+
+      '<div class="aut-row"><button class="aut-btn" data-act="aut_fecha_iniciativa">Voltar ao mapa</button>'+
+      '<button class="aut-btn aut-btn-ghost" data-act="aut_tour_rever">🎓 Rever tour do Sr. Mister</button></div>'+
+      '</div>';
+    document.body.appendChild(d);
+  };
+  A.aut_fecha_iniciativa=function(){fechaOverlay('aut-iniciativa');render()};
+  A.aut_faz=function(k){
+    var it=INIC.find(function(x){return x.k===k});if(!it||!S||S.over)return;
+    if(capital()<it.custo){fala('Sem capital político para isso agora, '+trat()+'. Ele volta com o semestre — ou cumprindo promessa.');return}
+    var pode=false;try{pode=it.pode()}catch(e){}
+    if(!pode)return;
+    S.capital-=it.custo;meio(it.meio,2);
+    var msg=it.faz();
+    fechaOverlay('aut-iniciativa');
+    render();fala(msg);
+    try{saveGame(true)}catch(e){}
+  };
+
+  /* ---------- efeitos atrasados: iniciativa boa cria problema novo ---------- */
+  function processaPendentes(){
+    if(!S||!S.autPend||!S.autPend.length)return;
+    var agora=absD(),restam=[];
+    S.autPend.forEach(function(p){
+      if(p.quando>agora){restam.push(p);return}
+      try{execPend(p)}catch(e){}
+    });
+    S.autPend=restam;
+  }
+  function execPend(p){
+    var d=p.dados||{};
+    if(p.tipo==='inaugura'){
+      var pr=(S.agenda||[]).find(function(x){return x.k===d.prom});if(!pr)return;
+      if(Math.random()<0.3&&!d.atrasou){
+        S.treasury-=8;diario('Obra do '+pr.obra+' atrasou e custou +8 bi. A placa com o nome de '+trat()+' virou cobrança.');
+        try{postNews('Obra do '+pr.obra+' atrasada. Promessa com nome na placa cobra em dobro.',-1,'Obra')}catch(e){}
+        agendaPend(60,'inaugura',{prom:d.prom,atrasou:1});return;
+      }
+      empurraIndicador(promDe(pr),3);S.pop=clamp(S.pop+2,0,100);
+      diario('Inaugurado o '+pr.obra+': fila menor, praça cheia e o nome de '+trat()+' na placa.');
+      try{postNews('Inaugurou o '+pr.obra+'. Eu vi a fila andar. Promessa paga tem nome: '+nomeCurto()+'.',1,'Obra')}catch(e){}
+      fala('Inaugurou o '+pr.obra+', '+trat()+'. Pegada visível é isso: o povo sabe quem fez.');
+    }
+    else if(p.tipo==='manutencao'){
+      var pr2=(S.agenda||[]).find(function(x){return x.k===d.prom});if(!pr2||!pr2.obra)return;
+      S.treasury-=3;diario('Manutenção anual do '+pr2.obra+': -3 bi. Obra entregue continua custando.');
+      agendaPend(365,'manutencao',{prom:d.prom});
+    }
+    else if(p.tipo==='cobra_gov'){
+      S.treasury-=6;diario('Governador aliado cobrou o pacto: emenda de 6 bi liberada. Apoio de federação tem preço.');
+      fala('O governador cobrou o pacto, '+trat()+'. Seis bilhões em emenda. Federação é isso.');
+    }
+    else if(p.tipo==='cobra_coal'){
+      S.treasury-=7;S.scandal=clamp(S.scandal+2,0,100);
+      diario('A coalizão cobrou a negociação: emendas de 7 bi e uma pauta indesejada entrou na fila.');
+      fala('A base cobrou, '+trat()+'. Emenda liberada. Quem prepara o terreno também paga o pedágio.');
+    }
+    else if(p.tipo==='vaza_ministro'){
+      if(Math.random()<0.55){S.scandal=clamp(S.scandal+4,0,100);
+        diario(d.nome+', ex-ministro, vazou conversa de gabinete. Escândalo +4.');
+        try{postNews('Ex-ministro '+d.nome+' vazou conversa do gabinete. Troca de ministro tem eco.',-1,'Gabinete')}catch(e){}
+      }else diario(d.nome+', ex-ministro, saiu em silêncio. Raro — e valioso.');
+    }
+    else if(p.tipo==='cobra_fala'){
+      var pr3=(S.agenda||[]).find(function(x){return x.k===d.prom});if(!pr3)return;
+      if(progresso(pr3)<0){S.pop=clamp(S.pop-1.5,0,100);
+        diario('O pronunciamento sobre "'+promDe(pr3).frase+'" voltou como cobrança: prometeu em rede nacional e não entregou.');
+        try{postNews('Ele prometeu "'+promDe(pr3).frase.toLowerCase()+'" na TV. Cadê? #Cobrança',-1,'Agenda')}catch(e){}
+      }else{S.pop=clamp(S.pop+1,0,100);
+        diario('O pronunciamento sobre "'+promDe(pr3).frase+'" se pagou: entrega acompanhou a fala.');}
+    }
+    else if(p.tipo==='cobra_visita'){
+      var u=(S.ufs||[]).find(function(x){return x.sig===d.sig});
+      if(u&&progresso((S.agenda||[])[0]||{k:'hospital',base:0,meta:1})<0){
+        u.hum=clamp((u.hum||50)-4,0,100);
+        diario(d.nome+' cobrou a visita de '+trat()+': foto houve, obra não.');
+        try{postNews(trat()+' visitou '+d.nome+', tirou foto e sumiu. A gente lembra.',-1,'Visita')}catch(e){}
+      }else if(u){u.hum=clamp((u.hum||50)+2,0,100);
+        diario(d.nome+' virou reduto de '+trat()+' depois da visita e das entregas.');}
+    }
+    else if(p.tipo==='cobra_pais'){
+      S.imp=(S.imp||228)*1.03;S.scandal=clamp(S.scandal+2,0,100);
+      diario('O parceiro comercial cobrou o acordo: importações mais caras e oposição falando em soberania.');
+      fala('Parceiro grande cobrou, '+trat()+'. Acordo bom também cria dependência.');
+    }
+  }
+
+  /* ---------- cobrança: virada, jornal, povo, capital por semestre ---------- */
+  function avaliaAgenda(anoNovo){
+    if(!S||!S.agenda||!S.agenda.length)return null;
+    var linhas=[];
+    S.agenda.forEach(function(pr){
+      var p=promDe(pr),e=estadoProm(pr),g=progresso(pr);
+      if(e==='cumprida'&&pr.estado!=='cumprida'){
+        pr.estado='cumprida';S.pop=clamp(S.pop+2.5,0,100);ganhaCapital(1,'promessa cumprida: '+p.curta);
+        diario('PROMESSA CUMPRIDA: "'+p.frase+'" ('+p.fmt(p.valor())+'). '+trat()+' ganha capital político e o povo defende.');
+        try{postNews('Prometeu "'+p.frase.toLowerCase()+'" e entregou. Raro. Anotado a favor de '+nomeCurto()+'.',1,'Agenda')}catch(_){}
+      }else if(e==='travada'&&pr.estado!=='quebrada'){
+        pr.estado='travada';
+        if(anoNovo>=2030&&g<=-0.35){
+          pr.estado='quebrada';S.pop=clamp(S.pop-2,0,100);ganhaCapital(-1,'promessa quebrada: '+p.curta);
+          diario('PROMESSA QUEBRADA: "'+p.frase+'" ('+p.fmt(p.valor())+', meta '+p.fmt(pr.meta)+'). Confiança custa caro — mas não é o fim.');
+          try{postNews('Prometeu "'+p.frase.toLowerCase()+'" na posse. Não entregou. A urna lembra.',-1,'Agenda')}catch(_){}
+        }
+      }else if(pr.estado!=='cumprida'&&pr.estado!=='quebrada')pr.estado=e;
+      linhas.push({pr:pr,p:p,e:pr.estado,g:g});
+    });
+    return linhas;
+  }
+  function mancheteAgenda(linhas){
+    if(!linhas||!linhas.length)return null;
+    var boa=linhas.find(function(l){return l.e==='cumprida'});
+    var ruim=linhas.find(function(l){return l.e==='quebrada'||l.e==='travada'});
+    if(boa&&ruim)return 'A promessa de "'+boa.p.curta.toLowerCase()+'" saiu. A de "'+ruim.p.curta.toLowerCase()+'", não.';
+    if(boa)return trat()+' paga promessa: "'+boa.p.frase+'" vira realidade.';
+    if(ruim)return '"'+ruim.p.frase+'": a promessa de '+nomeCurto()+' segue no papel.';
+    return 'Agenda de '+nomeCurto()+': três promessas, um país cobrando.';
+  }
+  try{
+    var _cyAut=closeYear;
+    closeYear=function(){
+      var r=_cyAut.apply(this,arguments);
+      try{
+        if(S&&S.agenda&&S.agenda.length&&!S.over){
+          var linhas=avaliaAgenda(S.year);
+          /* jornal da virada cobra a agenda pelo nome */
+          if(S._virada&&S._virada.jornal&&linhas){
+            var j=S._virada.jornal,m=mancheteAgenda(linhas);
+            if(m)j.h=m;
+            j.sub='A agenda de '+trat()+' na balança: '+linhas.map(function(l){
+              return l.p.curta+' — '+EST_TXT[l.e].toLowerCase()}).join(' · ')+'. '+(j.sub||'');
+            j.agendaLinhas=linhas.map(function(l){
+              return {frase:l.p.frase,estado:l.e,detalhe:l.p.fmt(l.p.valor())+' · meta '+l.p.fmt(l.pr.meta),obra:l.pr.obra}});
+          }
+          /* povo cita a promessa travada ou cumprida */
+          var foco=linhas&&linhas.find(function(l){return l.e==='travada'||l.e==='quebrada'})||
+                   linhas&&linhas.find(function(l){return l.e==='cumprida'});
+          if(foco){
+            var txt=foco.e==='cumprida'
+              ? 'O que ele prometeu na posse, ele fez: "'+foco.p.frase.toLowerCase()+'". Eu vi.'
+              : 'Prometeu "'+foco.p.frase.toLowerCase()+'" na posse. Cadê, '+nomeCurto()+'?';
+            try{postNews(txt,foco.e==='cumprida'?1:-1,'Agenda')}catch(e){}
+          }
+          if(S.capital!=null)S._semestreAno=null;
+        }
+      }catch(e){}
+      return r;
+    };
+  }catch(e){}
+  try{
+    var _dsAut=dayStep;
+    dayStep=function(){
+      var r=_dsAut.apply(this,arguments);
+      try{
+        if(S&&!S.over){
+          processaPendentes();
+          /* capital político: +1 por semestre, teto 4 */
+          if(S.capital!=null&&S.day>=182&&S._semestreAno!==S.year){
+            S._semestreAno=S.year;ganhaCapital(1,'novo semestre');
+          }
+          /* cobrança do povo no meio do ano, sem travar nada */
+          if(S.agenda&&S.agenda.length&&S.day===210&&S._cobrancaAno!==S.year){
+            S._cobrancaAno=S.year;
+            var trav=agendaTravada();
+            if(trav)try{postNews('Meio do ano e a promessa "'+promDe(trav).frase.toLowerCase()+'" travada. '+nomeCurto()+', o relógio corre.',-1,'Agenda')}catch(e){}
+          }
+        }
+      }catch(e){}
+      return r;
+    };
+  }catch(e){}
+
+  /* ---------- problemas nascem das atitudes (ordem nao e fixa) ---------- */
+  function temaDe(txt){
+    var achou=null;
+    PROM.forEach(function(p){if(!achou&&p.tema.test(txt))achou=p});
+    if(!achou&&/congresso|senado|c[âa]mara|deputad|senador|centr[ãa]o|coaliz|base|emenda|voto/i.test(txt))
+      achou={k:'congresso',frase:'Congresso'};
+    return achou;
+  }
+  function descuido(p){
+    /* quanto o jogador deixou esse tema apodrecer: 0..3 */
+    try{
+      if(p.k==='hospital')return Math.max(0,(58-S.idx.saude)/8);
+      if(p.k==='escola')return Math.max(0,(58-S.idx.educ)/8);
+      if(p.k==='rua')return Math.max(0,(58-S.idx.seg)/8);
+      if(p.k==='comida')return Math.max(0,(58-S.idx.assist)/8);
+      if(p.k==='casa')return Math.max(0,(42-((S.grp&&S.grp.vuln)||50))/8);
+      if(p.k==='emprego')return Math.max(0,(S.unemp-10)/2);
+      if(p.k==='preco')return Math.max(0,(S.infl-7)/2.5);
+      if(p.k==='conta')return Math.max(0,(S.debt/S.pib-0.95)*4)+Math.max(0,(45-S.cred)/15)+(S.treasury<0?1:0);
+      if(p.k==='limpo')return Math.max(0,(S.scandal-28)/14);
+      if(p.k==='mundo')return Math.max(0,(S.imp-S.exp)/60);
+      if(p.k==='congresso')return Math.max(0,(45-((typeof coalSeats==='function')?coalSeats():50))/12);
+    }catch(e){}
+    return 0;
+  }
+  function pesoCausal(ev){
+    if(!ev||!S)return 1;
+    var txt=(ev.t||'')+' '+(ev.txt||''),tema=temaDe(txt),w=1;
+    if(tema){
+      w+=descuido(tema)*1.0; /* descuido chama o problema mais cedo e mais pesado */
+      var pr=(S.agenda||[]).find(function(x){return x.k===tema.k});
+      if(pr){
+        var g=progresso(pr);
+        if(g<0)w+=1.2;                 /* promessa andando para tras cobra */
+        else if(g>=1)w+=0.5;           /* promessa cumprida gera manutencao/cobranca nova */
+        else w+=0.4;                   /* tema da agenda aparece na vida do jogador */
+      }
+      if(tema.k==='congresso'&&S.preparo&&S.preparo.coal&&S.preparo.coal.ate>=absD())w*=0.55;
+      if(tema.k==='conta'&&S.preparo&&S.preparo.gov&&S.preparo.gov.ate>=absD())w*=0.7;
+    }
+    return Math.max(0.15,w);
+  }
+  function causaDe(ev){
+    if(!ev||!S)return null;
+    var tema=temaDe((ev.t||'')+' '+(ev.txt||''));if(!tema)return null;
+    var pr=(S.agenda||[]).find(function(x){return x.k===tema.k});
+    if(pr&&progresso(pr)<0)
+      return 'Sr. Mister: "Isso nasceu da sua promessa, '+trat()+': \""'+promDe(pr).frase+'\" está andando para trás. O país percebeu."';
+    if(pr&&progresso(pr)>=1)
+      return 'Sr. Mister: "Promessa cumprida também cobra, '+trat()+': agora é manter \""'+promDe(pr).curta+'\" de pé."';
+    if(descuido(tema)>=1)
+      return 'Sr. Mister: "Sem rodeio, '+trat()+': esse problema cresceu no descuido. Agora ele bate na porta."';
+    if(tema.k==='congresso'&&S.preparo&&S.preparo.coal&&S.preparo.coal.ate>=absD())
+      return 'Sr. Mister: "A base está contigo dessa vez, '+trat()+' — você pagou esse preço quando negociou com a coalizão."';
+    return null;
+  }
+  try{
+    var _peAut=pickEvent;
+    pickEvent=function(){
+      /* sorteia candidatos e escolhe pesando pelo estado que o jogador criou */
+      var cands=[],vistos={};
+      for(var i=0;i<3;i++){
+        var ev;try{ev=_peAut.apply(this,arguments)}catch(e){break}
+        if(!ev)break;
+        var id=ev.id||ev.t;
+        if(!vistos[id]){vistos[id]=1;cands.push(ev)}
+      }
+      if(!cands.length)return _peAut.apply(this,arguments);
+      var tot=0,pesos=cands.map(function(ev){var w=pesoCausal(ev);tot+=w;return w});
+      var r=Math.random()*tot,esc2=cands[0];
+      for(var j=0;j<cands.length;j++){r-=pesos[j];if(r<=0){esc2=cands[j];break}}
+      var causa=causaDe(esc2);
+      if(causa&&esc2.txt&&esc2.txt.indexOf('Sr. Mister:')!==0){
+        var clone={};Object.keys(esc2).forEach(function(k){clone[k]=esc2[k]});
+        clone.txt='<i>'+causa+'</i><br><br>'+esc2.txt;
+        return clone;
+      }
+      return esc2;
+    };
+  }catch(e){}
+  try{
+    var _gpAut=genProblems;
+    genProblems=function(){
+      var lista=_gpAut.apply(this,arguments);
+      /* ordem dos problemas do ano segue a gravidade criada pelo jogador */
+      return lista.slice().sort(function(a,b){return pesoCausal(b)-pesoCausal(a)});
+    };
+  }catch(e){}
+
+  /* ---------- preparar o terreno muda a decisao pesada futura ---------- */
+  try{
+    var _modalAut=modal;
+    modal=function(m){
+      try{
+        if(S&&m&&m.kind==='evento'&&m.ev&&m.ev.op&&!m.ev._autPrep){
+          var txt=(m.ev.t||'')+' '+(m.ev.txt||'');
+          var prepCoal=S.preparo&&S.preparo.coal&&S.preparo.coal.ate>=absD();
+          var prepGov=S.preparo&&S.preparo.gov&&S.preparo.gov.ate>=absD();
+          var temaCong=/congresso|senado|c[âa]mara|centr[ãa]o|coaliz|base|arcabou|or[çc]amento|fiscal/i.test(txt);
+          if(temaCong&&(prepCoal||prepGov)&&!/CL[ÍI]MAX|ATO \d|NOITE/i.test(m.ev.t||'')){
+            m.ev._autPrep=1;
+            var quem=prepCoal?'a base que você fechou negociando com a coalizão':'os governadores que você chamou para o pacto';
+            m.ev.op.unshift({t:'Segurar com '+quem+' (preparo seu, custo menor)',
+              f:function(){S.pop=clamp(S.pop+1,0,100);S.cred=clamp(S.cred+3,0,100);
+                (S.parties||[]).forEach(function(p){if(!p.player&&typeof inCoal==='function'&&inCoal(p))p.rel=clamp(p.rel-3,0,100)});
+                diario('O preparo pagou: '+trat()+' segurou a crise com '+quem+'. A base cobrou um pouco de relação — barato pelo tamanho do problema.')}});
+            if(m.ev.txt.indexOf('preparou o terreno')<0)
+              m.ev.txt='<i>Sr. Mister: "Você preparou o terreno, '+trat()+'. Essa saída só existe por causa disso."</i><br><br>'+m.ev.txt;
+          }
+          /* climax cobra caminho E agenda */
+          if(m.ev.mrClimax&&S.agenda&&S.agenda.length&&m.ev.txt.indexOf('Sua agenda')<0){
+            var linhas=avaliaAgenda(S.year);
+            m.ev.txt+='<br><br><b>Sua agenda na balança:</b> '+linhas.map(function(l){
+              return '"'+l.p.frase+'" — '+EST_TXT[l.e].toLowerCase()}).join('; ')+
+              '.<br><i>Sr. Mister: "O país não cobra só o caminho, '+trat()+'. Cobra o que você prometeu na posse."</i>';
+          }
+        }
+      }catch(e){}
+      return _modalAut.apply(this,arguments);
+    };
+  }catch(e){}
+
+  /* ---------- eleicao e final pesam a agenda ---------- */
+  function pontosAgenda(){
+    if(!S||!S.agenda||!S.agenda.length)return 0;
+    var pts=0;
+    S.agenda.forEach(function(pr){var e=estadoProm(pr),g=progresso(pr);
+      if(e==='cumprida')pts+=2.2;else if(e==='quebrada')pts-=2.6;
+      else if(e==='travada')pts-=1.2;else pts+=g*0.8});
+    return pts;
+  }
+  try{
+    if(typeof facPlayer==='function'){
+      var _fpAut=facPlayer;
+      facPlayer=function(canRun){
+        var v=_fpAut.apply(this,arguments);
+        try{return v*(1+pontosAgenda()/220)}catch(e){return v}
+      };
+    }
+  }catch(e){}
+  try{
+    if(typeof govTermo==='function'){
+      var _gtAut=govTermo;
+      govTermo=function(){
+        var v=_gtAut.apply(this,arguments);
+        try{return Math.max(-45,Math.min(50,v+pontosAgenda()))}catch(e){return v}
+      };
+    }
+  }catch(e){}
+  try{
+    var _vmAut=viewModal;
+    viewModal=function(){
+      var h=_vmAut.apply(this,arguments);
+      try{
+        var m=S&&S.modals&&S.modals[0];
+        /* jornal da virada: lista da agenda */
+        if(m&&m.kind==='jornal'&&m.agendaLinhas&&h.indexOf('aut-jornal-agenda')<0){
+          var lista='<div class="aut-jornal-agenda"><b>A AGENDA DE '+esc(trat().toUpperCase())+'</b>'+
+            m.agendaLinhas.map(function(l){
+              return '<div class="aut-jornal-linha"><span>'+(l.obra?esc(l.obra)+' · ':'')+'"'+esc(l.frase)+'"</span>'+
+                '<b class="aut-'+l.estado+'">'+EST_TXT[l.estado]+'</b><small>'+esc(l.detalhe)+'</small></div>';
+            }).join('')+'</div>';
+          if(h.indexOf('jornal-rodape')>=0)h=h.replace('<div class="jornal-rodape">',lista+'<div class="jornal-rodape">');
+          else h=h.replace('</div><div style="margin-top:12px">',lista+'</div><div style="margin-top:12px">');
+        }
+        /* final: as tres promessas na balanca, antes do veredito */
+        if(m&&m.mrFinal&&S.agenda&&S.agenda.length&&h.indexOf('aut-final-agenda')<0){
+          var linhas=avaliaAgenda(S.year);
+          var bloco='<div class="aut-final-agenda"><b>A balança das promessas de '+esc(trat())+'</b>'+
+            linhas.map(function(l){
+              return '<div class="aut-jornal-linha"><span>'+l.p.ic+' "'+esc(l.p.frase)+'"'+(l.pr.obra?' · '+esc(l.pr.obra):'')+'</span>'+
+                '<b class="aut-'+l.e+'">'+EST_TXT[l.e]+'</b><small>'+esc(l.p.fmt(l.p.valor()))+' · meta '+esc(l.p.fmt(l.pr.meta))+'</small></div>';
+            }).join('')+
+            '<p class="small mute">Não há final certo. Há o que você prometeu, o que entregou e o que o país lembra.</p></div>';
+          var idx=h.lastIndexOf('<button');
+          if(idx>0)h=h.slice(0,idx)+bloco+h.slice(idx);else h+=bloco;
+        }
+      }catch(e){}
+      return h;
+    };
+  }catch(e){}
+
+  /* ---------- inicio da partida: posse -> agenda -> tour -> mandato ---------- */
+  try{
+    var _mrViceAut=A.mrVice;
+    if(_mrViceAut)A.mrVice=function(chave){
+      var r=_mrViceAut.apply(this,arguments);
+      try{
+        if(S&&hist()){
+          /* sem pilha de telas: sai o cartao ATO 1; fica so a primeira decisao (Heitor) atras do tour */
+          S.modals=S.modals.filter(function(m){return !(m.kind==='texto'&&/ATO 1/.test(m.titulo||''))});
+          S.mapZoom=-1;S.mesaOpen=true;S.speed=0;S.userPause=true;
+          if(S.agenda==null){render();mostraAgenda(false);return r}
+        }
+      }catch(e){}
+      render();return r;
+    };
+  }catch(e){}
+  try{
+    var _startAut=A.start;
+    A.start=function(){
+      var r=_startAut.apply(this,arguments);
+      try{
+        if(S&&S.livre&&S.agenda==null){
+          S.mapZoom=-1;S.mesaOpen=true;S.speed=0;S.userPause=true;
+          render();mostraAgenda(true);return r;
+        }
+      }catch(e){}
+      return r;
+    };
+  }catch(e){}
+  /* tour/agenda sobrevivem a render e a recarregar o save */
+  try{
+    var _renderAut=render;
+    render=function(){
+      _renderAut.apply(this,arguments);
+      try{
+        if(S&&S.tour&&!S.over)pintaTour();
+        else if(S&&hist()&&S.agenda==null&&S.year===2026&&!S.over&&!document.getElementById('aut-agenda')){
+          S.speed=0;S.userPause=true;mostraAgenda(false);
+        }
+        if(!S||!S.tour)document.body.classList.remove('aut-tour-on');
+      }catch(e){}
+    };
+  }catch(e){}
+  render();
+})();
+
+/* ===== v21 respiro: minimo de 90s reais entre cenas de decisao =====
+   Decisao do Fagner (29/12/2026): "Faz 90 segundos". Independente da
+   velocidade do relogio. O tempo do jogo continua correndo (iniciativa,
+   cidade, rede social, Sr. Mister): nao e espera congelada. Excecoes
+   estruturais: eleicao/apuracao, final, golpe/colapso. */
+(function(){
+  function respiraMs(){
+    try{var v=+localStorage.getItem('mandato_respira_ms');if(v>0)return v}catch(e){}
+    return 90000;
+  }
+  var ultimaFecha=0,seguradas=[];
+  var ESTRUTURAL=/golpe|colapso|impeachment|tomou o poder|apura[çc][ãa]o|elei[çc][ãa]o|NOITE DO PLANALTO/i;
+  function ehDecisao(m){
+    return !!(m&&m.kind==='evento'&&m.ev&&m.ev.op&&!m.mrFinal&&!ESTRUTURAL.test(m.ev.t||''));
+  }
+  try{
+    var _modalResp=modal;
+    modal=function(m){
+      try{
+        if(ehDecisao(m)&&ultimaFecha&&Date.now()-ultimaFecha<respiraMs()){
+          seguradas.push(m); /* segurada sem empilhar na tela */
+          return;
+        }
+      }catch(e){}
+      return _modalResp.apply(this,arguments);
+    };
+    setInterval(function(){
+      try{
+        if(!S||S.over)return;
+        /* guarda: cena que entrou direto na fila (climax, beats) tambem respira */
+        if(ultimaFecha&&Date.now()-ultimaFecha<respiraMs()&&S.modals&&S.modals.length&&ehDecisao(S.modals[0])){
+          seguradas.unshift(S.modals.shift());render();return;
+        }
+        if(!seguradas.length)return;
+        if(S.modals&&S.modals.length)return;
+        if(document.getElementById('aut-agenda')||document.getElementById('aut-iniciativa'))return;
+        if(S.tour)return;
+        if(Date.now()-ultimaFecha>=respiraMs()){
+          var m=seguradas.shift();_modalResp.call(this,m);render();
+        }
+      }catch(e){}
+    },500);
+  }catch(e){}
+  try{
+    var _eventoResp=A.evento;
+    A.evento=function(i){
+      var r=_eventoResp.apply(this,arguments);
+      ultimaFecha=Date.now(); /* respiro conta do fechamento da cena */
+      return r;
+    };
+  }catch(e){}
+  window.__respiro={ultima:function(){return ultimaFecha},segurada:function(){return seguradas.length>0},ms:respiraMs};
 })();
