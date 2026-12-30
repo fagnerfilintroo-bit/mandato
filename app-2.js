@@ -11636,9 +11636,9 @@ body.onboarding #ms-stack{top:232px!important}
      social > pilha da mesa. Quem perde espera escondido, nao empilha. */
   var st30=document.createElement('style');
   st30.textContent=
-    'body.ritmo-info-on #ritmo-social,body.ritmo-info-on #ms-stack{display:none!important}'+
-    'body.ritmo-social-on #ms-stack{display:none!important}'+
-    'body.painel-aberto #ritmo-social,body.painel-aberto #ms-stack{display:none!important}'+
+    'body.ritmo-info-on #ritmo-social,body.ritmo-info-on #ms-stack,body.ritmo-info-on #aut-fala{display:none!important}'+
+    'body.ritmo-social-on #ms-stack,body.ritmo-social-on #aut-fala{display:none!important}'+
+    'body.painel-aberto #ritmo-social,body.painel-aberto #ms-stack,body.painel-aberto #aut-fala{display:none!important}'+
     '#ms-stack:has(>.ms-fx)>.live{display:none!important}'+
     '#v30-espera{position:fixed;left:8px;right:8px;bottom:calc(96px + env(safe-area-inset-bottom,0px));'+
     'z-index:58;background:rgba(16,12,7,.88);border:1px solid rgba(201,162,74,.55);border-radius:12px;'+
