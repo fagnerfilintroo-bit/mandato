@@ -11655,3 +11655,65 @@ body.onboarding #ms-stack{top:232px!important}
 
   window.__v30={nivelFiscal:nivelFiscal,vezes:vezes,segurada:segurada};
 })();
+
+/* ===== V32: denominador nominal + credibilidade com caminho de volta =====
+   A linha do tempo 2003->2026 (30/12/2026) provou: sem o denominador
+   nominal o Brasil do simulador quebra (divida 188%, 7 game overs),
+   porque o PIB do jogo e indice real e a inflacao nunca dilui a
+   divida/PIB como na vida real. Com a correcao externa de uma linha
+   por ano (divida / 1+inflacao) ele chegava perto do real
+   (80% x 83,6%). A v32 traz essa conta para dentro do modelo:
+   1) no fechamento do ano, a divida e diluida pela inflacao do ano
+      (o crescimento real ja dilui via PIB; juntos, e o denominador
+      nominal). Teto de 12% na diluicao: inflacao alta nao vira
+      atalho gratis para apagar divida.
+   2) credibilidade tem caminho de volta: caixa no azul mes a mes e
+      divida/PIB caindo recuperam credibilidade aos poucos, e a Selic
+      responde pelo termo de credibilidade que o Copom ja usa.
+   O preco fiscal da v30 continua inteiro: caixa negativo drena
+   credibilidade, Congresso trava pauta, crise de rolagem e risco de
+   impeachment fiscal seguem valendo para qualquer vertente.
+   Bastidor apenas: nenhum botao novo, artes intactas. */
+(function(){
+  try{
+    var _ey32=endYear;
+    endYear=function(){
+      var debtPctAntes=(S&&S.pib)?S.debt/S.pib:null;
+      var r=_ey32.apply(this,arguments);
+      try{
+        if(!S||S.over)return r;
+        /* 1) denominador nominal: inflacao dilui a divida/PIB */
+        var dil=Math.min(Math.max(S.infl||0,0),12)/100;
+        if(dil>0&&S.debt>0)S.debt=S.debt/(1+dil);
+        /* 2) ajuste reconhecido: divida/PIB caindo com caixa no azul
+              devolve credibilidade (devagar, sem apagar o historico) */
+        if((S.caixaNeg||0)===0&&debtPctAntes!=null&&S.pib&&S.debt/S.pib<debtPctAntes-0.005){
+          S.cred=clamp((S.cred==null?70:S.cred)+1.75,0,84);
+        }
+      }catch(e){}
+      return r;
+    };
+  }catch(e){}
+  try{
+    var _ds32=dayStep;
+    var ultimoMes32='';
+    dayStep=function(){
+      var r=_ds32.apply(this,arguments);
+      try{
+        if(!S||S.over)return r;
+        var chave=S.year+'-'+Math.floor((S.day||0)/30);
+        if(chave===ultimoMes32)return r;
+        ultimoMes32=chave;
+        /* recuperacao mensal: caixa no azul devolve confianca aos
+           poucos; caixa folgado devolve um pouco mais rapido.
+           Somado a recuperacao da v30, sao ~4-7 pontos por ano de
+           ajuste sustentado - saida existe, mas nao e instantanea. */
+        if(S.treasury>10&&(S.cred!=null&&S.cred<80)){
+          S.cred=clamp(S.cred+(S.treasury>40?0.4:0.2),0,84);
+        }
+      }catch(e){}
+      return r;
+    };
+  }catch(e){}
+  window.__v32={denominadorNominal:true,credRecuperavel:true};
+})();
