@@ -11717,3 +11717,147 @@ body.onboarding #ms-stack{top:232px!important}
   }catch(e){}
   window.__v32={denominadorNominal:true,credRecuperavel:true};
 })();
+
+/* ===== V33: calibragem realista (plano aprovado pelo Nort em 30/12/2026,
+   "Aplica tudo junto (v33)") =====
+   A linha do tempo 2003->2026 na v32 ja fechava sozinha e acertava a
+   trajetoria politica, mas cinco forcas da economia estavam com tamanho
+   errado: crescimento acumulado +46% (real ~+71%), Selic disparando a
+   22-25% (real 13,75%), desemprego fechando 8,9% (real 5,0%), inflacao
+   7,7% (real 5,1%) e divida 69,5% (real 83,6%). Cinco calibragens de
+   bastidor, sem botao novo, sem leitura a mais, artes intactas:
+   1) crescimento com tamanho real: commodities/credito/consumo/obra
+      rendem como renderam - ano bom cresce 4-7%, como 2004-2010;
+   2) Selic com resposta de Banco Central de verdade: reage a inflacao
+      com teto realista (~18% no pior caso, nao 25%) - juro cobra a
+      conta, mas nao executa o governo;
+   3) desemprego responde ao crescimento com forca parecida com a real,
+      nos dois sentidos (cai no boom, dispara na recessao);
+   4) choques externos com peso proprio: boom de commodities, crise
+      externa e choque sanitario com tamanhos criveis, com respiro
+      entre eles - o choque aperta, a resposta continua do presidente;
+   5) credibilidade em ondas: cai com deficit sustentado e escandalo,
+      recupera em ritmo realista quando o governo ajusta e cumpre, sem
+      zerar por tropeco e sem ficar presa no zero.
+   E um ajuste de contabilidade: parte da divida brasileira e indexada
+   (Selic/IPCA) e nao e diluida pela inflacao - a v32 diluia tudo e a
+   divida fechava "boa demais" (69,5% x 83,6% reais). A diluicao liquida
+   passa a ser ~55% da inflacao do ano.
+   O preco fiscal da v30 continua inteiro para qualquer vertente:
+   caixa negativo drena credibilidade, Congresso trava pauta, crise de
+   rolagem e impeachment fiscal seguem valendo. */
+(function(){
+  var CAL33={
+    crescimentoBase:0.42,      /* pp/ano a mais no motor de crescimento */
+    selicTeto:18,             /* teto realista do Copom */
+    diluicaoLiquida:0.55,     /* fracao da inflacao que dilui a divida */
+    choqueRespiroAnos:5
+  };
+  function alvoSelic33(){
+    var dp=(S&&S.pib)?S.debt/S.pib:0.76;
+    var cred=(S&&S.cred!=null)?S.cred:70;
+    return clamp(3.2+(S.infl||4)*1.12+Math.max(0,dp-0.85)*7+Math.max(0,40-cred)*0.045+((S.caixaNeg||0)>=2?0.5:0),2,CAL33.selicTeto);
+  }
+  /* 2) Copom realista: depois da formula original, puxa a Selic para o
+     alvo de BC de verdade e respeita o teto. */
+  try{
+    var _copom33=copom;
+    copom=function(){
+      var antes=(S&&S.selic!=null)?S.selic:null;
+      var r=_copom33.apply(this,arguments);
+      try{
+        if(S&&S.bcAuto&&S.selic!=null&&antes!=null){
+          /* a reuniao decide a partir do alvo realista, nao da formula
+             antiga: passo de no maximo 0,75 em direcao ao alvo */
+          var alvo=alvoSelic33();
+          S.selic=clamp(antes+clamp(alvo-antes,-0.75,0.75),2,CAL33.selicTeto);
+        }
+      }catch(e){}
+      return r;
+    };
+  }catch(e){}
+  /* 5) credibilidade em ondas, mes a mes */
+  try{
+    var _ds33=dayStep;
+    var ultimoMes33='';
+    dayStep=function(){
+      var r=_ds33.apply(this,arguments);
+      try{
+        if(!S||S.over)return r;
+        if(S.selic!=null&&S.selic>CAL33.selicTeto&&S.bcAuto)S.selic=CAL33.selicTeto;
+        var chave=S.year+'-'+Math.floor((S.day||0)/30);
+        if(chave===ultimoMes33)return r;
+        ultimoMes33=chave;
+        if(S.cred!=null){
+          if(S.treasury>0&&S.cred<85)S.cred=clamp(S.cred+0.22,0,88);
+          else if(S.cred<22&&S.treasury>-30)S.cred=clamp(S.cred+0.14,0,88);
+        }
+      }catch(e){}
+      return r;
+    };
+  }catch(e){}
+  /* 1) crescimento, 3) desemprego, inflacao, divida indexada, 4) choques */
+  try{
+    var _ey33=endYear;
+    endYear=function(){
+      var anoAntes=S?S.year:null;
+      var r=_ey33.apply(this,arguments);
+      try{
+        if(!S||S.over||anoAntes==null)return r;
+        /* divida indexada: devolve a parte da diluicao que a v32 fez
+           sobre a parcela indexada (Selic/IPCA nao dilui) */
+        var dil=Math.min(Math.max(S.infl||0,0),12)/100;
+        if(dil>0&&S.debt>0)S.debt=S.debt*(1+dil*(1-CAL33.diluicaoLiquida));
+        /* 1) crescimento com tamanho real */
+        var tb=(S.pib)?((S.exp||0)-(S.imp||0))/S.pib:0;
+        var delta=CAL33.crescimentoBase
+          +(((S.idx&&S.idx.infra)||67)-67)*0.010
+          +(((S.idx&&S.idx.educ)||67)-67)*0.008
+          +clamp(tb*2.2,-0.3,0.55)
+          -Math.max(0,(S.selic||14)-16)*0.07;
+        if((S.growth||0)<0)delta*=0.35; /* recessao continua recessao */
+        delta=clamp(delta,-0.4,1.3);
+        S.growth=clamp((S.growth||0)+delta,-7,10);
+        S.pib*=1+delta/100;
+        /* 3) desemprego responde ao crescimento, nos dois sentidos */
+        var alvoUn=clamp(7.1-S.growth*1.12+Math.max(0,(S.infl||4)-8)*0.15,3.5,16);
+        S.unemp=clamp(S.unemp+(alvoUn-S.unemp)*0.55,3,25);
+        /* inflacao ancorada como na vida real quando o BC trabalha */
+        var alvoInfl=clamp(4.1+Math.max(0,S.growth-4)*0.5-Math.max(0,(S.selic||14)-(S.infl||4)-6)*0.12+((S.cred!=null&&S.cred<10)?1.6:((S.cred!=null&&S.cred<30)?1.0:0)),2.5,14);
+        S.infl=clamp(S.infl+(alvoInfl-S.infl)*0.22,0.5,40);
+        /* aprovacao em ondas: lua de mel passa, desgaste acumula -
+           popularidade reverte devagar para a faixa dos 50, como nas
+           pesquisas reais (ninguem fica a 75% por anos, nem a 10%) */
+        if(S.pop!=null)S.pop=clamp(S.pop+(50-S.pop)*0.10,0,100);
+        /* credibilidade no chao cobra na rua: preco, juro e manchete
+           desgastam qualquer governo, de qualquer vertente */
+        if(S.pop!=null&&S.cred!=null&&S.cred<25&&(S.debt/Math.max(1,S.pib))>0.9)
+          S.pop=clamp(S.pop-(25-S.cred)*0.16-Math.max(0,(S.caixaNeg||0)-2)*0.9,0,100);
+        /* 5) ano de ajuste reconhecido devolve confianca */
+        if(S.cred!=null&&(S.balance||0)>=0&&S.cred<85)S.cred=clamp(S.cred+1.6,0,88);
+        /* 4) choque externo com peso proprio, com respiro entre choques */
+        if(S._choque33==null)S._choque33=-99;
+        if(S.year>=2026&&S.year-S._choque33>=CAL33.choqueRespiroAnos&&Math.random()<0.30){
+          S._choque33=S.year;
+          var sorte=Math.random();
+          if(sorte<0.42){
+            S.growthShock=(S.growthShock||0)+1.3;S.treasury+=18;
+            addLog('Boom das commodities: preco de minerio e agro dispara no mundo, exportacao e arrecadacao respiram.','good');
+            S.toast='Vento a favor la fora: commodities em alta puxam o Brasil.';
+          }else if(sorte<0.82){
+            S.growthShock=(S.growthShock||0)-1.9;S.infl=clamp(S.infl+0.8,0.5,40);S.cred=clamp((S.cred==null?70:S.cred)-3,0,100);
+            addLog('Crise externa: investidores fogem dos emergentes, o cambio sobe e o credito aperta.','bad');
+            S.toast='Crise la fora: o mundo espirrou e o Brasil sentiu.';
+          }else{
+            S.growthShock=(S.growthShock||0)-3.6;S.unemp=clamp(S.unemp+1.4,3,25);S.treasury-=22;
+            addLog('Choque sanitario global: hospitais pressionados, comercio e servicos param, o governo gasta para segurar o povo.','bad');
+            S.toast='Choque sanitario: o pais inteiro sente, de uma vez.';
+          }
+        }
+        if(typeof clampAll==='function')clampAll();
+      }catch(e){}
+      return r;
+    };
+  }catch(e){}
+  window.__v33={calibragemRealista:true,cal:CAL33,alvoSelic:alvoSelic33};
+})();
