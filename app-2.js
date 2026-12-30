@@ -5864,6 +5864,7 @@ body.onboarding #ms-stack{top:232px!important}
     var cv=M3.cv;if(!cv||!cv.isConnected||!S||!S.map3d){M3.on=false;return}
     requestAnimationFrame(m3Frame);
     if(document.hidden)return;
+    if(document.body.classList.contains('painel-aberto')){ultimo=t+400;return}
     if(t-ultimo<33)return; /* ~30fps: leve no celular */
     ultimo=t;
     try{
@@ -6588,7 +6589,9 @@ body.onboarding #ms-stack{top:232px!important}
   }
   function loopGlobo(t){
     requestAnimationFrame(loopGlobo);
-    if(document.hidden||document.body.classList.contains('painel-aberto')||t-GL.ultimo<33)return;
+    if(document.hidden)return;
+    if(document.body.classList.contains('painel-aberto')){GL.ultimo=t+400;return}
+    if(t-GL.ultimo<50)return;
     GL.ultimo=t;
     var cvs=document.querySelectorAll('.globo-cv'),cv=null;
     for(var i=0;i<cvs.length;i++){
@@ -6597,7 +6600,7 @@ body.onboarding #ms-stack{top:232px!important}
     }
     if(!cv||!cv.isConnected)return;
     montarGlobo(cv);
-    if(!reduz&&!GL.arrastando&&!S.selC)GL.lon+=.055;
+    if(!reduz&&!GL.arrastando&&!S.selC)GL.lon+=.083;
     try{desenharGlobo(cv,t)}catch(e){}
   }
   requestAnimationFrame(loopGlobo);
@@ -11079,8 +11082,10 @@ body.onboarding #ms-stack{top:232px!important}
     if(ajusteSlider)return;
     if(agendado)return;
     agendado=true;
-    /* rAF: o navegador pinta o feedback do toque antes da reconstrução */
-    (window.requestAnimationFrame||function(f){setTimeout(f,16)})(function(){
+    /* v30: microtask em vez de rAF — o toque nao espera um frame inteiro
+       (em celular fraco o frame passa de 250ms e o painel parecia travado);
+       renders do mesmo instante continuam agrupados num so */
+    (window.queueMicrotask||function(f){setTimeout(f,0)})(function(){
       agendado=false;
       if(document.getElementById('aut-agenda')){
         /* mesa atrás das promessas renderiza no tempo ocioso, para a
@@ -11098,7 +11103,11 @@ body.onboarding #ms-stack{top:232px!important}
     document.body.classList.toggle('painel-aberto',aberto);
   }
   marcaPainel();
-  new MutationObserver(marcaPainel).observe(document.body,{childList:true,subtree:true});
+  var _mpAgendado=false;
+  new MutationObserver(function(){
+    if(_mpAgendado)return;_mpAgendado=true;
+    (window.queueMicrotask||function(f){setTimeout(f,0)})(function(){_mpAgendado=false;marcaPainel()});
+  }).observe(document.body,{childList:true,subtree:true});
   /* toque repetido no mesmo botão antes da próxima pintura não dispara
      a ação duas vezes (a tela nova chega no frame seguinte) */
   document.addEventListener('click',function(ev){
@@ -11293,4 +11302,356 @@ body.onboarding #ms-stack{top:232px!important}
       return _salaHome.apply(this,arguments);
     };
   }catch(e){}
+})();
+
+/* ===== v30: fluidez, crises causais, preco fiscal, um card por vez =====
+   Plano aprovado pelo Nort em 30/12/2026 ("Aplica o plano inteiro (v30)"),
+   depois do teste da v29 (4,8/5 nicho): o respiro de 90s reais entre
+   decisoes continua, mas o relogio nao atropela o jogador enquanto a
+   decisao espera; mesma crise no maximo 2x por mandato e problema novo
+   nasce da atitude anterior; caixa negativo cobra preco escalando em
+   qualquer vertente, sem punicao por ideologia; Sr. Mister avisa em
+   fala curta quando a conta nao fecha; um card por vez na mesa e falas
+   sem truncar. Artes intactas, analytics desligado. */
+(function(){
+  function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+  function trat(){try{
+    var gen=(S&&S.prof&&S.prof.gen)||'o';
+    var n=String((S&&S.prof&&S.prof.nome)||'').trim().split(/\s+/)[0]||'';
+    return (gen==='a'?'Presidenta':'Presidente')+(n?' '+n:'');
+  }catch(e){return 'Presidente'}}
+  var ESTRUTURAL=/golpe|colapso|impeachment|tomou o poder|apura[çc][ãa]o|elei[çc][ãa]o|NOITE DO PLANALTO|CL[ÍI]MAX|ATO \d|ren[úu]ncia|calote/i;
+
+  /* ---------- 1) respiro x velocidade: o relogio espera a decisao ----------
+     Decisao segurada pelo respiro nao entra em S.modals, entao o relogio
+     corria a toda velocidade por ate 90s (no 30x, eleicao tendo decidido
+     uma vez). Agora, com decisao esperando, o tempo DESACELERA para
+     1 dia de jogo a cada 1,5s reais: a cidade e a rede social respiram,
+     mas o mandato nao voa sem o jogador. Sem decisao esperando, a
+     velocidade escolhida vale inteira. Pular o ano tambem nao fura. */
+  function segurada(){try{return !!(window.__respiro&&__respiro.segurada())}catch(e){return false}}
+  var ultimoDiaSegurado=0;
+  try{
+    var _adv30=advance;
+    advance=function(n){
+      try{
+        if(S&&!S.over&&segurada()){
+          var agora=Date.now();
+          if(agora-ultimoDiaSegurado<1500)return;
+          ultimoDiaSegurado=agora;
+          return _adv30.call(this,1);
+        }
+      }catch(e){}
+      return _adv30.call(this,n);
+    };
+  }catch(e){}
+  function bloqueiaPulo(nome){
+    try{
+      var orig=A[nome];
+      if(!orig)return;
+      A[nome]=function(){
+        if(S&&!S.over&&segurada()){
+          S.toast='Uma decisão espera por você, '+trat()+'. Sr. Mister: "Primeiro ela — depois o ano corre."';
+          render();return;
+        }
+        return orig.apply(this,arguments);
+      };
+    }catch(e){}
+  }
+  bloqueiaPulo('end');bloqueiaPulo('skipEv');
+  /* pilula discreta enquanto a decisao espera (some com painel/modal) */
+  setInterval(function(){
+    try{
+      var el=document.getElementById('v30-espera');
+      var mostrar=S&&!S.over&&segurada()&&!(S.modals&&S.modals.length)&&
+        !(S.mesa&&S.mesa.p)&&!S.sala&&!S.tour;
+      if(!mostrar){if(el)el.remove();return}
+      if(!el){
+        el=document.createElement('div');el.id='v30-espera';el.setAttribute('role','status');
+        el.innerHTML='⏳ <b>Uma decisão está a caminho</b> · o país anda devagar até ela chegar';
+        document.body.appendChild(el);
+      }
+    }catch(e){}
+  },600);
+
+  /* ---------- 2) crises sem repeticao, nascendo da atitude ----------
+     Contador por cena no mandato (persiste no save). Mesma cena no
+     maximo 2x por mandato; irmas demograficas (envelhecendo, fila de
+     aposentadorias, bonus) somam no maximo 3. Na geracao, candidato
+     ligado ao estado que o jogador criou (caixa no vermelho, promessa
+     travada/quebrada) pesa mais; cena ja vista pesa menos. */
+  function chaveCena(t){
+    var s=String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+    if(/envelhecendo|aposentadoria|bonus demografico|natalidade/.test(s))return 'tema:demografia';
+    s=s.replace(/\d+/g,'').replace(/[^a-z ]/g,' ').replace(/\s+/g,' ').trim();
+    return s.slice(0,60);
+  }
+  function cenas(){
+    if(!S)return {};
+    var mandato=S.lastElection||2026;
+    if(!S._cenas30||S._cenas30.mandato!==mandato)S._cenas30={mandato:mandato,n:{}};
+    return S._cenas30.n;
+  }
+  function vezes(t){try{return cenas()[chaveCena(t)]||0}catch(e){return 0}}
+  function limite(t){return chaveCena(t)==='tema:demografia'?3:2}
+  function estourada(t){return vezes(t)>=limite(t)}
+  try{
+    var _ev30=A.evento;
+    A.evento=function(i){
+      try{
+        var m=S&&S.modals&&S.modals[0];
+        if(m&&m.kind==='evento'&&m.ev&&m.ev.t&&!ESTRUTURAL.test(m.ev.t)){
+          var n=cenas(),k=chaveCena(m.ev.t);n[k]=(n[k]||0)+1;
+        }
+      }catch(e){}
+      return _ev30.apply(this,arguments);
+    };
+  }catch(e){}
+  var TEMAS30=[
+    ['conta',/caixa|arcabou|fiscal|d[íi]vida|juros|mercado|credor|fmi|rebaixa|d[óo]lar|or[çc]amento|contas|rolagem/i],
+    ['hospital',/hospital|sa[úu]de|fila|upa|rem[ée]dio|dengue|epidemia/i],
+    ['comida',/comida|fome|pre[çc]o|infla[çc][ãa]o|cesta|mercado/i],
+    ['emprego',/emprego|desemprego|trabalho|greve|servidor/i],
+    ['escola',/escola|educa[çc][ãa]o|ensino|evas[ãa]o|professor/i],
+    ['casa',/casa|moradia|habita[çc][ãa]o|ocupa[çc]/i],
+    ['rua',/seguran[çc]a|viol[êe]ncia|fac[çc][ãa]o|pol[íi]cia|crime/i],
+    ['limpo',/esc[âa]ndalo|corrup[çc][ãa]o|cpi|inquérito|dossi[êe]|vazamento/i],
+    ['mundo',/com[ée]rcio|tarifa|san[çc][ãa]o|embargo|guerra|fronteira|exporta/i]
+  ];
+  function pesoCausal30(ev){
+    if(!ev||!S)return 1;
+    var txt=(ev.t||'')+' '+(ev.txt||''),w=1;
+    var tema=null;
+    for(var i=0;i<TEMAS30.length;i++){if(TEMAS30[i][1].test(txt)){tema=TEMAS30[i][0];break}}
+    /* gastou sem conta: o fiscal bate na porta */
+    if(tema==='conta'&&(S.treasury<0||(S.caixaNeg||0)>=1||(S.cred!=null&&S.cred<45)))w+=3;
+    if(tema==='conta'&&S.debt&&S.pib&&S.debt/S.pib>1)w+=1.5;
+    /* promessa travada ou quebrada cobra pelo nome */
+    if(tema&&S.agenda){
+      var pr=S.agenda.find(function(x){return x.k===tema});
+      if(pr&&(pr.estado==='travada'||pr.estado==='quebrada'))w+=2.5;
+      else if(pr)w+=0.6;
+    }
+    /* descuido visivel nos indicadores */
+    if(tema==='hospital'&&S.idx&&S.idx.saude<52)w+=1.5;
+    if(tema==='escola'&&S.idx&&S.idx.educ<52)w+=1.5;
+    if(tema==='emprego'&&S.unemp>10.5)w+=1.5;
+    if(tema==='rua'&&S.idx&&S.idx.seg<52)w+=1.5;
+    if(tema==='comida'&&S.infl>7)w+=1.5;
+    /* cena ja vista cede lugar */
+    w-=vezes(ev.t)*1.6;
+    return Math.max(0.12,w);
+  }
+  try{
+    var _pe30=pickEvent;
+    pickEvent=function(){
+      var cands=[],vistos={};
+      for(var i=0;i<5;i++){
+        var ev;try{ev=_pe30.apply(this,arguments)}catch(e){break}
+        if(!ev)break;
+        var id=ev.id||ev.t;
+        if(!vistos[id]){vistos[id]=1;cands.push(ev)}
+      }
+      if(!cands.length)return _pe30.apply(this,arguments);
+      var frescos=cands.filter(function(ev){return !estourada(ev.t)});
+      if(frescos.length)cands=frescos;
+      var tot=0,pesos=cands.map(function(ev){var w=pesoCausal30(ev);tot+=w;return w});
+      var r=Math.random()*tot;
+      for(var j=0;j<cands.length;j++){r-=pesos[j];if(r<=0)return cands[j]}
+      return cands[0];
+    };
+  }catch(e){}
+  try{
+    var _gp30=genProblems;
+    genProblems=function(){
+      var lista=_gp30.apply(this,arguments)||[];
+      var frescos=lista.filter(function(ev){return !ev||estourada(ev.t)===false});
+      /* se tudo estourou o limite do mandato, o ano fica sem cena de
+         problema: repetir a mesma crise e pior que um ano quieto */
+      return frescos.slice().sort(function(a,b){return pesoCausal30(b)-pesoCausal30(a)});
+    };
+  }catch(e){}
+  /* rede final: cena estourada que chegou por outra via (estadual,
+     geopolitica, regime) nao entra; sem substituto forcado, o ano
+     segue e a proxima geracao traz outra. Estrutural nunca e barrada.
+     E cena de SIMULACAO nunca entra: a projecao do fim de ano roda
+     endYear num clone e a previa de efeitos roda a opcao num clone;
+     o respiro segurava essas cenas falsas e soltava no jogo real —
+     era a raiz da crise repetida em sequencia curta. */
+  var simulando30=0;
+  try{
+    var _proj30=projection;
+    projection=function(){
+      simulando30++;
+      try{return _proj30.apply(this,arguments)}
+      finally{simulando30--}
+    };
+  }catch(e){}
+  try{
+    if(typeof pvCompute==='function'){
+      var _pv30=pvCompute;
+      pvCompute=function(){
+        simulando30++;
+        try{return _pv30.apply(this,arguments)}
+        finally{simulando30--}
+      };
+    }
+  }catch(e){}
+  try{
+    var _modal30=modal;
+    modal=function(m){
+      try{
+        if(simulando30>0&&m&&m.kind==='evento')return;
+        if(S&&m&&m.kind==='evento'&&m.ev&&m.ev.t&&!ESTRUTURAL.test(m.ev.t)&&estourada(m.ev.t))
+          return;
+      }catch(e){}
+      return _modal30.apply(this,arguments);
+    };
+  }catch(e){}
+
+  /* ---------- 3) preco fiscal: caixa negativo cobra, escalando ----------
+     Mesma regra para qualquer vertente: o que cobra e o numero, nao a
+     ideologia. Dentro do ano, caixa no vermelho drena credibilidade
+     mes a mes; degraus de gravidade travam a pauta no Congresso,
+     apertam o Copom, alimentam o risco de impeachment e, no fundo do
+     poco, viram crise de rolagem com escolha de verdade. */
+  function nivelFiscal(){
+    if(!S)return 0;
+    var cn=S.caixaNeg||0,cred=(S.cred==null?70:S.cred),cx=S.treasury;
+    if(cn>=3||cred<25||cx<-120)return 3;
+    if(cn>=2||cred<40||cx<-60)return 2;
+    if(cn>=1||cx<0)return 1;
+    return 0;
+  }
+  var ultimoAvisoCaixa=0,ultimoMesFiscal='';
+  var FALAS_CAIXA=[
+    'Caixa no vermelho, {T}. Sr. Mister: "A conta não fecha — e cada mês assim encarece o país inteiro."',
+    'O caixa sangra, {T}. Sr. Mister: "Não é ideologia, é aritmética. Juros não têm partido."',
+    'Conta no vermelho de novo, {T}. Sr. Mister: "O Congresso percebeu. A pauta vai ficar mais cara."',
+    'Caixa negativo, {T}. Sr. Mister: "Ou a gente ajusta, ou o mercado ajusta pela gente. E ele não avisa."'
+  ];
+  function avisaCaixa(){
+    var agora=Date.now();
+    if(agora-ultimoAvisoCaixa<45000)return; /* no maximo 1 fala a cada 45s reais */
+    ultimoAvisoCaixa=agora;
+    var fala=FALAS_CAIXA[Math.floor(Math.random()*FALAS_CAIXA.length)].replace('{T}',trat());
+    S.toast=fala;
+  }
+  function criseRolagem(){
+    var ano=S.year;
+    if(S._criseRolagem===ano)return;
+    S._criseRolagem=ano;
+    modal({kind:'evento',ev:{ic:'queda',t:'Crise de rolagem: o mercado fecha a torneira',
+      txt:'Com o caixa no vermelho há tempo e a credibilidade em '+Math.round(S.cred==null?70:S.cred)+', o Tesouro não conseguiu rolar a dívida no leilão. Bancos pedem juros de emergência e o Congresso fareja fraqueza. Sr. Mister: "Chegamos no fundo do poço, '+trat()+'. Agora a escolha é de verdade."',
+      op:[
+        {t:'Ajuste de emergência: cortar e arrecadar já (caixa +25 bi, credibilidade +, povo sente)',f:function(){
+          S.treasury+=25;S.cred=clamp((S.cred==null?70:S.cred)+9,0,100);S.pop=clamp(S.pop-4,0,100);S.elite=clamp(S.elite+4,0,100);
+          addLog('Ajuste de emergência: o mercado reabriu a torneira, o povo sentiu o corte.','bad')}},
+        {t:'Empréstimo de emergência caro (caixa +45 bi, dívida sobe, credibilidade cai)',f:function(){
+          S.treasury+=45;S.debt+=52;S.cred=clamp((S.cred==null?70:S.cred)-4,0,100);S.elite=clamp(S.elite-3,0,100);
+          addLog('Empréstimo de emergência contratado a juros altos. Respira hoje, paga amanhã.','bad')}},
+        {t:'Ignorar e empurrar com a barriga',f:function(){
+          S.cred=clamp((S.cred==null?70:S.cred)-8,0,100);S.infl=clamp(S.infl+1.5,.5,40);S.scandal=clamp(S.scandal+6,0,100);
+          addLog('O governo ignorou a crise de rolagem. O mercado anotou — e o Congresso também.','bad')}}
+      ]}});
+  }
+  try{
+    var _ds30=dayStep;
+    dayStep=function(){
+      var r=_ds30.apply(this,arguments);
+      try{
+        if(!S||S.over)return r;
+        var chave=S.year+'-'+Math.floor((S.day||0)/30);
+        if(chave===ultimoMesFiscal)return r;
+        ultimoMesFiscal=chave;
+        var nivel=nivelFiscal();
+        if(S.treasury<0){
+          /* dreno mensal de credibilidade, proporcional ao rombo */
+          var dreno=Math.min(2.2,0.5+Math.abs(S.treasury)/55+(S.caixaNeg||0)*0.35);
+          S.cred=clamp((S.cred==null?70:S.cred)-dreno,0,100);
+          S.elite=clamp(S.elite-0.6,0,100);
+          avisaCaixa();
+        }else if(S.treasury>25&&(S.cred!=null&&S.cred<70)){
+          S.cred=clamp(S.cred+0.3,0,100); /* recuperacao lenta, sem apagar o rombo */
+        }
+        if(nivel>=2&&S.parties){
+          /* Congresso cobra: relacao da base esfria enquanto a conta nao fecha */
+          S.parties.forEach(function(p){if(!p.player&&typeof inCoal==='function'&&inCoal(p))p.rel=clamp(p.rel-0.8,0,100)});
+        }
+        if(nivel>=3&&!(S.modals&&S.modals.length))criseRolagem();
+      }catch(e){}
+      return r;
+    };
+  }catch(e){}
+  /* Congresso trava pauta quando a conta nao fecha */
+  try{
+    if(typeof voteShare==='function'){
+      var _vs30=voteShare;
+      voteShare=function(p,b){
+        var sh=_vs30.apply(this,arguments);
+        try{
+          var nivel=nivelFiscal();
+          if(nivel>=2&&p&&!p.player&&typeof inCoal==='function'&&inCoal(p))
+            sh*=nivel>=3?0.78:0.87;
+        }catch(e){}
+        return clamp(sh,.02,.97);
+      };
+    }
+  }catch(e){}
+  /* risco de impeachment ganha termo fiscal */
+  try{
+    if(typeof impRisk==='function'){
+      var _ir30=impRisk;
+      impRisk=function(){
+        var r=_ir30.apply(this,arguments);
+        try{
+          var cred=(S.cred==null?70:S.cred);
+          r+=(S.caixaNeg||0)*5+Math.max(0,40-cred)*0.5+(S.treasury<-50?5:0);
+        }catch(e){}
+        return clamp(r,0,100);
+      };
+    }
+  }catch(e){}
+  /* Copom aperta alem da formula quando o caixa sangra anos seguidos */
+  try{
+    if(typeof copom==='function'){
+      var _copom30=copom;
+      copom=function(){
+        var antes=S?S.selic:null;
+        var r=_copom30.apply(this,arguments);
+        try{
+          if(S&&S.bcAuto&&(S.caixaNeg||0)>=2&&S.selic!=null){
+            S.selic=clamp(S.selic+0.25,2,25);
+            if(antes!=null&&S.selic>antes)
+              S.tick='Copom aperta: Selic em '+String(S.selic.toFixed(2)).replace('.',',')+'%. O caixa no vermelho pesou na decisão.';
+          }
+        }catch(e){}
+        return r;
+      };
+    }
+  }catch(e){}
+
+  /* ---------- 4) um card por vez na mesa ----------
+     Prioridade: decisao/painel > aviso/reacao (ritmo-info) > rede
+     social > pilha da mesa. Quem perde espera escondido, nao empilha. */
+  var st30=document.createElement('style');
+  st30.textContent=
+    'body.ritmo-info-on #ritmo-social,body.ritmo-info-on #ms-stack{display:none!important}'+
+    'body.ritmo-social-on #ms-stack{display:none!important}'+
+    'body.painel-aberto #ritmo-social,body.painel-aberto #ms-stack{display:none!important}'+
+    '#ms-stack:has(>.ms-fx)>.live{display:none!important}'+
+    '#v30-espera{position:fixed;left:8px;right:8px;bottom:calc(96px + env(safe-area-inset-bottom,0px));'+
+    'z-index:58;background:rgba(16,12,7,.88);border:1px solid rgba(201,162,74,.55);border-radius:12px;'+
+    'padding:7px 11px;font-size:12.5px;color:#e8d29a;text-align:center;pointer-events:none}'+
+    '@media(min-width:900px){#v30-espera{left:auto;right:16px;width:min(420px,92vw)}}'+
+    /* falas sem truncar: a cena respira, o titulo quebra em vez de cortar */
+    '.cena-produzida .ze-ator .mr-balao p,.ze-ator .mr-balao p{-webkit-line-clamp:4!important}'+
+    '.ze-peso-mister{-webkit-line-clamp:4!important}'+
+    '.cena-produzida .ze-situ{-webkit-line-clamp:2!important}'+
+    '.ze-vice-fala,.ze-vice-efeito{-webkit-line-clamp:2!important}'+
+    '@media(max-height:780px){.cena-produzida .ze-titulo{white-space:normal!important;'+
+    'overflow:visible!important;text-overflow:clip!important;line-height:1.15}}';
+  document.head.appendChild(st30);
+
+  window.__v30={nivelFiscal:nivelFiscal,vezes:vezes,segurada:segurada};
 })();
